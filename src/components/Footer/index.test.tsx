@@ -7,7 +7,9 @@ describe('Footer', () => {
   it('renders the copyright text', () => {
     render(<Footer />);
 
-    expect(screen.getByText('© 2026')).toBeInTheDocument();
+    const currentYear = new Date().getFullYear();
+
+    expect(screen.getByText(`© ${currentYear}`)).toBeInTheDocument();
   });
 
   it('does not render any links', () => {
