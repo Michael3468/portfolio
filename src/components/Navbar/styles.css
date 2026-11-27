@@ -115,6 +115,11 @@
 
   border-top: 0.125rem solid var(--nav-text);
   border-bottom: 0.125rem solid var(--nav-text);
+  border-radius: 0.375rem;
+
+  /* Псевдоэлемент не должен участвовать в hit-testing: при scaleY(2) он
+     выходит за пределы ссылки, из-за чего hover у края дёргался. */
+  pointer-events: none;
 
   opacity: 0;
   transform: scaleY(2);
@@ -128,7 +133,7 @@
   content: '';
 
   position: absolute;
-  top: 0.125rem;
+  top: 0;
   left: 0;
   z-index: -1;
 
@@ -136,6 +141,10 @@
   height: 100%;
 
   background-color: var(--nav-text);
+  border-radius: 0.375rem;
+
+  /* Как и у ::before: заливка не должна перехватывать курсор. */
+  pointer-events: none;
 
   opacity: 0;
   transform: scale(0);
@@ -162,13 +171,32 @@
   transform: scale(1);
 }
 
-/* Активный пункт подчёркивается, когда на него не наведён курсор:
-   псевдоэлементы заняты анимацией, поэтому линия рисуется фоном. */
-.nav-list__link--active {
-  background-image: linear-gradient(var(--purple), var(--purple));
-  background-repeat: no-repeat;
-  background-position: left calc(100% - 0.25rem);
-  background-size: 100% 0.125rem;
+/* Активная страница выглядит так же, как ссылка под курсором.
+   Двойной класс поднимает специфичность выше :hover, а transition: none
+   отключает анимацию при наведении на активный пункт. */
+.nav-list__link.nav-list__link--active {
+  color: var(--nav-bg);
+  text-shadow: none;
+  transition: none;
+}
+
+.nav-list__link.nav-list__link--active::before {
+  opacity: 1;
+  transform: scaleY(1);
+  transition: none;
+}
+
+.nav-list__link.nav-list__link--active::after {
+  opacity: 1;
+  transform: scale(1);
+  transition: none;
+}
+
+/* Активная ссылка выглядит как наведённая, поэтому при клавиатурном фокусе
+   ей нужна отдельная видимая рамка — иначе положение фокуса не отличить. */
+.nav-list__link:focus-visible {
+  outline: 0.125rem solid var(--nav-text);
+  outline-offset: 0.1875rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

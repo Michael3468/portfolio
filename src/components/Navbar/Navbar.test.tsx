@@ -173,4 +173,26 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Projects' })).not.toHaveAttribute('aria-current');
   });
+
+  /**
+   * Проверяет, что вложенный маршрут раздела проектов и вариант
+   * с завершающим слешем оставляют пункт «Projects» активным,
+   * а «Home» при этом не подсвечивается.
+   */
+  it.each(['/projects/15', '/projects/'])(
+    'keeps the Projects link active on the %s route',
+    (route) => {
+      // NavLink без `end` считает раздел активным и на вложенных путях.
+      render(
+        <MemoryRouter initialEntries={[route]}>
+          <Navbar />
+        </MemoryRouter>,
+      );
+
+      const projectsLink = screen.getByRole('link', { name: 'Projects' });
+      expect(projectsLink).toHaveAttribute('aria-current', 'page');
+      expect(projectsLink).toHaveClass('nav-list__link--active');
+      expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    },
+  );
 });
