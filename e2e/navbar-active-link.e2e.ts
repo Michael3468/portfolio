@@ -120,6 +120,11 @@ test('keyboard focus on a nav link shows a visible focus ring', async ({ page })
 test('hover animation at the link edges settles and does not flicker', async ({ page }) => {
   await page.goto('/');
 
+  // Ждём загрузку шрифтов: до неё у ссылки другие размеры (Poppins подменяет
+  // fallback-шрифт), и после reflow координаты из boundingBox устаревают —
+  // точка «чуть ниже ссылки» начинает попадать в саму ссылку.
+  await page.evaluate(() => document.fonts.ready);
+
   const link = page.getByRole('link', { name: 'Projects' });
   const rect = await link.boundingBox();
 

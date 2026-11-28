@@ -36,6 +36,7 @@
 | `npm run test:run`      | Однократный запуск юнит-тестов                          |
 | `npm run test:coverage` | Coverage report (Vitest + provider v8)                  |
 | `npm run test:e2e`      | Сборка + Playwright smoke-тесты против `vite preview`   |
+| `npm run test:all`      | Все тесты: юнит-тесты + e2e (используется в pre-commit) |
 | `npm run lint`          | Проверка ESLint (flat config)                           |
 | `npm run lint:fix`      | Автоисправление ESLint                                  |
 | `npm run format`        | Форматирование Prettier                                 |
@@ -69,7 +70,7 @@ portfolio/
 │   └── archive/
 │       └── MIGRATION_PLAN.md    # архивный план миграции CRA → Vite
 ├── .github/workflows/ci.yml     # CI: lint → typecheck → unit-тесты → build → e2e
-├── .husky/pre-commit            # lint-staged (eslint --fix, prettier --write)
+├── .husky/pre-commit            # lint-staged + все тесты (npm run test:all)
 ├── .prettierrc                  # конфиг Prettier
 ├── .gitignore
 ├── .nvmrc                       # v24.16.0
@@ -493,12 +494,22 @@ npm run test:e2e   # сначала производит сборку, зате�
 Playwright запускает `vite preview` на порту 4173 (см. `playwright.config.ts`) и гоняет
 тесты в chromium.
 
+Все тесты сразу (юнит + e2e, именно это запускает pre-commit):
+
+```
+npm run test:all
+```
+
 ## CI и Git-хуки
 
 - `.github/workflows/ci.yml` — на Node из `.nvmrc`: `lint` → `typecheck` → `test:run` →
   `build` → Playwright smoke-тесты; при падении upload-ится playwright-отчёт.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
-  `prettier --write`; для css/scss/json/md/html — `prettier --write`.
+  `prettier --write`; для css/scss/json/md/html — `prettier --write`. После этого
+  запускается `npm run test:all` — все юнит-тесты и e2e-тесты (сборка + Playwright),
+  поэтому коммит блокируется при любом падении. Для e2e локально нужен браузер:
+  `npx playwright install chromium` (в CI он ставится отдельным шагом). Хук занимает
+  заметное время; при необходимости его можно обойти через `git commit --no-verify`.
 - Хуки активируются автоматически: в `package.json` есть `"prepare": "husky"`, и npm
   выполняет его после `npm install` / `npm ci`. Husky прописывает локальный
   `core.hooksPath = .husky/_` и генерирует обёртки в `.husky/_/` — эта папка не
