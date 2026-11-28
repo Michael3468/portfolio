@@ -499,6 +499,13 @@ Playwright запускает `vite preview` на порту 4173 (см. `playwr
   `build` → Playwright smoke-тесты; при падении upload-ится playwright-отчёт.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
   `prettier --write`; для css/scss/json/md/html — `prettier --write`.
+- Хуки активируются автоматически: в `package.json` есть `"prepare": "husky"`, и npm
+  выполняет его после `npm install` / `npm ci`. Husky прописывает локальный
+  `core.hooksPath = .husky/_` и генерирует обёртки в `.husky/_/` — эта папка не
+  коммитится (в `.gitignore`) и создаётся заново в каждом клоне. В git хранится только
+  сам `.husky/pre-commit`, поэтому хуки работают у всех разработчиков.
+- Если зависимости ставились с `--ignore-scripts`, хук не активируется — выполните
+  `npm run prepare` вручную (или переустановите зависимости обычным `npm install`).
 
 ## Лицензия
 
