@@ -21,7 +21,8 @@
 - **Vitest + Testing Library 16** — юнит-тесты (jsdom)
 - **Playwright** — e2e smoke-тесты собранного сайта (chromium)
 - **ESLint 9 (flat config) + Prettier** — линтинг и форматирование
-- **husky + lint-staged** — pre-commit хук
+- **husky + lint-staged** — Git-хуки: pre-commit (lint-staged + тесты) и pre-push
+  (полный прогон lint/typecheck/format/test)
 
 ## Команды
 
@@ -40,6 +41,7 @@
 | `npm run lint`          | Проверка ESLint (flat config)                           |
 | `npm run lint:fix`      | Автоисправление ESLint                                  |
 | `npm run format`        | Форматирование Prettier                                 |
+| `npm run format:check`  | Проверка форматирования Prettier (без записи)           |
 
 > Требуется Node.js **≥ 20.19** — меньше не позволяет сам Vite (`engines: ^20.19.0 || >=22.12.0`).
 > Рабочая версия зафиксирована в `.nvmrc` — Node **v24**; на ней проект и проверяется.
@@ -71,6 +73,7 @@ portfolio/
 │       └── MIGRATION_PLAN.md    # архивный план миграции CRA → Vite
 ├── .github/workflows/ci.yml     # CI: lint → typecheck → unit-тесты → build → e2e
 ├── .husky/pre-commit            # lint-staged + все тесты (npm run test:all)
+├── .husky/pre-push              # полный прогон lint/typecheck/format:check/test:run/test:e2e
 ├── .prettierrc                  # конфиг Prettier
 ├── .gitignore
 ├── .nvmrc                       # v24.16.0
@@ -510,11 +513,19 @@ npm run test:all
   поэтому коммит блокируется при любом падении. Для e2e локально нужен браузер:
   `npx playwright install chromium` (в CI он ставится отдельным шагом). Хук занимает
   заметное время; при необходимости его можно обойти через `git commit --no-verify`.
+- Pre-push хук (`.husky/pre-push`) — полный прогон качества перед отправкой ветки:
+  последовательно (с остановкой на первой ошибке, `set -e`) запускаются `npm run lint`,
+  `npm run typecheck`, `npm run format:check`, `npm run test:run` и `npm run test:e2e`
+  (последний сам делает сборку, отдельный `npm run build` не нужен). Все команды только
+  проверяют код — ничего не исправляют и не форматируют. Отличие от pre-commit:
+  pre-commit — быстрый `lint-staged` и `test:all` по staged-файлам, pre-push — полный
+  прогон по всему проекту, так как push отправляет всю ветку. Обойти хук можно через
+  `git push --no-verify`.
 - Хуки активируются автоматически: в `package.json` есть `"prepare": "husky"`, и npm
   выполняет его после `npm install` / `npm ci`. Husky прописывает локальный
   `core.hooksPath = .husky/_` и генерирует обёртки в `.husky/_/` — эта папка не
   коммитится (в `.gitignore`) и создаётся заново в каждом клоне. В git хранится только
-  сам `.husky/pre-commit`, поэтому хуки работают у всех разработчиков.
+  сами `.husky/pre-commit` и `.husky/pre-push`, поэтому хуки работают у всех разработчиков.
 - Если зависимости ставились с `--ignore-scripts`, хук не активируется — выполните
   `npm run prepare` вручную (или переустановите зависимости обычным `npm install`).
 
