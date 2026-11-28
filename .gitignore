@@ -9,26 +9,38 @@
 # production
 /dist
 
+# env
+.env
+.env.*
+!.env.example
+
 # misc
 .DS_Store
+Thumbs.db
+.idea
 *.local
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.log
 
 node_modules/.tmp
 
 .continue
 .vscode
+
+# husky (генерируется автоматически)
+.husky/_/
+
 # Скриншоты для отладки (локальные)
 /browser-screenshots/
 
 # Отчёты и артефакты Playwright
 /test-results/
 /playwright-report/
+/blob-report/
 /playwright/.cache/
+
+# Инкрементальные артефакты TypeScript
+*.tsbuildinfo
