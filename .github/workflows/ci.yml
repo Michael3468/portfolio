@@ -26,8 +26,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Unit tests
-        run: npm run test:run
+      # test:coverage, а не test:run: пороги в vite.config.ts проверяются
+      # только при сборе покрытия, иначе 100% нечем удержать.
+      - name: Unit tests (coverage)
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

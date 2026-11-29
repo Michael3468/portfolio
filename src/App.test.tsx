@@ -1,12 +1,19 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import App from './App';
 import { projectsList } from './shared/constants/projects';
+import { THEME_COLORS } from './shared/constants/seo';
+import { useDarkModeStore } from './store/darkModeStore';
 
 describe('App', () => {
   afterEach(() => {
     window.history.pushState({}, '', '/');
+    // Стор общий для приложения: сбрасываем тему внутри act, чтобы не
+    // получать предупреждение об обновлении ещё смонтированных компонентов.
+    act(() => {
+      useDarkModeStore.setState({ darkMode: 'dark' });
+    });
   });
 
   it('renders navigation and pages', () => {
@@ -52,5 +59,28 @@ describe('App', () => {
       await contactsView.findByRole('heading', { level: 2, name: /^Telegram/ }),
     ).toBeInTheDocument();
     expect(contactsView.getByRole('heading', { level: 2, name: /^Email/ })).toBeInTheDocument();
+  });
+
+  /**
+   * Проверяет, что цвет адресной строки (`meta[name="theme-color"]`)
+   * обновляется при смене темы.
+   */
+  it('updates the theme-color meta tag when the theme changes', () => {
+    useDarkModeStore.setState({ darkMode: 'dark' });
+    render(<App />);
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      THEME_COLORS.dark,
+    );
+
+    act(() => {
+      useDarkModeStore.setState({ darkMode: 'light' });
+    });
+
+    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      THEME_COLORS.light,
+    );
   });
 });

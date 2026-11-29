@@ -113,6 +113,19 @@ describe('AnimatedTitle', () => {
   });
 
   /**
+   * Проверяет пустой заголовок: заголовок рендерится с пустым `aria-label`,
+   * но без букв-спанов и без ошибок.
+   */
+  it('renders an empty heading without letter spans when the title is empty', () => {
+    const { container } = render(<AnimatedTitle title="" />);
+
+    const heading = container.querySelector('h1');
+    expect(heading).not.toBeNull();
+    expect(heading).toHaveAttribute('aria-label', '');
+    expect(container.querySelectorAll('h1 > span')).toHaveLength(0);
+  });
+
+  /**
    * Набор тестов автозапуска волны: используются фейковые таймеры,
    * чтобы не ждать 10 секунд между тиками.
    */

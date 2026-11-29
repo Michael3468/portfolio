@@ -291,3 +291,95 @@ test('theme toggle is reachable by Tab and shows a focus ring', async ({ page })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
+
+test('invalid saved theme falls back to dark before the first paint', async ({ page }) => {
+  // Inline-скрипт в index.html дублирует getInitialDarkMode(): неизвестное значение
+  // в localStorage должно давать тёмную тему по умолчанию.
+  await page.addInitScript(() => localStorage.setItem('darkMode', 'purple'));
+  await page.goto('/');
+
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#252526');
+});
+
+test('saved light theme removes the dark class before the first paint', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('darkMode', 'light'));
+
+  // Запоминаем класс <html> в момент появления <body>: inline-скрипт из <head>
+  // уже выполнен, а module-скрипт приложения (React) ещё нет — это и есть
+  // состояние до первой отрисовки. Так тест ловит FOUC, даже если React позже
+  // «исправит» класс в useEffect.
+  await page.addInitScript(() => {
+    const state = window as unknown as { __darkClassBeforeBody?: boolean };
+
+    const record = () => {
+      if (state.__darkClassBeforeBody !== undefined || !document.body) return;
+      state.__darkClassBeforeBody = document.documentElement.classList.contains('dark');
+      observer.disconnect();
+    };
+
+    const observer = new MutationObserver(record);
+    observer.observe(document, { childList: true, subtree: true });
+    record();
+  });
+
+  await page.goto('/');
+
+  const darkClassBeforeBody = await page.evaluate(
+    () => (window as unknown as { __darkClassBeforeBody?: boolean }).__darkClassBeforeBody,
+  );
+
+  expect(darkClassBeforeBody).toBe(false);
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#c1c1c1');
+});
+
+test('project page exposes its own title, canonical, description and Open Graph', async ({
+  page,
+}) => {
+  await page.goto('/project/15');
+
+  await expect(page).toHaveTitle('React Landing — Portfolio');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://example.com/project/15',
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Skills:/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    'React Landing — Portfolio',
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    'content',
+    'https://example.com/project/15',
+  );
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+    'content',
+    'Portfolio',
+  );
+});
+
+test('unknown project id is closed from indexing with its own title', async ({ page }) => {
+  await page.goto('/project/999');
+
+  await expect(page).toHaveTitle('Project not found — Portfolio');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+});
+
+test('direct deep link to a project renders the page and loads the cover', async ({ page }) => {
+  // Заходим сразу на /project/15, минуя /projects: маршрут должен открыться
+  // без клиентской навигации, а обложка — получить класс загрузки.
+  await page.goto('/project/15');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'React Landing' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toBeVisible();
+
+  const cover = page.locator('.mouse-parallax-bg');
+  await expect(cover).toHaveAttribute('role', 'img');
+  await expect(cover).toHaveAttribute('aria-label', 'React Landing');
+  await expect(page.locator('.project-details__container')).toHaveClass(
+    /project-details__container__loaded/,
+  );
+});

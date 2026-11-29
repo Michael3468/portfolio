@@ -150,4 +150,36 @@ describe('AnimationTyping', () => {
     clearTimeoutSpy.mockRestore();
     errorSpy.mockRestore();
   });
+
+  /**
+   * Проверяет пустой текст: набирать нечего, поэтому отображается только курсор,
+   * а ошибок при прокрутке таймеров нет.
+   */
+  it('renders only the cursor for empty text', () => {
+    const { container } = render(<AnimationTyping text="" />);
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(container.firstElementChild?.textContent).toBe('');
+    expect(container.querySelector('.typing-cursor')).toBeInTheDocument();
+  });
+
+  /**
+   * Проверяет кастомную скорость мигания курсора: интервал и transition
+   * вычисляются из `cursorBlinkSpeed`.
+   */
+  it('uses a custom cursor blink speed', () => {
+    const { container } = render(<AnimationTyping text="x" cursorBlinkSpeed={1} />);
+
+    const cursor = container.querySelector('.typing-cursor') as HTMLElement;
+    expect(cursor.style.transition).toBe('opacity 0.5s');
+    expect(cursor.style.opacity).toBe('1');
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(cursor.style.opacity).toBe('0');
+  });
 });

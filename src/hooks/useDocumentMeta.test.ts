@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { SITE_URL } from '@/shared/constants/seo';
+import { SITE_NAME, SITE_URL } from '@/shared/constants/seo';
 
 import { useDocumentMeta } from './useDocumentMeta';
 
@@ -71,5 +71,80 @@ describe('useDocumentMeta', () => {
     expect(document.title).toBe('Second');
     expect(document.querySelectorAll('meta[property="og:title"]')).toHaveLength(1);
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+  });
+
+  /**
+   * Проверяет Open Graph-теги описания, типа и названия сайта.
+   */
+  it('sets Open Graph description, type and site name', () => {
+    renderHook(() =>
+      useDocumentMeta({ title: 'Contacts', description: 'Reach me', path: '/contacts' }),
+    );
+
+    expect(document.querySelector('meta[property="og:description"]')).toHaveAttribute(
+      'content',
+      'Reach me',
+    );
+    expect(document.querySelector('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'website',
+    );
+    expect(document.querySelector('meta[property="og:site_name"]')).toHaveAttribute(
+      'content',
+      SITE_NAME,
+    );
+  });
+
+  /**
+   * Проверяет, что при смене `path` обновляются canonical и `og:url`,
+   * а дубликаты тегов не создаются.
+   */
+  it('updates canonical and og:url when the path changes', () => {
+    const { rerender } = renderHook(
+      ({ path }: { readonly path: string }) =>
+        useDocumentMeta({ title: 'Title', description: 'd', path }),
+      { initialProps: { path: '/projects' } },
+    );
+
+    expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `${SITE_URL}/projects`,
+    );
+
+    rerender({ path: '/contacts' });
+
+    expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      `${SITE_URL}/contacts`,
+    );
+    expect(document.querySelector('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      `${SITE_URL}/contacts`,
+    );
+    expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    expect(document.querySelectorAll('meta[property="og:url"]')).toHaveLength(1);
+  });
+
+  /**
+   * Проверяет переключение директивы robots при изменении `noindex`.
+   */
+  it('switches the robots directive when noindex changes', () => {
+    const { rerender } = renderHook(
+      ({ noindex }: { readonly noindex: boolean }) =>
+        useDocumentMeta({ title: 'Title', description: 'd', path: '/', noindex }),
+      { initialProps: { noindex: true } },
+    );
+
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, nofollow',
+    );
+
+    rerender({ noindex: false });
+
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'index, follow',
+    );
   });
 });

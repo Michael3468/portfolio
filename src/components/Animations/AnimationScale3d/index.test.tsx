@@ -276,4 +276,44 @@ describe('AnimationScale3d', () => {
     );
     expect(mocks.start).toHaveBeenCalledTimes(2);
   });
+
+  /**
+   * Проверяет проп `decorative`: с ним корневой элемент помечается
+   * `aria-hidden="true"` и скрывается от скринридеров.
+   */
+  it('marks the root element as aria-hidden when decorative is set', () => {
+    render(<AnimationScale3d decorative>Hello</AnimationScale3d>);
+
+    expect(screen.getByText('Hello')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  /**
+   * Проверяет, что без пропа `decorative` атрибут `aria-hidden` не выставляется.
+   */
+  it('does not set aria-hidden when decorative is not provided', () => {
+    render(<AnimationScale3d>Hello</AnimationScale3d>);
+
+    expect(screen.getByText('Hello')).not.toHaveAttribute('aria-hidden');
+  });
+
+  /**
+   * Проверяет, что кастомные `transitionTimes` и `duration` попадают
+   * в конфигурацию `transition` вызова `controls.start`.
+   */
+  it('passes custom transitionTimes and duration to controls.start', () => {
+    const transitionTimes = [0, 0.5, 1];
+
+    render(
+      <AnimationScale3d transitionTimes={transitionTimes} duration={2}>
+        Hello
+      </AnimationScale3d>,
+    );
+
+    fireEvent.mouseOver(screen.getByText('Hello'));
+
+    expect(mocks.start).toHaveBeenCalledTimes(1);
+    const config = mocks.start.mock.calls[0][0];
+    expect(config.transition.times).toEqual(transitionTimes);
+    expect(config.transition.duration).toBe(2);
+  });
 });

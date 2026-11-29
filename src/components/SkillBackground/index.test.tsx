@@ -202,4 +202,55 @@ describe('SkillBackground', () => {
 
     expect(respawned).toBe(true);
   });
+
+  it('does not move the layer for pen input', () => {
+    createFrameController();
+
+    const { container } = render(<SkillBackground />);
+    const layer = container.querySelector<HTMLElement>('.skill-background__layer');
+
+    fireEvent.pointerMove(window, { pointerType: 'pen', clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(window, { pointerType: 'pen', clientX: 200, clientY: 200 });
+
+    expect(layer?.style.transform).toBe('');
+  });
+
+  it('resets the pointer position on pointerleave of the document element', () => {
+    const frames = createFrameController();
+
+    const { container } = render(<SkillBackground />);
+    const layer = container.querySelector<HTMLElement>('.skill-background__layer');
+
+    fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 130, clientY: 100 });
+    frames.step(16);
+
+    const offsetAfterMove = layer?.style.transform;
+    expect(offsetAfterMove).toBe(`translate3d(${30 * PARALLAX_FACTOR}px, 0px, 0)`);
+
+    // Уход курсора за пределы документа сбрасывает запомненную точку...
+    fireEvent.pointerLeave(document.documentElement);
+    // ...поэтому следующее событие снова только запоминает позицию.
+    fireEvent.pointerMove(window, { pointerType: 'mouse', clientX: 400, clientY: 100 });
+    frames.step(32);
+
+    expect(layer?.style.transform).toBe(offsetAfterMove);
+  });
+
+  it('caps the frame delta to 0.05s for a large timestamp gap', () => {
+    const frames = createFrameController();
+
+    const { container } = render(<SkillBackground />);
+    const tile = container.querySelector<HTMLElement>('.skill-background__tile') as HTMLElement;
+
+    // Первый кадр только запоминает время (delta = 0).
+    frames.step(0);
+    const startY = getTileY(tile);
+
+    // Огромный разрыв timestamp ограничен 0.05 c, иначе иконки «телепортируются».
+    frames.step(100_000);
+
+    // У первой иконки скорость падения 16 px/с: 16 * 0.05 = 0.8 px.
+    expect(getTileY(tile) - startY).toBeCloseTo(16 * 0.05, 5);
+  });
 });

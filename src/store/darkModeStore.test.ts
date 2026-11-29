@@ -186,4 +186,15 @@ describe('darkModeStore', () => {
       vi.restoreAllMocks();
     }
   });
+
+  /**
+   * Проверяет успешную очистку хранилища: `persist.clearStorage()` удаляет
+   * сохранённую тему через `removeItem` без ошибок.
+   */
+  it('clears the persisted theme on clearStorage', () => {
+    localStorage.setItem('darkMode', 'light');
+
+    expect(() => useDarkModeStore.persist.clearStorage()).not.toThrow();
+    expect(localStorage.getItem('darkMode')).toBeNull();
+  });
 });

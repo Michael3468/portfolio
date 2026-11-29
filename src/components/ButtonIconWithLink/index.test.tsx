@@ -53,4 +53,77 @@ describe('ButtonIconWithLink', () => {
     const img = screen.getByRole('img');
     expect(img).not.toHaveAttribute('alt');
   });
+
+  it('merges custom style, imgStyle and buttonTextStyle with the defaults', () => {
+    render(
+      <ButtonIconWithLink
+        {...baseProps}
+        style={{ marginBottom: 10, width: '100%' }}
+        imgStyle={{ opacity: 0.5 }}
+        buttonTextStyle={{ letterSpacing: '1px' }}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: /GitHub/i });
+    expect(link).toHaveStyle({ marginBottom: '10px', width: '100%' });
+
+    const img = screen.getByRole('img', { name: 'github icon' });
+    expect(img).toHaveStyle({ opacity: '0.5' });
+
+    const text = screen.getByText('GitHub');
+    expect(text).toHaveStyle({ letterSpacing: '1px' });
+  });
+
+  it('applies custom border, size, font, colors and shadow', () => {
+    render(
+      <ButtonIconWithLink
+        {...baseProps}
+        border={3}
+        borderType="dashed"
+        borderColor="red"
+        borderRadius={10}
+        buttonWidth={200}
+        buttonHeight={50}
+        imgWidth={30}
+        imgHeight={30}
+        fontWeight={400}
+        fontSize={16}
+        fontColor="blue"
+        backgroundColor="yellow"
+        boxShadowColor="green"
+        boxShadowBlurRadius={8}
+        boxShadowSpreadRadius={3}
+        boxShadowX={1}
+        boxShadowY={2}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: /GitHub/i });
+    // jsdom не раскладывает shorthand border на longhand-свойства,
+    // поэтому проверяем значение самого shorthand.
+    expect(link.style.border).toContain('3px');
+    expect(link.style.border).toContain('dashed');
+    expect(link.style.border).toContain('red');
+    expect(link).toHaveStyle({ borderRadius: '10px', width: '200px', height: '50px' });
+    expect(link.style.boxShadow).toContain('green');
+    expect(link.style.boxShadow).toContain('1px 2px 8px 3px');
+    expect(link.style.background).toContain('yellow');
+
+    const img = screen.getByRole('img', { name: 'github icon' });
+    expect(img).toHaveAttribute('width', '30');
+    expect(img).toHaveAttribute('height', '30');
+
+    const text = screen.getByText('GitHub');
+    // jsdom нормализует именованный цвет в rgb при чтении стиля.
+    expect(text).toHaveStyle({ fontWeight: '400', fontSize: '16px', color: 'rgb(0, 0, 255)' });
+  });
+
+  it('renders an empty href without target and rel when link is an empty string', () => {
+    const { container } = render(<ButtonIconWithLink buttonText="GitHub" link="" />);
+
+    const anchor = container.querySelector('a');
+    expect(anchor).toHaveAttribute('href', '');
+    expect(anchor?.getAttribute('target')).toBeNull();
+    expect(anchor?.getAttribute('rel')).toBeNull();
+  });
 });

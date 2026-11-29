@@ -60,7 +60,8 @@ portfolio/
 │   └── seo.test.ts              # тесты seo-плагина
 ├── playwright.config.ts         # Playwright: smoke-тесты против vite preview
 ├── e2e/
-│   ├── routes.e2e.ts            # e2e: роутинг, 404, прямые заходы, сохранение темы
+│   ├── routes.e2e.ts            # e2e: роутинг, 404, deep links, метаданные,
+│   │                            #      inline-тема до первой отрисовки
 │   ├── navbar-logo-spin.e2e.ts  # e2e: вращение иконки GitHub + reduced motion
 │   ├── navbar-active-link.e2e.ts # e2e: активная ссылка навбара и hover у краёв
 │   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
@@ -140,10 +141,9 @@ portfolio/
     │   │   ├── index.test.tsx
     │   │   └── styles.css
     │   ├── Footer/
-    │   │   ├── index.tsx        # подвал с соцсетями
+    │   │   ├── index.tsx        # подвал (копирайт)
     │   │   ├── index.test.tsx
-    │   │   ├── styles.css
-    │   │   └── icons/           # иконки соцсетей (GitHub, LinkedIn, VK, Twitter, Instagram)
+    │   │   └── styles.css
     │   ├── Header/
     │   │   ├── index.tsx        # шапка (OrbsTitle + AnimationTyping)
     │   │   ├── index.test.tsx
@@ -183,6 +183,12 @@ portfolio/
     │   │   └── UI/
     │   │       ├── ContactItem.tsx    # элемент списка контактов
     │   │       ├── ContactItem.test.tsx
+    │   │       ├── EmailIcon.tsx      # иконка email
+    │   │       ├── EmailIcon.test.tsx
+    │   │       ├── LocationIcon.tsx   # иконка местоположения
+    │   │       ├── LocationIcon.test.tsx
+    │   │       ├── TelegramIcon.tsx   # иконка Telegram
+    │   │       ├── TelegramIcon.test.tsx
     │   │       ├── index.ts
     │   │       └── index.test.ts      # barrel-тест реэкспорта
     │   ├── Project/
@@ -403,10 +409,15 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 `@testing-library/jest-dom/vitest` и мок `window.matchMedia`, необходимый для компонентов
 тёмной темы в jsdom.
 
-Все юнит-тесты проходят: **242 теста в 51 файле** (включая barrel-тесты, тесты типов
+Все юнит-тесты проходят: **272 теста в 54 файлах** (включая barrel-тесты, тесты типов
 и тесты seo-плагина). Покрытие по v8 на момент обновления README: **100%** statements /
 **100%** branches / **100%** functions / **100%** lines; актуальные цифры после
-каждого запуска печатает `npm run test:coverage`.
+каждого запуска печатает `npm run test:coverage`. Порог зафиксирован в
+`test.coverage.thresholds` файла [`vite.config.ts`](./vite.config.ts) на достигнутом
+уровне (100 по всем четырём метрикам): непокрытый новый код уронит `npm run test:coverage`.
+
+Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`,
+`LocationIcon.test.tsx` и `TelegramIcon.test.tsx` (рендер SVG и доступность).
 
 | Модуль                                                                    | Файл теста                                                        |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -424,6 +435,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `ButtonIconWithLink`                                                      | `src/components/ButtonIconWithLink/index.test.tsx`                |
 | `AnimationScale3d`                                                        | `src/components/Animations/AnimationScale3d/index.test.tsx`       |
 | `AnimationText` (варианты `words` / `letters`)                            | `src/components/Animations/AnimationText/index.test.tsx`          |
+| `AnimationTyping` (печатная машинка и мигающий курсор)                    | `src/components/Animations/AnimationTyping/index.test.tsx`        |
 | `Home`                                                                    | `src/pages/Home.test.tsx`                                         |
 | баррель страницы `Contacts`                                               | `src/pages/Contacts/index.test.ts`                                |
 | типы `ContactItem` / `ContactLink`                                        | `src/pages/Contacts/Contacts.types.test.ts`                       |
@@ -470,7 +482,12 @@ npm run test:run
 `e2e/routes.e2e.ts` — smoke-тесты на собранном сайте: страница открывается, роутинг работает,
 deep link открывается без SPA-навигации, неизвестные маршруты и id проекта дают 404,
 тёмная тема применяется при загрузке и сохраняется после перезагрузки. Uncaught
-ошибки в консоли браузера считаются падением теста.
+ошибки в консоли браузера считаются падением теста. Отдельные сценарии проверяют
+inline-скрипт темы до первой отрисовки (невалидное значение в `localStorage` даёт тёмную
+тему, сохранённая светлая — не добавляет класс `dark`, то есть нет FOUC), метаданные
+страницы проекта (`title`, canonical, `description` с префиксом `Skills:`, Open Graph)
+и `noindex, nofollow` для несуществующего id, а также прямой deep link на `/project/15`
+с загрузкой обложки.
 
 `e2e/navbar-logo-spin.e2e.ts` — автоматическое вращение иконки GitHub: один оборот
 на 360° против часовой стрелки каждые 5 секунд (WAAPI-анимация), остановка при
@@ -505,8 +522,9 @@ npm run test:all
 
 ## CI и Git-хуки
 
-- `.github/workflows/ci.yml` — на Node из `.nvmrc`: `lint` → `typecheck` → `test:run` →
-  `build` → Playwright smoke-тесты; при падении upload-ится playwright-отчёт.
+- `.github/workflows/ci.yml` — на Node из `.nvmrc`: `lint` → `typecheck` → `test:coverage`
+  (в CI проверяются и пороги покрытия из `vite.config.ts`) → `build` → Playwright
+  smoke-тесты; при падении upload-ится playwright-отчёт.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
   `prettier --write`; для css/scss/json/md/html — `prettier --write`. После этого
   запускается `npm run test:all` — все юнит-тесты и e2e-тесты (сборка + Playwright),

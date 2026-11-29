@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useDarkModeStore } from '@/store/darkModeStore';
 
+import { INNER_SHADOW_COLOR_DARK } from './model/constants';
 import Project from './Project';
 
 /** Моковые данные проекта, используемые во всех тестах карточки проекта. */
@@ -149,5 +150,46 @@ describe('Project card', () => {
 
     const link = container.querySelector('a');
     expect(link).toHaveStyle({ boxShadow: '0 0 0.625rem black inset' });
+  });
+
+  /**
+   * Проверяет цвета теней в тёмной теме для карточки с изображением:
+   * внешняя тень берёт `background` проекта, внутренняя — `INNER_SHADOW_COLOR_DARK`,
+   * а CSS-переменная `--project-border-color` равна `background`.
+   */
+  it('uses the project background and dark inner shadow in the dark theme', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Project {...projectProps} />
+      </MemoryRouter>,
+    );
+
+    const item = container.querySelector<HTMLElement>('.project');
+    expect(item?.style.boxShadow).toContain(projectProps.background);
+    expect(item?.style.getPropertyValue('--project-border-color')).toBe(projectProps.background);
+
+    const link = container.querySelector<HTMLElement>('a');
+    expect(link?.style.boxShadow).toContain(INNER_SHADOW_COLOR_DARK);
+    expect(link?.style.boxShadow).toContain('inset');
+  });
+
+  /**
+   * Проверяет ту же тёмную тему для карточки без изображения: внешняя и внутренняя
+   * тени и CSS-переменная рамки по-прежнему используют `background` и тёмный цвет.
+   */
+  it('uses the project background and dark inner shadow in the dark theme without an image', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Project {...projectProps} img="" />
+      </MemoryRouter>,
+    );
+
+    const item = container.querySelector<HTMLElement>('.project');
+    expect(item).toHaveStyle({ display: 'flex' });
+    expect(item?.style.boxShadow).toContain(projectProps.background);
+    expect(item?.style.getPropertyValue('--project-border-color')).toBe(projectProps.background);
+
+    const link = container.querySelector<HTMLElement>('a');
+    expect(link?.style.boxShadow).toContain(INNER_SHADOW_COLOR_DARK);
   });
 });

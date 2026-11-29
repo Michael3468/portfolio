@@ -22,6 +22,15 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
+      // Фактическое покрытие — 100% по всем метрикам (272 теста, 54 файла).
+      // Порог зафиксирован на достигнутом уровне: новая непокрытая логика
+      // уронит `npm run test:coverage` (этот шаг есть в CI), а не тихо снизит качество.
+      thresholds: {
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
+      },
     },
   },
 });

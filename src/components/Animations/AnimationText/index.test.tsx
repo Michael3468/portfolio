@@ -80,4 +80,47 @@ describe('AnimationText', () => {
     expect(screen.getByText('a')).toBeInTheDocument();
     expect(screen.getByText('b')).toBeInTheDocument();
   });
+
+  /**
+   * Проверяет, что `className` и `style` прокидываются в каждый span.
+   */
+  it('applies className and style to every rendered span', () => {
+    const { container } = render(
+      <AnimationText
+        text="ab"
+        animationType="letters"
+        className="animated-word"
+        style={{ color: 'red' }}
+      />,
+    );
+
+    const spans = container.querySelectorAll('span');
+    expect(spans).toHaveLength(2);
+    spans.forEach((span) => {
+      expect(span).toHaveClass('animated-word');
+      // jsdom нормализует именованный цвет в rgb при чтении стиля.
+      expect(span).toHaveStyle({ color: 'rgb(255, 0, 0)' });
+    });
+  });
+
+  /**
+   * Проверяет пустой текст: разбиение не даёт элементов, лишних span нет.
+   */
+  it('renders no elements for empty text', () => {
+    const { container } = render(<AnimationText text="" animationType="letters" />);
+
+    expect(container.querySelectorAll('span')).toHaveLength(0);
+  });
+
+  /**
+   * Проверяет режим `words` с несколькими пробелами подряд:
+   * пустые сегменты сохраняются как отдельные span.
+   */
+  it('keeps empty segments when words mode receives multiple spaces', () => {
+    const { container } = render(<AnimationText text="a  b" animationType="words" />);
+
+    const spans = Array.from(container.querySelectorAll('span'));
+    expect(spans).toHaveLength(3);
+    expect(spans.map((span) => span.textContent)).toEqual(['a', '', 'b']);
+  });
 });

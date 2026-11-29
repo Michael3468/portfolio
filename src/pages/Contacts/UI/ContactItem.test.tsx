@@ -172,4 +172,18 @@ describe('ContactItem', () => {
 
     expect(screen.getByRole('heading', { name: /Telegram/ })).not.toHaveClass('text-shadow');
   });
+
+  /**
+   * Проверяет ветку без значения: если у контакта нет ни `text`, ни `link`,
+   * заголовок рендерится, а значения и ссылки в разметке нет.
+   */
+  it('renders only the title when neither text nor link is provided', () => {
+    const { container } = render(
+      <ContactItem item={createItem({ id: 'location', title: 'Location' })} />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Location:' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(container.querySelector('a')).toBeNull();
+  });
 });
