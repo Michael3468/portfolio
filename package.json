@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
+    "preview:static": "node scripts/serve-static.mjs dist 4174",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",

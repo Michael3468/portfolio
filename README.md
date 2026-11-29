@@ -26,22 +26,23 @@
 
 ## Команды
 
-| Команда                 | Описание                                                |
-| ----------------------- | ------------------------------------------------------- |
-| `npm install`           | Установка зависимостей                                  |
-| `npm run dev`           | Dev-сервер Vite (HMR), http://localhost:5173            |
-| `npm run build`         | Проверка типов (`tsc -b`) + production-сборка в `dist/` |
-| `npm run typecheck`     | Только проверка типов (`tsc -b`)                        |
-| `npm run preview`       | Локальный просмотр production-сборки                    |
-| `npm test`              | Запуск юнит-тестов (Vitest, watch-режим)                |
-| `npm run test:run`      | Однократный запуск юнит-тестов                          |
-| `npm run test:coverage` | Coverage report (Vitest + provider v8)                  |
-| `npm run test:e2e`      | Сборка + Playwright smoke-тесты против `vite preview`   |
-| `npm run test:all`      | Все тесты: юнит-тесты + e2e (используется в pre-commit) |
-| `npm run lint`          | Проверка ESLint (flat config)                           |
-| `npm run lint:fix`      | Автоисправление ESLint                                  |
-| `npm run format`        | Форматирование Prettier                                 |
-| `npm run format:check`  | Проверка форматирования Prettier (без записи)           |
+| Команда                  | Описание                                                |
+| ------------------------ | ------------------------------------------------------- |
+| `npm install`            | Установка зависимостей                                  |
+| `npm run dev`            | Dev-сервер Vite (HMR), http://localhost:5173            |
+| `npm run build`          | Проверка типов (`tsc -b`) + production-сборка в `dist/` |
+| `npm run typecheck`      | Только проверка типов (`tsc -b`)                        |
+| `npm run preview`        | Локальный просмотр production-сборки (`vite preview`)   |
+| `npm run preview:static` | Статический сервер `dist/` без SPA-fallback, порт 4174  |
+| `npm test`               | Запуск юнит-тестов (Vitest, watch-режим)                |
+| `npm run test:run`       | Однократный запуск юнит-тестов                          |
+| `npm run test:coverage`  | Coverage report (Vitest + provider v8)                  |
+| `npm run test:e2e`       | Сборка + Playwright smoke-тесты на статическом сервере  |
+| `npm run test:all`       | Все тесты: юнит-тесты + e2e (используется в pre-commit) |
+| `npm run lint`           | Проверка ESLint (flat config)                           |
+| `npm run lint:fix`       | Автоисправление ESLint                                  |
+| `npm run format`         | Форматирование Prettier                                 |
+| `npm run format:check`   | Проверка форматирования Prettier (без записи)           |
 
 > Требуется Node.js **≥ 20.19** — меньше не позволяет сам Vite (`engines: ^20.19.0 || >=22.12.0`).
 > Рабочая версия зафиксирована в `.nvmrc` — Node **v24**; на ней проект и проверяется.
@@ -56,17 +57,21 @@ portfolio/
 ├── index.html                   # точка входа Vite (в корне); маркер <!--seo-head--> для мета-тегов
 ├── vite.config.ts               # react-плагин + seo-плагин + alias @ + конфиг Vitest
 ├── vite-plugins/
-│   ├── seo.ts                   # плагин предрендера: мета-теги страниц, robots.txt, sitemap.xml (в dist/)
+│   ├── seo.ts                   # плагин предрендера: мета-теги страниц и проектов,
+│   │                            # 404.html, _redirects, robots.txt, sitemap.xml (в dist/)
 │   └── seo.test.ts              # тесты seo-плагина
-├── playwright.config.ts         # Playwright: smoke-тесты против vite preview
+├── playwright.config.ts         # Playwright: smoke-тесты на статическом сервере dist/
 ├── e2e/
-│   ├── routes.e2e.ts            # e2e: роутинг, 404, deep links, метаданные,
-│   │                            #      inline-тема до первой отрисовки
+│   ├── routes.e2e.ts            # e2e: роутинг, 404, deep links, пререндер проектов,
+│   │                            #      метаданные, inline-тема до первой отрисовки
 │   ├── navbar-logo-spin.e2e.ts  # e2e: вращение иконки GitHub + reduced motion
 │   ├── navbar-active-link.e2e.ts # e2e: активная ссылка навбара и hover у краёв
 │   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
 ├── scripts/
-│   └── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
+│   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
+│   └── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
+├── deploy/
+│   └── nginx.conf.example       # пример try_files / error_page 404 для Nginx
 ├── agents/
 │   └── style-guide.md           # правила стиля и архитектуры кода
 ├── docs/
@@ -262,7 +267,19 @@ portfolio/
   `dist/<path>/index.html`, подставляя на место маркера `<!--seo-head-->` из шаблона
   `title`, `description`, `robots`, `canonical` и Open Graph — чтобы краулеры, не
   выполняющие JavaScript, видели правильные метаданные;
-- пишет `dist/robots.txt` (со ссылкой на sitemap) и `dist/sitemap.xml`.
+- для каждого проекта и тестового задания из `src/shared/data/projects.json` создаёт
+  `dist/project/<id>/index.html` с заголовком `<title>{title} — Portfolio</title>`,
+  описанием `Skills: …` и canonical на `/project/<id>`. Поэтому прямой заход
+  `/project/15` работает на статическом хостинге без SPA-fallback;
+- пишет `dist/404.html` — статическую 404-страницу с `noindex` и без canonical,
+  а также `dist/_redirects` (`/* /404.html 404`) для Netlify и Cloudflare Pages;
+- пишет `dist/robots.txt` (со ссылкой на sitemap) и `dist/sitemap.xml`, куда входят
+  как индексируемые статические страницы, так и все страницы проектов.
+
+Для Nginx в репозитории лежит пример [`deploy/nginx.conf.example`](./deploy/nginx.conf.example)
+с `try_files $uri $uri/ =404` и `error_page 404 /404.html`. На GitHub Pages
+`dist/404.html` используется автоматически; для SPA-маршрутов, которых ещё нет
+в пререндере, он отдаётся с кодом 404, а приложение внутри показывает `NotFound`.
 
 Клиентские метаданные (для SPA-переходов и цветных страниц) обновляет
 `src/hooks/useDocumentMeta.ts`: `upsertMeta`/`upsertCanonical` управляют `<meta>` и
@@ -409,7 +426,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 `@testing-library/jest-dom/vitest` и мок `window.matchMedia`, необходимый для компонентов
 тёмной темы в jsdom.
 
-Все юнит-тесты проходят: **272 теста в 54 файлах** (включая barrel-тесты, тесты типов
+Все юнит-тесты проходят: **280 тестов в 54 файлах** (включая barrel-тесты, тесты типов
 и тесты seo-плагина). Покрытие по v8 на момент обновления README: **100%** statements /
 **100%** branches / **100%** functions / **100%** lines; актуальные цифры после
 каждого запуска печатает `npm run test:coverage`. Порог зафиксирован в
@@ -419,55 +436,55 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`,
 `LocationIcon.test.tsx` и `TelegramIcon.test.tsx` (рендер SVG и доступность).
 
-| Модуль                                                                    | Файл теста                                                        |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `App` (маршрутизация, ленивые загрузчики)                                 | `src/App.test.tsx`                                                |
-| баррель компонентов                                                       | `src/components/index.test.ts`                                    |
-| баррель `Navbar`                                                          | `src/components/Navbar/index.test.ts`                             |
-| `Navbar`                                                                  | `src/components/Navbar/Navbar.test.tsx`                           |
-| `ButtonToggleDarkMode`                                                    | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`          |
-| `Footer`                                                                  | `src/components/Footer/index.test.tsx`                            |
-| `Header`                                                                  | `src/components/Header/index.test.tsx`                            |
-| `ScrollToTop`                                                             | `src/components/ScrollToTop/index.test.tsx`                       |
-| `SkillBackground`                                                         | `src/components/SkillBackground/index.test.tsx`                   |
-| параллакс, снег и покачивание                                             | `src/components/SkillBackground/model/lib.test.ts`                |
-| константы `SkillBackground`                                               | `src/components/SkillBackground/model/constants.test.ts`          |
-| `ButtonIconWithLink`                                                      | `src/components/ButtonIconWithLink/index.test.tsx`                |
-| `AnimationScale3d`                                                        | `src/components/Animations/AnimationScale3d/index.test.tsx`       |
-| `AnimationText` (варианты `words` / `letters`)                            | `src/components/Animations/AnimationText/index.test.tsx`          |
-| `AnimationTyping` (печатная машинка и мигающий курсор)                    | `src/components/Animations/AnimationTyping/index.test.tsx`        |
-| `Home`                                                                    | `src/pages/Home.test.tsx`                                         |
-| баррель страницы `Contacts`                                               | `src/pages/Contacts/index.test.ts`                                |
-| типы `ContactItem` / `ContactLink`                                        | `src/pages/Contacts/Contacts.types.test.ts`                       |
-| `Contacts`                                                                | `src/pages/Contacts/Contacts.test.tsx`                            |
-| `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`  |
-| баррель `AnimatedTitle`                                                   | `src/components/Animations/AnimatedTitle/index.test.ts`           |
-| `getWaveDelay` (волна заголовков)                                         | `src/components/Animations/AnimatedTitle/model/lib.test.ts`       |
-| `TITLE_WAVE_INTERVAL_MS` / `TITLE_WAVE_STAGGER_MS`                        | `src/components/Animations/AnimatedTitle/model/constants.test.ts` |
-| `ContactItem` (`Contacts`)                                                | `src/pages/Contacts/UI/ContactItem.test.tsx`                      |
-| баррель `Contacts/UI`                                                     | `src/pages/Contacts/UI/index.test.ts`                             |
-| константы `Contacts`                                                      | `src/pages/Contacts/model/constants.test.ts`                      |
-| баррель страницы `Projects`                                               | `src/pages/Projects/index.test.ts`                                |
-| тип `ProjectsSection`                                                     | `src/pages/Projects/Projects.types.test.ts`                       |
-| `Projects`                                                                | `src/pages/Projects/Projects.test.tsx`                            |
-| `Project` (карточка)                                                      | `src/pages/Projects/UI/Project.test.tsx`                          |
-| `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                        | `src/pages/Projects/UI/model/constants.test.ts`                   |
-| баррель страницы `Project`                                                | `src/pages/Project/index.test.ts`                                 |
-| `Project` (страница)                                                      | `src/pages/Project/Project.test.tsx`                              |
-| `findProjectById` / `getParallaxTransform`                                | `src/pages/Project/model/lib.test.ts`                             |
-| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_PX`                             | `src/pages/Project/model/constants.test.ts`                       |
-| `NotFound` (404)                                                          | `src/pages/NotFound/NotFound.test.tsx`                            |
-| баррель страницы `NotFound`                                               | `src/pages/NotFound/index.test.ts`                                |
-| `useDocumentMeta` / `upsertMeta`                                          | `src/hooks/useDocumentMeta.test.ts`                               |
-| `darkModeStore` (zustand-стор, catch-ветки)                               | `src/store/darkModeStore.test.ts`                                 |
-| `projects` / `projectsList` / `testTasksList` / `resolveImage`            | `src/shared/constants/projects.test.ts`                           |
-| баррель констант                                                          | `src/shared/constants/index.test.ts`                              |
-| seo-константы (`SITE_URL`, `PAGES`, …)                                    | `src/shared/constants/seo.test.ts`                                |
-| баррель утилит                                                            | `src/shared/lib/index.test.ts`                                    |
-| `getLetters` / `replaceSpaceWithNbsp`                                     | `src/shared/lib/text.test.ts`                                     |
-| баррель типов                                                             | `src/shared/types/index.test.ts`                                  |
-| типы `DarkMode` / `ProjectSection` / `ProjectItem`                        | `src/shared/types/types.test.ts`                                  |
-| seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `closeBundle`) | `vite-plugins/seo.test.ts`                                        |
+| Модуль                                                                                                                            | Файл теста                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `App` (маршрутизация, ленивые загрузчики)                                                                                         | `src/App.test.tsx`                                                |
+| баррель компонентов                                                                                                               | `src/components/index.test.ts`                                    |
+| баррель `Navbar`                                                                                                                  | `src/components/Navbar/index.test.ts`                             |
+| `Navbar`                                                                                                                          | `src/components/Navbar/Navbar.test.tsx`                           |
+| `ButtonToggleDarkMode`                                                                                                            | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`          |
+| `Footer`                                                                                                                          | `src/components/Footer/index.test.tsx`                            |
+| `Header`                                                                                                                          | `src/components/Header/index.test.tsx`                            |
+| `ScrollToTop`                                                                                                                     | `src/components/ScrollToTop/index.test.tsx`                       |
+| `SkillBackground`                                                                                                                 | `src/components/SkillBackground/index.test.tsx`                   |
+| параллакс, снег и покачивание                                                                                                     | `src/components/SkillBackground/model/lib.test.ts`                |
+| константы `SkillBackground`                                                                                                       | `src/components/SkillBackground/model/constants.test.ts`          |
+| `ButtonIconWithLink`                                                                                                              | `src/components/ButtonIconWithLink/index.test.tsx`                |
+| `AnimationScale3d`                                                                                                                | `src/components/Animations/AnimationScale3d/index.test.tsx`       |
+| `AnimationText` (варианты `words` / `letters`)                                                                                    | `src/components/Animations/AnimationText/index.test.tsx`          |
+| `AnimationTyping` (печатная машинка и мигающий курсор)                                                                            | `src/components/Animations/AnimationTyping/index.test.tsx`        |
+| `Home`                                                                                                                            | `src/pages/Home.test.tsx`                                         |
+| баррель страницы `Contacts`                                                                                                       | `src/pages/Contacts/index.test.ts`                                |
+| типы `ContactItem` / `ContactLink`                                                                                                | `src/pages/Contacts/Contacts.types.test.ts`                       |
+| `Contacts`                                                                                                                        | `src/pages/Contacts/Contacts.test.tsx`                            |
+| `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                                                                        | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`  |
+| баррель `AnimatedTitle`                                                                                                           | `src/components/Animations/AnimatedTitle/index.test.ts`           |
+| `getWaveDelay` (волна заголовков)                                                                                                 | `src/components/Animations/AnimatedTitle/model/lib.test.ts`       |
+| `TITLE_WAVE_INTERVAL_MS` / `TITLE_WAVE_STAGGER_MS`                                                                                | `src/components/Animations/AnimatedTitle/model/constants.test.ts` |
+| `ContactItem` (`Contacts`)                                                                                                        | `src/pages/Contacts/UI/ContactItem.test.tsx`                      |
+| баррель `Contacts/UI`                                                                                                             | `src/pages/Contacts/UI/index.test.ts`                             |
+| константы `Contacts`                                                                                                              | `src/pages/Contacts/model/constants.test.ts`                      |
+| баррель страницы `Projects`                                                                                                       | `src/pages/Projects/index.test.ts`                                |
+| тип `ProjectsSection`                                                                                                             | `src/pages/Projects/Projects.types.test.ts`                       |
+| `Projects`                                                                                                                        | `src/pages/Projects/Projects.test.tsx`                            |
+| `Project` (карточка)                                                                                                              | `src/pages/Projects/UI/Project.test.tsx`                          |
+| `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                | `src/pages/Projects/UI/model/constants.test.ts`                   |
+| баррель страницы `Project`                                                                                                        | `src/pages/Project/index.test.ts`                                 |
+| `Project` (страница)                                                                                                              | `src/pages/Project/Project.test.tsx`                              |
+| `findProjectById` / `getParallaxTransform`                                                                                        | `src/pages/Project/model/lib.test.ts`                             |
+| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_PX`                                                                                     | `src/pages/Project/model/constants.test.ts`                       |
+| `NotFound` (404)                                                                                                                  | `src/pages/NotFound/NotFound.test.tsx`                            |
+| баррель страницы `NotFound`                                                                                                       | `src/pages/NotFound/index.test.ts`                                |
+| `useDocumentMeta` / `upsertMeta`                                                                                                  | `src/hooks/useDocumentMeta.test.ts`                               |
+| `darkModeStore` (zustand-стор, catch-ветки)                                                                                       | `src/store/darkModeStore.test.ts`                                 |
+| `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                    | `src/shared/constants/projects.test.ts`                           |
+| баррель констант                                                                                                                  | `src/shared/constants/index.test.ts`                              |
+| seo-константы (`SITE_URL`, `PAGES`, …)                                                                                            | `src/shared/constants/seo.test.ts`                                |
+| баррель утилит                                                                                                                    | `src/shared/lib/index.test.ts`                                    |
+| `getLetters` / `replaceSpaceWithNbsp`                                                                                             | `src/shared/lib/text.test.ts`                                     |
+| баррель типов                                                                                                                     | `src/shared/types/index.test.ts`                                  |
+| типы `DarkMode` / `ProjectSection` / `ProjectItem`                                                                                | `src/shared/types/types.test.ts`                                  |
+| seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`) | `vite-plugins/seo.test.ts`                                        |
 
 Команда запуска (однократно):
 
@@ -487,7 +504,9 @@ inline-скрипт темы до первой отрисовки (невали�
 тему, сохранённая светлая — не добавляет класс `dark`, то есть нет FOUC), метаданные
 страницы проекта (`title`, canonical, `description` с префиксом `Skills:`, Open Graph)
 и `noindex, nofollow` для несуществующего id, а также прямой deep link на `/project/15`
-с загрузкой обложки.
+с загрузкой обложки. Дополнительно через HTTP-запрос без выполнения JavaScript
+проверяется, что `/project/15` отдаётся как статический HTML с мета-тегами, а неизвестный
+маршрут — как `404.html` с кодом 404.
 
 `e2e/navbar-logo-spin.e2e.ts` — автоматическое вращение иконки GitHub: один оборот
 на 360° против часовой стрелки каждые 5 секунд (WAAPI-анимация), остановка при
@@ -511,8 +530,10 @@ inline-скрипт темы до первой отрисовки (невали�
 npm run test:e2e   # сначала производит сборку, затем playwright test
 ```
 
-Playwright запускает `vite preview` на порту 4173 (см. `playwright.config.ts`) и гоняет
-тесты в chromium.
+Playwright запускает `scripts/serve-static.mjs` на порту 4174 (см. `playwright.config.ts`)
+и гоняет тесты в chromium. Сервер не делает SPA-fallback: если `/project/15` открылся,
+значит `dist/project/15/index.html` действительно был сгенерирован. Поэтому e2e проверяют
+поведение, близкое к GitHub Pages / Nginx, а не возможности `vite preview`.
 
 Все тесты сразу (юнит + e2e, именно это запускает pre-commit):
 

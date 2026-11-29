@@ -112,6 +112,7 @@ export default function Project() {
           description: 'The project you are looking for does not exist.',
           path: '/',
           noindex: true,
+          canonical: false,
         },
   );
 

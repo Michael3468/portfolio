@@ -13,6 +13,11 @@ export interface DocumentMeta {
    * Используется, например, для страницы контактов и 404.
    */
   readonly noindex?: boolean;
+  /**
+   * Выводить ли `<link rel="canonical">`. По умолчанию `true`.
+   * Для 404 canonical не нужен: страница не должна указывать на другой URL.
+   */
+  readonly canonical?: boolean;
 }
 
 /**
@@ -42,6 +47,11 @@ const upsertCanonical = (href: string): void => {
   element.href = href;
 };
 
+/** Удаляет canonical, чтобы после перехода на 404 не остался URL прошлой страницы. */
+const removeCanonical = (): void => {
+  document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.remove();
+};
+
 /**
  * Выставляет title, description, robots, canonical и основные Open Graph-теги
  * для текущей страницы. Работает на клиенте: для краулеров, которые не выполняют
@@ -54,6 +64,7 @@ export const useDocumentMeta = ({
   description,
   path,
   noindex = false,
+  canonical = true,
 }: DocumentMeta): void => {
   useEffect(() => {
     const url = buildUrl(path);
@@ -61,11 +72,15 @@ export const useDocumentMeta = ({
     document.title = title;
     upsertMeta('name', 'description', description);
     upsertMeta('name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow');
-    upsertCanonical(url);
+    if (canonical) {
+      upsertCanonical(url);
+    } else {
+      removeCanonical();
+    }
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', url);
     upsertMeta('property', 'og:type', 'website');
     upsertMeta('property', 'og:site_name', SITE_NAME);
-  }, [title, description, path, noindex]);
+  }, [title, description, path, noindex, canonical]);
 };

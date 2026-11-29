@@ -5,7 +5,17 @@ import type { ResolvedConfig } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { INDEXABLE_PAGES, STATIC_PAGES } from '../src/shared/constants/seo.js';
-import seoPlugin, { renderHead, renderRobots, renderSitemap, SEO_HEAD_MARKER } from './seo';
+import seoPlugin, {
+  buildProjectPages,
+  NOT_FOUND_PAGE,
+  PROJECTS_DATA_PATH,
+  readProjects,
+  renderHead,
+  renderRedirects,
+  renderRobots,
+  renderSitemap,
+  SEO_HEAD_MARKER,
+} from './seo';
 
 const template = `<html><head>\n    ${SEO_HEAD_MARKER}\n  </head></html>`;
 
@@ -80,12 +90,51 @@ describe('renderHead', () => {
   });
 
   /**
+   * Проверяет, что при `canonical: false` тег canonical не выводится (страница 404).
+   */
+  it('omits canonical when the page disables it', () => {
+    const html = renderHead(template, NOT_FOUND_PAGE);
+
+    expect(html).not.toContain('rel="canonical"');
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+  });
+
+  /**
    * Проверяет, что шаблон без маркера вызывает ошибку, а не собирается молча без тегов.
    */
   it('throws when the template has no marker', () => {
     expect(() => renderHead('<html></html>', { path: '/', title: 't', description: 'd' })).toThrow(
       SEO_HEAD_MARKER,
     );
+  });
+});
+
+/**
+ * Тесты генерации страниц проектов.
+ */
+describe('buildProjectPages', () => {
+  /**
+   * Проверяет, что для каждого проекта создаётся страница `/project/:id`
+   * с заголовком и описанием на основе его данных.
+   */
+  it('builds a page for every project', () => {
+    const pages = buildProjectPages([
+      { id: 15, title: 'React Landing', skills: 'React, Vite' },
+      { id: 29, title: 'Another Project', skills: 'TypeScript' },
+    ]);
+
+    expect(pages).toEqual([
+      {
+        path: '/project/15',
+        title: 'React Landing — Portfolio',
+        description: 'Skills: React, Vite',
+      },
+      {
+        path: '/project/29',
+        title: 'Another Project — Portfolio',
+        description: 'Skills: TypeScript',
+      },
+    ]);
   });
 });
 
@@ -100,6 +149,75 @@ describe('renderRobots', () => {
     expect(renderRobots()).toBe(
       'User-agent: *\nDisallow:\n\nSitemap: https://example.com/sitemap.xml\n',
     );
+  });
+});
+
+/**
+ * Тесты чтения данных проектов из JSON.
+ */
+describe('readProjects', () => {
+  /** Корень временного каталога текущего теста. */
+  let tempRoot = '';
+
+  afterEach(() => {
+    if (tempRoot) {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+      tempRoot = '';
+    }
+  });
+
+  /**
+   * Создаёт временный `projects.json` и возвращает корень проекта.
+   *
+   * @param data - Содержимое JSON-файла.
+   * @returns Путь к временному корню.
+   */
+  const writeProjects = (data: unknown): string => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'seo-projects-'));
+    const file = path.join(tempRoot, PROJECTS_DATA_PATH);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(data));
+    return tempRoot;
+  };
+
+  /**
+   * Проверяет, что из JSON берутся только нужные для страницы поля.
+   */
+  it('reads id, title and skills from the project data', () => {
+    const root = writeProjects([{ id: 15, title: 'React Landing', skills: 'React', extra: true }]);
+
+    expect(readProjects(root)).toEqual([{ id: 15, title: 'React Landing', skills: 'React' }]);
+  });
+
+  /**
+   * Проверяет, что не-массив в JSON вызывает понятную ошибку.
+   */
+  it('throws when the file does not contain an array', () => {
+    const root = writeProjects({ id: 15 });
+
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH} must contain an array`);
+  });
+
+  /**
+   * Проверяет, что запись без обязательных полей вызывает ошибку с индексом.
+   */
+  it('throws when a project has invalid fields', () => {
+    const root = writeProjects([{ id: '15', title: 'React Landing', skills: 'React' }]);
+
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid project at index 0`);
+  });
+});
+
+/**
+ * Тесты генерации fallback-правил хостинга.
+ */
+describe('renderRedirects', () => {
+  /**
+   * Проверяет, что все неизвестные маршруты получают статическую 404-страницу
+   * с кодом ответа 404, а не подменяются главной.
+   */
+  it('renders a 404 fallback for static hosts', () => {
+    expect(renderRedirects()).toBe('/* /404.html 404\n');
   });
 });
 
@@ -120,6 +238,16 @@ describe('renderSitemap', () => {
     }
     expect(sitemap).not.toContain('<loc>https://example.com/contacts</loc>');
   });
+
+  /**
+   * Проверяет, что в sitemap можно добавить страницы проектов.
+   */
+  it('includes project pages passed by the plugin', () => {
+    const projectPages = buildProjectPages([{ id: 15, title: 'React Landing', skills: 'React' }]);
+    const sitemap = renderSitemap([...INDEXABLE_PAGES, ...projectPages]);
+
+    expect(sitemap).toContain('<loc>https://example.com/project/15</loc>');
+  });
 });
 
 /**
@@ -139,13 +267,21 @@ describe('seoPlugin closeBundle', () => {
 
   /**
    * Проверяет, что после сборки в outDir появляются index.html каждой статической
-   * страницы (с подставленными мета-тегами вместо маркера), robots.txt и sitemap.xml.
+   * страницы и каждого проекта (с мета-тегами вместо маркера), 404.html,
+   * _redirects, robots.txt и sitemap.xml.
    */
-  it('writes per-page index.html, robots.txt and sitemap.xml into outDir', () => {
+  it('writes per-page index.html, project pages, fallbacks, robots.txt and sitemap.xml', () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'seo-plugin-'));
     const outDir = path.join(tempRoot, 'dist');
     fs.mkdirSync(outDir);
     fs.writeFileSync(path.join(outDir, 'index.html'), template);
+
+    const projectsDir = path.join(tempRoot, path.dirname(PROJECTS_DATA_PATH));
+    fs.mkdirSync(projectsDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRoot, PROJECTS_DATA_PATH),
+      JSON.stringify([{ id: 15, title: 'React Landing', skills: 'React, Vite' }]),
+    );
 
     const plugin = seoPlugin();
     // Хуки вызываются через callPluginHook: тип ObjectHook<T> не является вызываемым
@@ -168,7 +304,25 @@ describe('seoPlugin closeBundle', () => {
     const contactsHtml = fs.readFileSync(path.join(outDir, 'contacts', 'index.html'), 'utf8');
     expect(contactsHtml).toContain('<meta name="robots" content="noindex, nofollow" />');
 
+    // Страница проекта сгенерирована как отдельный статический HTML
+    const projectHtml = fs.readFileSync(path.join(outDir, 'project', '15', 'index.html'), 'utf8');
+    expect(projectHtml).toContain('<title>React Landing — Portfolio</title>');
+    expect(projectHtml).toContain('<link rel="canonical" href="https://example.com/project/15" />');
+
+    // 404.html и fallback для Netlify / Cloudflare Pages
+    const notFoundHtml = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');
+    expect(notFoundHtml).toContain('<title>404 — Portfolio</title>');
+    expect(notFoundHtml).not.toContain('rel="canonical"');
+    expect(fs.readFileSync(path.join(outDir, '_redirects'), 'utf8')).toBe(renderRedirects());
+
     expect(fs.readFileSync(path.join(outDir, 'robots.txt'), 'utf8')).toBe(renderRobots());
-    expect(fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8')).toBe(renderSitemap());
+    const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
+    expect(sitemap).toContain('<loc>https://example.com/project/15</loc>');
+    expect(sitemap).toBe(
+      renderSitemap([
+        ...INDEXABLE_PAGES,
+        ...buildProjectPages([{ id: 15, title: 'React Landing', skills: 'React, Vite' }]),
+      ]),
+    );
   });
 });

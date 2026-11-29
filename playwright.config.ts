@@ -1,10 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+const PORT = 4174;
 
 /**
  * Конфигурация smoke-тестов (Playwright). Тесты проверяют собранный сайт
- * через `vite preview`, поэтому перед запуском нужна сборка (`npm run test:e2e` делает её сам).
+ * через статический сервер без SPA-fallback (`scripts/serve-static.mjs`),
+ * поэтому перед запуском нужна сборка (`npm run test:e2e` делает её сам).
+ *
+ * Отдельный порт (4174), чтобы случайно запущенный `vite preview` на 4173
+ * не подменял статический сервер и не скрывал отсутствие пререндера.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -19,7 +23,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm run preview -- --port ${PORT} --strictPort`,
+    command: `node scripts/serve-static.mjs dist ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
   },

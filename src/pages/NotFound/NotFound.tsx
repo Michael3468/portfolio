@@ -24,6 +24,7 @@ export default function NotFound({ message = 'Page not found' }: NotFoundProps) 
     description: 'The page you are looking for does not exist.',
     path: '/',
     noindex: true,
+    canonical: false,
   });
 
   return (

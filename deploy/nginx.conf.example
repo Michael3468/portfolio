@@ -1,0 +1,31 @@
+# Пример конфигурации Nginx для статической сборки портфолио.
+#
+# Все известные маршруты (`/`, `/projects`, `/project/:id`, `/contacts`)
+# пререндерятся плагином `vite-plugins/seo.ts` в отдельные index.html.
+# `try_files` отдаёт готовый файл, а для неизвестного пути — сгенерированный
+# `404.html` с кодом 404 (внутри него приложение показывает страницу NotFound).
+
+server {
+  listen 80;
+  server_name example.com;
+
+  root /var/www/portfolio/dist;
+  index index.html;
+
+  error_page 404 /404.html;
+
+  location / {
+    try_files $uri $uri/ =404;
+  }
+
+  # Долгий кэш для хэшированных ассетов Vite.
+  location /assets/ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+  }
+
+  # HTML не кэшируем, чтобы после деплоя сразу подхватывались новые чанки.
+  location ~* \.html$ {
+    add_header Cache-Control "no-cache";
+  }
+}

@@ -126,6 +126,23 @@ describe('useDocumentMeta', () => {
   });
 
   /**
+   * Проверяет, что при `canonical: false` тег canonical удаляется (страница 404).
+   */
+  it('removes canonical when the page disables it', () => {
+    const { rerender } = renderHook(
+      ({ canonical }: { readonly canonical: boolean }) =>
+        useDocumentMeta({ title: '404', description: 'd', path: '/', canonical }),
+      { initialProps: { canonical: true } },
+    );
+
+    expect(document.querySelector('link[rel="canonical"]')).toBeInTheDocument();
+
+    rerender({ canonical: false });
+
+    expect(document.querySelector('link[rel="canonical"]')).not.toBeInTheDocument();
+  });
+
+  /**
    * Проверяет переключение директивы robots при изменении `noindex`.
    */
   it('switches the robots directive when noindex changes', () => {

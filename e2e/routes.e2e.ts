@@ -223,6 +223,8 @@ test('unknown route shows the 404 page', async ({ page }) => {
   await page.goto('/this-page-does-not-exist');
 
   await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
+  // 404 не должна указывать canonical на главную — ни в статике, ни после гидратации.
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to home' }).click();
   await expect(page).toHaveURL('/');
 });
@@ -234,6 +236,31 @@ test('direct visit to a deep link works without client-side navigation', async (
   // В слайдере три копии ленты, и ссылки в крайних копиях помечены aria-hidden.
   // Берём карточку из основной (видимой) копии.
   await expect(page.locator('li:not([aria-hidden="true"]) a[href="/project/15"]')).toBeVisible();
+});
+
+test('project pages are prerendered as static HTML without JavaScript', async ({ request }) => {
+  // Статический сервер в playwright.config.ts не делает SPA-fallback:
+  // если ответ 200, значит файл dist/project/15/index.html действительно создан.
+  const response = await request.get('/project/15');
+
+  expect(response.status()).toBe(200);
+
+  const html = await response.text();
+  expect(html).toContain('<title>React Landing — Portfolio</title>');
+  expect(html).toContain('<link rel="canonical" href="https://example.com/project/15" />');
+  expect(html).toContain('<meta name="robots" content="index, follow" />');
+  expect(html).toContain('id="root"');
+});
+
+test('unknown routes return the static 404 page with status 404', async ({ request }) => {
+  const response = await request.get('/this-page-does-not-exist');
+
+  expect(response.status()).toBe(404);
+
+  const html = await response.text();
+  expect(html).toContain('<title>404 — Portfolio</title>');
+  expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+  expect(html).not.toContain('rel="canonical"');
 });
 
 test('dark theme is applied on load and survives a reload', async ({ page }) => {
