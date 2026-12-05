@@ -1,8 +1,15 @@
 import { LazyMotion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-import { Footer, Navbar, ScrollToTop, SkillBackground } from './components';
+import {
+  AppErrorBoundary,
+  Footer,
+  Navbar,
+  PageLoader,
+  ScrollToTop,
+  SkillBackground,
+} from './components';
 import { upsertMeta } from './hooks/useDocumentMeta';
 import { THEME_COLORS } from './shared/constants/seo';
 import { useDarkModeStore } from './store/darkModeStore';
@@ -19,6 +26,40 @@ const Project = lazy(() => import('./pages/Project/Project'));
 const Contacts = lazy(() => import('./pages/Contacts/Contacts'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
+/**
+ * Ленивые страницы внутри границы ошибок и Suspense.
+ *
+ * Вынесено в отдельный компонент, чтобы получить `useLocation` внутри
+ * `BrowserRouter`: при смене маршрута ошибка сбрасывается, а не остаётся
+ * на экране до перезагрузки.
+ *
+ * @returns {JSX.Element} Маршруты приложения с индикатором и экраном ошибки.
+ */
+function AppRoutes() {
+  const location = useLocation();
+
+  return (
+    <AppErrorBoundary resetKeys={[location.pathname]}>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/project/:id" element={<Project />} />
+          <Route path="/contacts" element={<Contacts />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </AppErrorBoundary>
+  );
+}
+
+/**
+ * Корневой компонент приложения.
+ *
+ * Подключает анимации framer-motion, тему, навигацию и ленивые страницы.
+ *
+ * @returns {JSX.Element} Разметка приложения.
+ */
 export default function App() {
   const darkMode = useDarkModeStore((state) => state.darkMode);
 
@@ -37,15 +78,7 @@ export default function App() {
           <ScrollToTop />
           <Navbar />
 
-          <Suspense fallback={null}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/projects" element={<Projects />} />
-              <Route path="/project/:id" element={<Project />} />
-              <Route path="/contacts" element={<Contacts />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
+          <AppRoutes />
 
           <Footer />
         </BrowserRouter>

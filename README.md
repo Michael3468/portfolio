@@ -16,6 +16,8 @@
   `*` → страница 404 (`NotFound`)
 - **framer-motion** — анимации (заголовки, буквы, «rubber band» эффект); через `LazyMotion`
   наборы фич подгружаются отдельным чанком, в коде используется `m.*`, а не `motion.*`
+- **react-error-boundary** — граница ошибок вокруг ленивых страниц: при падении чанка
+  показывается экран с кнопкой перезагрузки
 - **zustand** — состояние тёмной темы (вместо Recoil, см. раздел «Перенос»)
 - **CSS** — глобальные стили и CSS-переменные темы (без препроцессора)
 - **Vitest + Testing Library 16** — юнит-тесты (jsdom)
@@ -89,6 +91,7 @@ portfolio/
 └── src/
     ├── main.tsx                 # точка входа приложения (бывший index.tsx)
     ├── App.tsx                  # маршрутизация (BrowserRouter + Routes) + LazyMotion
+    │                            # + ErrorBoundary и Suspense с индикатором загрузки
     ├── App.test.tsx             # тест приложения (Vitest + Testing Library)
     ├── setupTests.ts            # jest-dom + мок window.matchMedia
     ├── vite-env.d.ts            # типы Vite (бывший react-app-env.d.ts)
@@ -104,6 +107,21 @@ portfolio/
     ├── components/
     │   ├── index.ts             # реэкспорт компонентов (баррель)
     │   ├── index.test.ts        # barrel-тест реэкспортов
+    │   ├── AppErrorBoundary/
+    │   │   ├── AppErrorBoundary.tsx  # граница ошибок + сброс при смене маршрута
+    │   │   ├── AppErrorBoundary.test.tsx
+    │   │   ├── index.ts
+    │   │   ├── styles.css
+    │   │   ├── model/
+    │   │   │   ├── lib.ts             # reloadPage (подменяется в тестах)
+    │   │   │   └── lib.test.ts
+    │   │   └── UI/
+    │   │       ├── ErrorFallback.tsx     # экран ошибки с кнопкой Reload page
+    │   │       └── ErrorFallback.test.tsx
+    │   ├── PageLoader/
+    │   │   ├── index.tsx        # доступный индикатор загрузки для Suspense
+    │   │   ├── index.test.tsx
+    │   │   └── styles.css
     │   ├── ScrollToTop/
     │   │   ├── index.tsx        # скролл к началу при смене маршрута
     │   │   └── index.test.tsx
@@ -426,7 +444,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 `@testing-library/jest-dom/vitest` и мок `window.matchMedia`, необходимый для компонентов
 тёмной темы в jsdom.
 
-Все юнит-тесты проходят: **280 тестов в 54 файлах** (включая barrel-тесты, тесты типов
+Все юнит-тесты проходят: **288 тестов в 58 файлах** (включая barrel-тесты, тесты типов
 и тесты seo-плагина). Покрытие по v8 на момент обновления README: **100%** statements /
 **100%** branches / **100%** functions / **100%** lines; актуальные цифры после
 каждого запуска печатает `npm run test:coverage`. Порог зафиксирован в
@@ -439,6 +457,10 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | Модуль                                                                                                                            | Файл теста                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `App` (маршрутизация, ленивые загрузчики)                                                                                         | `src/App.test.tsx`                                                |
+| `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                          | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`       |
+| `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                              | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`       |
+| `reloadPage` (делегирование перезагрузки)                                                                                         | `src/components/AppErrorBoundary/model/lib.test.ts`               |
+| `PageLoader` (индикатор загрузки Suspense)                                                                                        | `src/components/PageLoader/index.test.tsx`                        |
 | баррель компонентов                                                                                                               | `src/components/index.test.ts`                                    |
 | баррель `Navbar`                                                                                                                  | `src/components/Navbar/index.test.ts`                             |
 | `Navbar`                                                                                                                          | `src/components/Navbar/Navbar.test.tsx`                           |
