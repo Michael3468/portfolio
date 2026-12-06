@@ -190,20 +190,22 @@ describe('readProjects', () => {
   });
 
   /**
-   * Проверяет, что не-массив в JSON вызывает понятную ошибку.
+   * Проверяет, что не-массив в JSON вызывает понятный `TypeError`.
    */
-  it('throws when the file does not contain an array', () => {
+  it('throws a TypeError when the file does not contain an array', () => {
     const root = writeProjects({ id: 15 });
 
+    expect(() => readProjects(root)).toThrow(TypeError);
     expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH} must contain an array`);
   });
 
   /**
-   * Проверяет, что запись без обязательных полей вызывает ошибку с индексом.
+   * Проверяет, что запись без обязательных полей вызывает `TypeError` с индексом.
    */
-  it('throws when a project has invalid fields', () => {
+  it('throws a TypeError when a project has invalid fields', () => {
     const root = writeProjects([{ id: '15', title: 'React Landing', skills: 'React' }]);
 
+    expect(() => readProjects(root)).toThrow(TypeError);
     expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid project at index 0`);
   });
 });

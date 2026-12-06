@@ -74,13 +74,14 @@ export const buildProjectPages = (projects: readonly ProjectMetaSource[]): reado
  *
  * @param root - Корень проекта (совпадает с `config.root` в Vite).
  * @returns Список проектов для генерации страниц.
+ * @throws {TypeError} Если JSON не является массивом или проект имеет неверные поля.
  */
 export const readProjects = (root: string): ProjectMetaSource[] => {
   const file = path.join(root, PROJECTS_DATA_PATH);
   const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
 
   if (!Array.isArray(raw)) {
-    throw new Error(`${PROJECTS_DATA_PATH} must contain an array of projects`);
+    throw new TypeError(`${PROJECTS_DATA_PATH} must contain an array of projects`);
   }
 
   return raw.map((project: unknown, index) => {
@@ -94,7 +95,7 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
       !('skills' in project) ||
       typeof project.skills !== 'string'
     ) {
-      throw new Error(`${PROJECTS_DATA_PATH}: invalid project at index ${index}`);
+      throw new TypeError(`${PROJECTS_DATA_PATH}: invalid project at index ${index}`);
     }
 
     return { id: project.id, title: project.title, skills: project.skills };
