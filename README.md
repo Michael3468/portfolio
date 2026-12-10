@@ -214,7 +214,6 @@ portfolio/
     │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   ├── Contacts.tsx     # страница контактов
     │   │   ├── Contacts.types.ts  # типы ContactItem, ContactLink
-    │   │   ├── Contacts.types.test.ts  # тесты типов
     │   │   ├── Contacts.test.tsx
     │   │   ├── model/
     │   │   │   ├── constants.ts   # локальные константы (CONTACTS_LIST)
@@ -247,7 +246,6 @@ portfolio/
     │   │   ├── Projects.tsx     # страница списка проектов
     │   │   ├── Projects.styles.css
     │   │   ├── Projects.types.ts  # тип ProjectsSection
-    │   │   ├── Projects.types.test.ts  # тесты типов
     │   │   ├── Projects.test.tsx
     │   │   └── UI/
     │   │       ├── Project.tsx    # карточка проекта
@@ -286,9 +284,7 @@ portfolio/
         │   └── text.test.ts
         └── types/
             ├── index.ts         # реэкспорт типов
-            ├── index.test.ts    # barrel-тест реэкспортов
-            ├── types.ts         # DarkMode, ProjectSection, ProjectItem
-            └── types.test.ts    # тесты типов
+            └── types.ts         # DarkMode, ProjectSection, ProjectItem
 ```
 
 ## SEO и мета-теги
@@ -471,7 +467,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 `@testing-library/jest-dom/vitest` и мок `window.matchMedia`, необходимый для компонентов
 тёмной темы в jsdom.
 
-Все юнит-тесты проходят (включая barrel-тесты, тесты типов и тесты seo-плагина).
+Все юнит-тесты проходят (включая barrel-тесты и тесты seo-плагина).
 Покрытие по v8 на момент обновления README: **100%** statements /
 **100%** branches / **100%** functions / **100%** lines; актуальные цифры после
 каждого запуска печатает `npm run test:coverage`. В `test.coverage.include` файла
@@ -509,7 +505,6 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `AnimationTyping` (печатная машинка и мигающий курсор)                                                                                  | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
 | `Home`                                                                                                                                  | `src/pages/Home.test.tsx`                                              |
 | баррель страницы `Contacts`                                                                                                             | `src/pages/Contacts/index.test.ts`                                     |
-| типы `ContactItem` / `ContactLink`                                                                                                      | `src/pages/Contacts/Contacts.types.test.ts`                            |
 | `Contacts`                                                                                                                              | `src/pages/Contacts/Contacts.test.tsx`                                 |
 | `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                                                                              | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`       |
 | баррель `AnimatedTitle`                                                                                                                 | `src/components/Animations/AnimatedTitle/index.test.ts`                |
@@ -519,7 +514,6 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | баррель `Contacts/UI`                                                                                                                   | `src/pages/Contacts/UI/index.test.ts`                                  |
 | константы `Contacts`                                                                                                                    | `src/pages/Contacts/model/constants.test.ts`                           |
 | баррель страницы `Projects`                                                                                                             | `src/pages/Projects/index.test.ts`                                     |
-| тип `ProjectsSection`                                                                                                                   | `src/pages/Projects/Projects.types.test.ts`                            |
 | `Projects`                                                                                                                              | `src/pages/Projects/Projects.test.tsx`                                 |
 | `Project` (карточка)                                                                                                                    | `src/pages/Projects/UI/Project.test.tsx`                               |
 | `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                      | `src/pages/Projects/UI/model/constants.test.ts`                        |
@@ -536,8 +530,6 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | seo-константы (`SITE_URL`, `PAGES`, …)                                                                                                  | `src/shared/constants/seo.test.ts`                                     |
 | баррель утилит                                                                                                                          | `src/shared/lib/index.test.ts`                                         |
 | `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
-| баррель типов                                                                                                                           | `src/shared/types/index.test.ts`                                       |
-| типы `DarkMode` / `ProjectSection` / `ProjectItem`                                                                                      | `src/shared/types/types.test.ts`                                       |
 | seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
 
 Команда запуска (однократно):
