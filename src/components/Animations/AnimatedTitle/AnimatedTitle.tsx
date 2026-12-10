@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { getLetters, replaceSpaceWithNbsp } from '@/shared/lib';
 
-import AnimationScale3d from '../AnimationScale3d';
+import { AnimationScale3d } from '../AnimationScale3d';
 import { TITLE_WAVE_INTERVAL_MS } from './model/constants';
 import { getWaveDelay } from './model/lib';
 

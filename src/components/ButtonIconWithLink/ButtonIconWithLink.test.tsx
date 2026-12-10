@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import ButtonIconWithLink, { ButtonIconWithLinkProps } from './index';
+import ButtonIconWithLink, { type ButtonIconWithLinkProps } from './ButtonIconWithLink';
 
 const baseProps: ButtonIconWithLinkProps = {
   buttonText: 'GitHub',

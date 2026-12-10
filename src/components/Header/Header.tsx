@@ -1,6 +1,6 @@
 // Прямые импорты вместо '../index.ts' — чтобы избежать циклической зависимости:
 // src/components/index.ts реэкспортирует Header.
-import AnimationTyping from '@/components/Animations/AnimationTyping';
+import { AnimationTyping } from '@/components/Animations/AnimationTyping';
 
 import OrbsTitle from './OrbsTitle';
 import './styles.css';

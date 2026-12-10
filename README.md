@@ -119,16 +119,22 @@ portfolio/
     │   │       ├── ErrorFallback.tsx     # экран ошибки с кнопкой Reload page
     │   │       └── ErrorFallback.test.tsx
     │   ├── PageLoader/
-    │   │   ├── index.tsx        # доступный индикатор загрузки для Suspense
-    │   │   ├── index.test.tsx
+    │   │   ├── PageLoader.tsx   # доступный индикатор загрузки для Suspense
+    │   │   ├── PageLoader.test.tsx
+    │   │   ├── index.ts         # реэкспорт PageLoader
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   └── styles.css
     │   ├── ScrollToTop/
-    │   │   ├── index.tsx        # скролл к началу при смене маршрута
-    │   │   └── index.test.tsx
+    │   │   ├── ScrollToTop.tsx  # скролл к началу при смене маршрута
+    │   │   ├── ScrollToTop.test.tsx
+    │   │   ├── index.ts         # реэкспорт ScrollToTop
+    │   │   └── index.test.ts    # barrel-тест реэкспорта
     │   ├── SkillBackground/
-    │   │   ├── index.tsx        # фон с SVG-иконками навыков, параллакс за мышью
-    │   │   ├── index.test.tsx
-    │   │   ├── index.nullRef.test.tsx  # защитная ветка без привязанного ref
+    │   │   ├── SkillBackground.tsx  # фон с SVG-иконками навыков, параллакс за мышью
+    │   │   ├── SkillBackground.test.tsx
+    │   │   ├── SkillBackground.nullRef.test.tsx  # защитная ветка без привязанного ref
+    │   │   ├── index.ts         # реэкспорт SkillBackground
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   ├── styles.css
     │   │   └── model/
     │   │       ├── constants.ts       # позиции и прозрачность плиток
@@ -137,9 +143,11 @@ portfolio/
     │   │       └── lib.test.ts
     │   ├── Animations/
     │   │   ├── AnimationScale3d/
-    │   │   │   ├── index.tsx    # анимация «rubber band» букв (hover + автозапуск
-    │   │   │   │                # по playSignal с задержкой waveDelay)
-    │   │   │   ├── index.test.tsx
+    │   │   │   ├── AnimationScale3d.tsx  # анимация «rubber band» букв (hover + автозапуск
+    │   │   │   │                         # по playSignal с задержкой waveDelay)
+    │   │   │   ├── AnimationScale3d.test.tsx
+    │   │   │   ├── index.ts              # реэкспорт AnimationScale3d
+    │   │   │   ├── index.test.ts         # barrel-тест реэкспорта
     │   │   │   └── model/
     │   │   │       └── constants.ts  # keyframes и тайминги анимации
     │   │   ├── AnimatedTitle/
@@ -156,19 +164,27 @@ portfolio/
     │   │   │       ├── lib.ts             # getWaveDelay(index, count, direction)
     │   │   │       └── lib.test.ts
     │   │   └── AnimationTyping/
-    │   │       ├── index.tsx    # анимация «печатной машинки» с мигающим курсором
-    │   │       └── index.test.tsx
+    │   │       ├── AnimationTyping.tsx  # анимация «печатной машинки» с мигающим курсором
+    │   │       ├── AnimationTyping.test.tsx
+    │   │       ├── index.ts             # реэкспорт AnimationTyping
+    │   │       └── index.test.ts        # barrel-тест реэкспорта
     │   ├── ButtonIconWithLink/
-    │   │   ├── index.tsx        # кнопка с иконкой
-    │   │   ├── index.test.tsx
+    │   │   ├── ButtonIconWithLink.tsx  # кнопка с иконкой
+    │   │   ├── ButtonIconWithLink.test.tsx
+    │   │   ├── index.ts         # реэкспорт ButtonIconWithLink
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   └── styles.css
     │   ├── Footer/
-    │   │   ├── index.tsx        # подвал (копирайт)
-    │   │   ├── index.test.tsx
+    │   │   ├── Footer.tsx       # подвал (копирайт)
+    │   │   ├── Footer.test.tsx
+    │   │   ├── index.ts         # реэкспорт Footer
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   └── styles.css
     │   ├── Header/
-    │   │   ├── index.tsx        # шапка (OrbsTitle + AnimationTyping)
-    │   │   ├── index.test.tsx
+    │   │   ├── Header.tsx       # шапка (OrbsTitle + AnimationTyping)
+    │   │   ├── Header.test.tsx
+    │   │   ├── index.ts         # реэкспорт Header
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   ├── OrbsTitle.tsx    # заголовок с анимацией падения букв (Web Animations API)
     │   │   ├── OrbsTitle.css
     │   │   ├── OrbsTitle.test.tsx
@@ -377,7 +393,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 
 | Было (в `src/stories/`)                     | Стало (в `src/`)                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------- |
-| `utils/ScrollToTop.tsx`                     | `components/ScrollToTop/index.tsx`                                |
+| `utils/ScrollToTop.tsx`                     | `components/ScrollToTop/ScrollToTop.tsx`                          |
 | `components/Animations/AnimationScale3d`    | `components/Animations/AnimationScale3d`                          |
 | `components/Animations/AnimationText`       | `components/Animations/AnimationText` (удалён как неиспользуемый) |
 | `components/Buttons/ButtonIconWithLink`     | `components/ButtonIconWithLink`                                   |
@@ -464,58 +480,59 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`,
 `LocationIcon.test.tsx` и `TelegramIcon.test.tsx` (рендер SVG и доступность).
 
-| Модуль                                                                                                                            | Файл теста                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `App` (маршрутизация, ленивые загрузчики)                                                                                         | `src/App.test.tsx`                                                |
-| `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                          | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`       |
-| `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                              | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`       |
-| `reloadPage` (делегирование перезагрузки)                                                                                         | `src/components/AppErrorBoundary/model/lib.test.ts`               |
-| `PageLoader` (индикатор загрузки Suspense)                                                                                        | `src/components/PageLoader/index.test.tsx`                        |
-| баррель компонентов                                                                                                               | `src/components/index.test.ts`                                    |
-| баррель `Navbar`                                                                                                                  | `src/components/Navbar/index.test.ts`                             |
-| `Navbar`                                                                                                                          | `src/components/Navbar/Navbar.test.tsx`                           |
-| `ButtonToggleDarkMode`                                                                                                            | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`          |
-| `Footer`                                                                                                                          | `src/components/Footer/index.test.tsx`                            |
-| `Header`                                                                                                                          | `src/components/Header/index.test.tsx`                            |
-| `ScrollToTop`                                                                                                                     | `src/components/ScrollToTop/index.test.tsx`                       |
-| `SkillBackground`                                                                                                                 | `src/components/SkillBackground/index.test.tsx`                   |
-| параллакс, снег и покачивание                                                                                                     | `src/components/SkillBackground/model/lib.test.ts`                |
-| константы `SkillBackground`                                                                                                       | `src/components/SkillBackground/model/constants.test.ts`          |
-| `ButtonIconWithLink`                                                                                                              | `src/components/ButtonIconWithLink/index.test.tsx`                |
-| `AnimationScale3d`                                                                                                                | `src/components/Animations/AnimationScale3d/index.test.tsx`       |
-| `AnimationTyping` (печатная машинка и мигающий курсор)                                                                            | `src/components/Animations/AnimationTyping/index.test.tsx`        |
-| `Home`                                                                                                                            | `src/pages/Home.test.tsx`                                         |
-| баррель страницы `Contacts`                                                                                                       | `src/pages/Contacts/index.test.ts`                                |
-| типы `ContactItem` / `ContactLink`                                                                                                | `src/pages/Contacts/Contacts.types.test.ts`                       |
-| `Contacts`                                                                                                                        | `src/pages/Contacts/Contacts.test.tsx`                            |
-| `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                                                                        | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`  |
-| баррель `AnimatedTitle`                                                                                                           | `src/components/Animations/AnimatedTitle/index.test.ts`           |
-| `getWaveDelay` (волна заголовков)                                                                                                 | `src/components/Animations/AnimatedTitle/model/lib.test.ts`       |
-| `TITLE_WAVE_INTERVAL_MS` / `TITLE_WAVE_STAGGER_MS`                                                                                | `src/components/Animations/AnimatedTitle/model/constants.test.ts` |
-| `ContactItem` (`Contacts`)                                                                                                        | `src/pages/Contacts/UI/ContactItem.test.tsx`                      |
-| баррель `Contacts/UI`                                                                                                             | `src/pages/Contacts/UI/index.test.ts`                             |
-| константы `Contacts`                                                                                                              | `src/pages/Contacts/model/constants.test.ts`                      |
-| баррель страницы `Projects`                                                                                                       | `src/pages/Projects/index.test.ts`                                |
-| тип `ProjectsSection`                                                                                                             | `src/pages/Projects/Projects.types.test.ts`                       |
-| `Projects`                                                                                                                        | `src/pages/Projects/Projects.test.tsx`                            |
-| `Project` (карточка)                                                                                                              | `src/pages/Projects/UI/Project.test.tsx`                          |
-| `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                | `src/pages/Projects/UI/model/constants.test.ts`                   |
-| баррель страницы `Project`                                                                                                        | `src/pages/Project/index.test.ts`                                 |
-| `Project` (страница)                                                                                                              | `src/pages/Project/Project.test.tsx`                              |
-| `findProjectById` / `getParallaxTransform`                                                                                        | `src/pages/Project/model/lib.test.ts`                             |
-| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_PX`                                                                                     | `src/pages/Project/model/constants.test.ts`                       |
-| `NotFound` (404)                                                                                                                  | `src/pages/NotFound/NotFound.test.tsx`                            |
-| баррель страницы `NotFound`                                                                                                       | `src/pages/NotFound/index.test.ts`                                |
-| `useDocumentMeta` / `upsertMeta`                                                                                                  | `src/hooks/useDocumentMeta.test.ts`                               |
-| `darkModeStore` (zustand-стор, catch-ветки)                                                                                       | `src/store/darkModeStore.test.ts`                                 |
-| `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                    | `src/shared/constants/projects.test.ts`                           |
-| баррель констант                                                                                                                  | `src/shared/constants/index.test.ts`                              |
-| seo-константы (`SITE_URL`, `PAGES`, …)                                                                                            | `src/shared/constants/seo.test.ts`                                |
-| баррель утилит                                                                                                                    | `src/shared/lib/index.test.ts`                                    |
-| `getLetters` / `replaceSpaceWithNbsp`                                                                                             | `src/shared/lib/text.test.ts`                                     |
-| баррель типов                                                                                                                     | `src/shared/types/index.test.ts`                                  |
-| типы `DarkMode` / `ProjectSection` / `ProjectItem`                                                                                | `src/shared/types/types.test.ts`                                  |
-| seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`) | `vite-plugins/seo.test.ts`                                        |
+| Модуль                                                                                                                                  | Файл теста                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `App` (маршрутизация, ленивые загрузчики)                                                                                               | `src/App.test.tsx`                                                     |
+| `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                                | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`            |
+| `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                                    | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`            |
+| `reloadPage` (делегирование перезагрузки)                                                                                               | `src/components/AppErrorBoundary/model/lib.test.ts`                    |
+| `PageLoader` (индикатор загрузки Suspense)                                                                                              | `src/components/PageLoader/PageLoader.test.tsx`                        |
+| баррель компонентов                                                                                                                     | `src/components/index.test.ts`                                         |
+| баррели `Header`, `Footer`, `PageLoader`, `ScrollToTop`, `SkillBackground`, `ButtonIconWithLink`, `AnimationScale3d`, `AnimationTyping` | `src/components/<Name>/index.test.ts`                                  |
+| баррель `Navbar`                                                                                                                        | `src/components/Navbar/index.test.ts`                                  |
+| `Navbar`                                                                                                                                | `src/components/Navbar/Navbar.test.tsx`                                |
+| `ButtonToggleDarkMode`                                                                                                                  | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`               |
+| `Footer`                                                                                                                                | `src/components/Footer/Footer.test.tsx`                                |
+| `Header`                                                                                                                                | `src/components/Header/Header.test.tsx`                                |
+| `ScrollToTop`                                                                                                                           | `src/components/ScrollToTop/ScrollToTop.test.tsx`                      |
+| `SkillBackground`                                                                                                                       | `src/components/SkillBackground/SkillBackground.test.tsx`              |
+| параллакс, снег и покачивание                                                                                                           | `src/components/SkillBackground/model/lib.test.ts`                     |
+| константы `SkillBackground`                                                                                                             | `src/components/SkillBackground/model/constants.test.ts`               |
+| `ButtonIconWithLink`                                                                                                                    | `src/components/ButtonIconWithLink/ButtonIconWithLink.test.tsx`        |
+| `AnimationScale3d`                                                                                                                      | `src/components/Animations/AnimationScale3d/AnimationScale3d.test.tsx` |
+| `AnimationTyping` (печатная машинка и мигающий курсор)                                                                                  | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
+| `Home`                                                                                                                                  | `src/pages/Home.test.tsx`                                              |
+| баррель страницы `Contacts`                                                                                                             | `src/pages/Contacts/index.test.ts`                                     |
+| типы `ContactItem` / `ContactLink`                                                                                                      | `src/pages/Contacts/Contacts.types.test.ts`                            |
+| `Contacts`                                                                                                                              | `src/pages/Contacts/Contacts.test.tsx`                                 |
+| `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                                                                              | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`       |
+| баррель `AnimatedTitle`                                                                                                                 | `src/components/Animations/AnimatedTitle/index.test.ts`                |
+| `getWaveDelay` (волна заголовков)                                                                                                       | `src/components/Animations/AnimatedTitle/model/lib.test.ts`            |
+| `TITLE_WAVE_INTERVAL_MS` / `TITLE_WAVE_STAGGER_MS`                                                                                      | `src/components/Animations/AnimatedTitle/model/constants.test.ts`      |
+| `ContactItem` (`Contacts`)                                                                                                              | `src/pages/Contacts/UI/ContactItem.test.tsx`                           |
+| баррель `Contacts/UI`                                                                                                                   | `src/pages/Contacts/UI/index.test.ts`                                  |
+| константы `Contacts`                                                                                                                    | `src/pages/Contacts/model/constants.test.ts`                           |
+| баррель страницы `Projects`                                                                                                             | `src/pages/Projects/index.test.ts`                                     |
+| тип `ProjectsSection`                                                                                                                   | `src/pages/Projects/Projects.types.test.ts`                            |
+| `Projects`                                                                                                                              | `src/pages/Projects/Projects.test.tsx`                                 |
+| `Project` (карточка)                                                                                                                    | `src/pages/Projects/UI/Project.test.tsx`                               |
+| `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                      | `src/pages/Projects/UI/model/constants.test.ts`                        |
+| баррель страницы `Project`                                                                                                              | `src/pages/Project/index.test.ts`                                      |
+| `Project` (страница)                                                                                                                    | `src/pages/Project/Project.test.tsx`                                   |
+| `findProjectById` / `getParallaxTransform`                                                                                              | `src/pages/Project/model/lib.test.ts`                                  |
+| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_PX`                                                                                           | `src/pages/Project/model/constants.test.ts`                            |
+| `NotFound` (404)                                                                                                                        | `src/pages/NotFound/NotFound.test.tsx`                                 |
+| баррель страницы `NotFound`                                                                                                             | `src/pages/NotFound/index.test.ts`                                     |
+| `useDocumentMeta` / `upsertMeta`                                                                                                        | `src/hooks/useDocumentMeta.test.ts`                                    |
+| `darkModeStore` (zustand-стор, catch-ветки)                                                                                             | `src/store/darkModeStore.test.ts`                                      |
+| `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                          | `src/shared/constants/projects.test.ts`                                |
+| баррель констант                                                                                                                        | `src/shared/constants/index.test.ts`                                   |
+| seo-константы (`SITE_URL`, `PAGES`, …)                                                                                                  | `src/shared/constants/seo.test.ts`                                     |
+| баррель утилит                                                                                                                          | `src/shared/lib/index.test.ts`                                         |
+| `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
+| баррель типов                                                                                                                           | `src/shared/types/index.test.ts`                                       |
+| типы `DarkMode` / `ProjectSection` / `ProjectItem`                                                                                      | `src/shared/types/types.test.ts`                                       |
+| seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
 
 Команда запуска (однократно):
 

@@ -1,9 +1,9 @@
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import SkillBackground from './index';
 import { SKILL_BACKGROUND_ICONS } from './model/constants';
 import { PARALLAX_FACTOR } from './model/lib';
+import SkillBackground from './SkillBackground';
 
 /**
  * Управляемый requestAnimationFrame для тестов: кадры не выполняются сами,

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import ScrollToTop from './index';
+import ScrollToTop from './ScrollToTop';
 
 /**
  * Набор тестов для компонента ScrollToTop.

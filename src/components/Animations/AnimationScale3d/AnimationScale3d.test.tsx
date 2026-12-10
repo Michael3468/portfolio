@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import AnimationScale3d from './index';
+import AnimationScale3d from './AnimationScale3d';
 import {
   DEFAULT_DURATION,
   DEFAULT_TRANSITION_TIMES,

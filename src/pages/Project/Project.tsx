@@ -5,7 +5,7 @@ import gitHubIcon from '@/assets/icons/gitHub-black.svg';
 import liveDemo from '@/assets/icons/live-demo-icon.svg';
 import { ButtonIconWithLink } from '@/components';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
-import NotFound from '@/pages/NotFound';
+import { NotFound } from '@/pages/NotFound';
 
 import { BUTTON_GRADIENT } from './model/constants';
 import { findProjectById, getParallaxTransform } from './model/lib';

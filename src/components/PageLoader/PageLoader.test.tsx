@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import PageLoader from './index';
+import PageLoader from './PageLoader';
 
 describe('PageLoader', () => {
   it('exposes the loading state to assistive technologies', () => {

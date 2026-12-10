@@ -20,8 +20,8 @@ vi.mock('react', async (importOriginal) => {
   };
 });
 
-import SkillBackground from './index';
 import { SKILL_BACKGROUND_ICONS } from './model/constants';
+import SkillBackground from './SkillBackground';
 
 /**
  * Тесты защитной ветки SkillBackground, когда ref на слой не привязан.

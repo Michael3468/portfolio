@@ -24,7 +24,7 @@ const Home = lazy(() => import('./pages/Home'));
 const Projects = lazy(() => import('./pages/Projects/Projects'));
 const Project = lazy(() => import('./pages/Project/Project'));
 const Contacts = lazy(() => import('./pages/Contacts/Contacts'));
-const NotFound = lazy(() => import('./pages/NotFound'));
+const NotFound = lazy(() => import('./pages/NotFound/NotFound'));
 
 /**
  * Ленивые страницы внутри границы ошибок и Suspense.

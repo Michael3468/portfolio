@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import AnimationTyping from './index';
+import AnimationTyping from './AnimationTyping';
 
 /**
  * Набор тестов для компонента анимации «печатной машинки» (AnimationTyping).

@@ -23,7 +23,7 @@ vi.mock('../AnimationScale3d', async () => {
   const ReactModule = await import('react');
 
   return {
-    default: (props: {
+    AnimationScale3d: (props: {
       children?: ReactNode;
       playSignal?: number;
       waveDelay?: number;
