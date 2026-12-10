@@ -2,6 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setMatchMedia } from '@/test/matchMedia';
+
 import AnimatedTitle from './AnimatedTitle';
 import { TITLE_WAVE_INTERVAL_MS, TITLE_WAVE_STAGGER_MS } from './model/constants';
 
@@ -214,21 +216,15 @@ describe('AnimatedTitle', () => {
      * не включается вовсе.
      */
     it('does not run the wave when prefers-reduced-motion is set', () => {
-      const matchMediaSpy = vi
-        .spyOn(window, 'matchMedia')
-        .mockReturnValue({ matches: true } as MediaQueryList);
+      setMatchMedia(true);
 
-      try {
-        render(<AnimatedTitle title="AB" />);
+      render(<AnimatedTitle title="AB" />);
 
-        act(() => {
-          vi.advanceTimersByTime(TITLE_WAVE_INTERVAL_MS * 3);
-        });
+      act(() => {
+        vi.advanceTimersByTime(TITLE_WAVE_INTERVAL_MS * 3);
+      });
 
-        expect(mocks.letters.every((letter) => letter.playSignal === 0)).toBe(true);
-      } finally {
-        matchMediaSpy.mockRestore();
-      }
+      expect(mocks.letters.every((letter) => letter.playSignal === 0)).toBe(true);
     });
   });
 });

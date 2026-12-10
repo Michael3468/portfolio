@@ -1,19 +1,15 @@
 import '@testing-library/jest-dom/vitest';
+import { afterEach } from 'vitest';
 
-// jsdom не реализует window.matchMedia — мокаем для компонентов тёмной темы
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  configurable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
+import { installMatchMediaMock, resetMatchMedia } from './test/matchMedia';
+
+// jsdom не реализует window.matchMedia — ставим управляемый мок
+// (см. src/test/matchMedia.ts), чтобы тесты могли задавать matches и событие change.
+installMatchMediaMock();
+
+// Между тестами сбрасываем matches и подписки, чтобы состояние не протекало.
+afterEach(() => {
+  resetMatchMedia();
 });
 
 // jsdom не реализует window.scrollTo — используется в ScrollToTop

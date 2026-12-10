@@ -1,6 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { setMatchMedia } from '@/test/matchMedia';
+
 import { SKILL_BACKGROUND_ICONS } from './model/constants';
 import { PARALLAX_FACTOR } from './model/lib';
 import SkillBackground from './SkillBackground';
@@ -126,7 +128,7 @@ describe('SkillBackground', () => {
   });
 
   it('does not animate when the user prefers reduced motion', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    setMatchMedia(true);
     const frames = createFrameController();
 
     render(<SkillBackground />);

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { setMatchMedia } from '@/test/matchMedia';
+
 import OrbsTitle from './OrbsTitle';
 
 type Animate = (
@@ -115,7 +117,7 @@ describe('OrbsTitle', () => {
       writable: true,
       value: animate,
     });
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    setMatchMedia(true);
 
     const { container } = render(<OrbsTitle text="ab" />);
 

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SITE_URL } from '@/shared/constants/seo';
+import { setMatchMedia } from '@/test/matchMedia';
 
 import ProjectPage from './Project';
 
@@ -184,16 +185,7 @@ describe('Project page', () => {
    * параллакс не подписывается на движение мыши — фон остаётся статичным.
    */
   it('does not subscribe to mousemove when prefers-reduced-motion is set', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({
-      matches: true,
-      media: '(prefers-reduced-motion: reduce)',
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    });
+    setMatchMedia(true);
 
     const addSpy = vi.spyOn(window, 'addEventListener');
 

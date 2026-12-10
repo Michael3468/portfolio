@@ -94,7 +94,10 @@ portfolio/
     ├── App.tsx                  # маршрутизация (BrowserRouter + Routes) + LazyMotion
     │                            # + ErrorBoundary и Suspense с индикатором загрузки
     ├── App.test.tsx             # тест приложения (Vitest + Testing Library)
-    ├── setupTests.ts            # jest-dom + мок window.matchMedia
+    ├── setupTests.ts            # jest-dom + установка управляемого мока window.matchMedia
+    ├── test/
+    │   ├── matchMedia.ts        # конфигурируемый мок matchMedia (matches, change, подписки)
+    │   └── matchMedia.test.ts   # тесты мока matchMedia
     ├── vite-env.d.ts            # типы Vite (бывший react-app-env.d.ts)
     ├── store/
     │   ├── darkModeStore.ts     # zustand-стор тёмной темы
@@ -464,8 +467,13 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 
 Юнит-тесты запускаются через Vitest (`environment: jsdom`, `setupFiles: ./src/setupTests.ts`,
 `pool: vmThreads` на один воркер-поток для всех файлов). `src/setupTests.ts` подключает матчеры
-`@testing-library/jest-dom/vitest` и мок `window.matchMedia`, необходимый для компонентов
-тёмной темы в jsdom.
+`@testing-library/jest-dom/vitest` и устанавливает управляемый мок `window.matchMedia`
+(`src/test/matchMedia.ts`), необходимый для компонентов, читающих `prefers-reduced-motion`
+в jsdom. Мок хранит `matches` по каждому медиазапросу, поддерживает подписки на событие
+`change` через `addEventListener`/`removeEventListener` и сбрасывается между тестами.
+Состояние задаётся утилитой `setMatchMedia(true)` (по умолчанию для
+`(prefers-reduced-motion: reduce)`) — вместо
+приведения типа `as MediaQueryList` в каждом тесте.
 
 Все юнит-тесты проходят (включая barrel-тесты и тесты seo-плагина).
 Покрытие по v8 на момент обновления README: **100%** statements /
@@ -485,6 +493,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `App` (маршрутизация, ленивые загрузчики)                                                                                               | `src/App.test.tsx`                                                     |
 | точка входа (монтирование в `#root`, `StrictMode`)                                                                                      | `src/main.test.tsx`                                                    |
+| мок `window.matchMedia` (matches, событие `change`, подписки, сброс)                                                                    | `src/test/matchMedia.test.ts`                                          |
 | `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                                | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`            |
 | `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                                    | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`            |
 | `reloadPage` (делегирование перезагрузки)                                                                                               | `src/components/AppErrorBoundary/model/lib.test.ts`                    |
