@@ -376,19 +376,25 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Приложение импортировало рабочие файлы из Storybook-submodule. Они перенесены в `src/`,
 а сам submodule **не переносится** (Storybook в проекте отсутствует полностью):
 
-| Было (в `src/stories/`)                     | Стало (в `src/`)                         |
-| ------------------------------------------- | ---------------------------------------- |
-| `utils/ScrollToTop.tsx`                     | `components/ScrollToTop/index.tsx`       |
-| `components/Animations/AnimationScale3d`    | `components/Animations/AnimationScale3d` |
-| `components/Animations/AnimationText`       | `components/Animations/AnimationText`    |
-| `components/Buttons/ButtonIconWithLink`     | `components/ButtonIconWithLink`          |
-| `utils/customHooks/useLocalStorage.ts`      | `hooks/useLocalStorage.ts`               |
-| `utils/detectDarkMode.ts`                   | `hooks/detectDarkMode.ts`                |
-| `assets/css/animations/pulse-animation.css` | `assets/styles/pulse-animation.css`      |
-| `assets/images/icons/gitHub-black.svg`      | `assets/icons/gitHub-black.svg`          |
-| `assets/images/icons/live-demo-icon.svg`    | `assets/icons/live-demo-icon.svg`        |
+| Было (в `src/stories/`)                     | Стало (в `src/`)                                |
+| ------------------------------------------- | ----------------------------------------------- |
+| `utils/ScrollToTop.tsx`                     | `components/ScrollToTop/index.tsx`              |
+| `components/Animations/AnimationScale3d`    | `components/Animations/AnimationScale3d`        |
+| `components/Animations/AnimationText`       | `components/Animations/AnimationText`           |
+| `components/Buttons/ButtonIconWithLink`     | `components/ButtonIconWithLink`                 |
+| `utils/customHooks/useLocalStorage.ts`      | `store/darkModeStore.ts` (persist-middleware)   |
+| `utils/detectDarkMode.ts`                   | `store/darkModeStore.ts` (`getInitialDarkMode`) |
+| `assets/css/animations/pulse-animation.css` | `assets/styles/pulse-animation.css`             |
+| `assets/images/icons/gitHub-black.svg`      | `assets/icons/gitHub-black.svg`                 |
+| `assets/images/icons/live-demo-icon.svg`    | `assets/icons/live-demo-icon.svg`               |
 
 Все импорты переписаны; в `src/` нет упоминаний `stories`/`storybook`.
+
+> Отдельных хуков `useLocalStorage` и `detectDarkMode` в проекте нет: логика выбора и
+> хранения темы перенесена в zustand-стор [`src/store/darkModeStore.ts`](./src/store/darkModeStore.ts)
+> (persist-middleware сохраняет выбор в `localStorage`, а `getInitialDarkMode()` определяет
+> начальную тему). Начальный класс темы выставляет inline-скрипт в [`index.html`](./index.html)
+> до первой отрисовки — чтобы не было вспышки неверной темы (FOUC).
 
 ### Адаптация под React 19
 
@@ -444,8 +450,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 `@testing-library/jest-dom/vitest` и мок `window.matchMedia`, необходимый для компонентов
 тёмной темы в jsdom.
 
-Все юнит-тесты проходят: **288 тестов в 58 файлах** (включая barrel-тесты, тесты типов
-и тесты seo-плагина). Покрытие по v8 на момент обновления README: **100%** statements /
+Все юнит-тесты проходят (включая barrel-тесты, тесты типов и тесты seo-плагина).
+Покрытие по v8 на момент обновления README: **100%** statements /
 **100%** branches / **100%** functions / **100%** lines; актуальные цифры после
 каждого запуска печатает `npm run test:coverage`. Порог зафиксирован в
 `test.coverage.thresholds` файла [`vite.config.ts`](./vite.config.ts) на достигнутом
