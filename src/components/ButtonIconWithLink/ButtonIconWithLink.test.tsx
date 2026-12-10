@@ -58,20 +58,21 @@ describe('ButtonIconWithLink', () => {
     render(
       <ButtonIconWithLink
         {...baseProps}
-        style={{ marginBottom: 10, width: '100%' }}
+        style={{ marginBottom: '0.625rem', width: '100%' }}
         imgStyle={{ opacity: 0.5 }}
-        buttonTextStyle={{ letterSpacing: '1px' }}
+        buttonTextStyle={{ letterSpacing: '0.0625rem' }}
       />,
     );
 
     const link = screen.getByRole('link', { name: /GitHub/i });
-    expect(link).toHaveStyle({ marginBottom: '10px', width: '100%' });
+    expect(link.style.marginBottom).toBe('0.625rem');
+    expect(link.style.width).toBe('100%');
 
     const img = screen.getByRole('img', { name: 'github icon' });
     expect(img).toHaveStyle({ opacity: '0.5' });
 
     const text = screen.getByText('GitHub');
-    expect(text).toHaveStyle({ letterSpacing: '1px' });
+    expect(text.style.letterSpacing).toBe('0.0625rem');
   });
 
   it('applies custom border, size, font, colors and shadow', () => {
@@ -101,12 +102,14 @@ describe('ButtonIconWithLink', () => {
     const link = screen.getByRole('link', { name: /GitHub/i });
     // jsdom не раскладывает shorthand border на longhand-свойства,
     // поэтому проверяем значение самого shorthand.
-    expect(link.style.border).toContain('3px');
+    expect(link.style.border).toContain('0.1875rem');
     expect(link.style.border).toContain('dashed');
     expect(link.style.border).toContain('red');
-    expect(link).toHaveStyle({ borderRadius: '10px', width: '200px', height: '50px' });
+    expect(link.style.borderRadius).toBe('0.625rem');
+    expect(link.style.width).toBe('12.5rem');
+    expect(link.style.height).toBe('3.125rem');
     expect(link.style.boxShadow).toContain('green');
-    expect(link.style.boxShadow).toContain('1px 2px 8px 3px');
+    expect(link.style.boxShadow).toContain('0.0625rem 0.125rem 0.5rem 0.1875rem');
     expect(link.style.background).toContain('yellow');
 
     const img = screen.getByRole('img', { name: 'github icon' });
@@ -115,7 +118,8 @@ describe('ButtonIconWithLink', () => {
 
     const text = screen.getByText('GitHub');
     // jsdom нормализует именованный цвет в rgb при чтении стиля.
-    expect(text).toHaveStyle({ fontWeight: '400', fontSize: '16px', color: 'rgb(0, 0, 255)' });
+    expect(text).toHaveStyle({ fontWeight: '400', color: 'rgb(0, 0, 255)' });
+    expect(text.style.fontSize).toBe('1rem');
   });
 
   it('renders an empty href without target and rel when link is an empty string', () => {

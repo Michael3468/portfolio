@@ -1,6 +1,6 @@
 .header {
-  padding: 40px 0;
-  min-height: 695px;
+  padding: 2.5rem 0;
+  min-height: 43.4375rem;
 
   display: flex;
   justify-content: center;
@@ -17,21 +17,21 @@
 }
 
 .header__wrapper {
-  padding: 0 15px;
-  max-width: 660px;
+  padding: 0 0.9375rem;
+  max-width: 41.25rem;
 }
 
 .header__title {
-  margin-bottom: 20px;
-  font-size: 40px;
+  margin-bottom: 1.25rem;
+  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.4;
 }
 
 .typing-cursor {
   display: inline-block;
-  margin-left: 2px;
-  width: 10px;
+  margin-left: 0.125rem;
+  width: 0.625rem;
   height: 1em;
   background: currentColor;
   position: relative;
@@ -47,29 +47,29 @@
 .neon-text {
   color: #fff;
   text-shadow:
-    0 0 5px #9900ff,
-    0 0 10px #9900ff,
-    0 0 20px #9900ff,
-    0 0 40px #9900ff,
-    0 0 80px #9900ff;
+    0 0 0.3125rem #9900ff,
+    0 0 0.625rem #9900ff,
+    0 0 1.25rem #9900ff,
+    0 0 2.5rem #9900ff,
+    0 0 5rem #9900ff;
   animation: glow 1.5s infinite alternate;
 }
 
 @keyframes glow {
   0% {
     text-shadow:
-      0 0 5px #9900ff,
-      0 0 10px #9900ff,
-      0 0 20px #9900ff,
-      0 0 40px #9900ff,
-      0 0 80px #9900ff;
+      0 0 0.3125rem #9900ff,
+      0 0 0.625rem #9900ff,
+      0 0 1.25rem #9900ff,
+      0 0 2.5rem #9900ff,
+      0 0 5rem #9900ff;
   }
   100% {
     text-shadow:
-      0 0 10px #00ff55,
-      0 0 20px #00ff55,
-      0 0 40px #00ff55,
-      0 0 80px #00ff55,
-      0 0 160px #00ff55;
+      0 0 0.625rem #00ff55,
+      0 0 1.25rem #00ff55,
+      0 0 2.5rem #00ff55,
+      0 0 5rem #00ff55,
+      0 0 10rem #00ff55;
   }
 }

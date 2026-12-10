@@ -1,8 +1,8 @@
 .projects-slider {
-  --slide-w: min(370px, calc(100vw - 150px));
-  --slide-gap: 30px;
-  --slider-arrow-size: 40px;
-  --slider-arrow-gap: 8px;
+  --slide-w: min(23.125rem, calc(100vw - 9.375rem));
+  --slide-gap: 1.875rem;
+  --slider-arrow-size: 2.5rem;
+  --slider-arrow-gap: 0.5rem;
   --slider-fade-w: 5rem; /* ширина полупрозрачных боковых зон */
 
   position: relative;
@@ -67,7 +67,7 @@
   background-color: var(--project-card-bg);
   box-shadow: var(--box-shadow);
   color: var(--project-card-text);
-  font-size: 32px;
+  font-size: 2rem;
   line-height: 1;
   cursor: pointer;
   transition: transform 0.2s ease-in-out;
@@ -94,14 +94,14 @@
 .projects-slider__info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 20px;
+  gap: 0.25rem;
+  margin-top: 1.25rem;
 }
 
 .projects-slider__info-line {
-  padding: 0 15px;
+  padding: 0 0.9375rem;
   text-align: center;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: bold;
   line-height: 1.5;
   color: var(--project-card-text);
@@ -116,8 +116,8 @@
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
 }
 
 .projects-slider__dot {

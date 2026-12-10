@@ -49,37 +49,37 @@ describe('findProjectById', () => {
  */
 describe('getParallaxTransform', () => {
   /**
-   * В центре окна фон смещается против курсора на половину амплитуды (25px).
+   * В центре окна фон смещается против курсора на половину амплитуды (1.5625rem).
    */
-  it('returns a 25px shift for the window center', () => {
-    expect(getParallaxTransform(512, 384, 1024, 768)).toBe('translate(-25px, -25px)');
+  it('returns a 1.5625rem shift for the window center', () => {
+    expect(getParallaxTransform(512, 384, 1024, 768)).toBe('translate(-1.5625rem, -1.5625rem)');
   });
 
   /**
-   * В правом нижнем углу смещение достигает полной амплитуды — 50px по каждой оси.
+   * В правом нижнем углу смещение достигает полной амплитуды — 3.125rem по каждой оси.
    */
-  it('reaches the full 50px shift at the bottom-right corner', () => {
-    expect(getParallaxTransform(1024, 768, 1024, 768)).toBe('translate(-50px, -50px)');
+  it('reaches the full 3.125rem shift at the bottom-right corner', () => {
+    expect(getParallaxTransform(1024, 768, 1024, 768)).toBe('translate(-3.125rem, -3.125rem)');
   });
 
   /**
    * В левом верхнем углу курсора смещение нулевое.
    */
   it('returns a zero shift at the top-left corner', () => {
-    expect(getParallaxTransform(0, 0, 1024, 768)).toBe('translate(-0px, -0px)');
+    expect(getParallaxTransform(0, 0, 1024, 768)).toBe('translate(-0rem, -0rem)');
   });
 
   /**
    * Смещение линейно зависит от позиции курсора: четверть окна — четверть амплитуды.
    */
   it('scales linearly with the cursor position', () => {
-    expect(getParallaxTransform(256, 192, 1024, 768)).toBe('translate(-12.5px, -12.5px)');
+    expect(getParallaxTransform(256, 192, 1024, 768)).toBe('translate(-0.78125rem, -0.78125rem)');
   });
 
   /**
    * Амплитуду можно переопределить — например, для нестандартной секции параллакса.
    */
   it('allows overriding the shift amplitude', () => {
-    expect(getParallaxTransform(512, 384, 1024, 768, 100)).toBe('translate(-50px, -50px)');
+    expect(getParallaxTransform(512, 384, 1024, 768, 6.25)).toBe('translate(-3.125rem, -3.125rem)');
   });
 });

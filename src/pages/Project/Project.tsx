@@ -20,7 +20,7 @@ import './styles.css';
  * название, навыки, обложку и ссылки на GitHub и Live Demo.
  *
  * Обложка проекта — секция mouse-parallax: её фоновый слой (`mouse-parallax-bg`)
- * сдвигается против движения курсора мыши на величину до 50 пикселей.
+ * сдвигается против движения курсора мыши на величину до 3.125rem.
  *
  * @returns {JSX.Element} Разметка страницы с деталями проекта.
  */
@@ -48,7 +48,7 @@ export default function Project() {
    * Подписка на движение мыши для параллакса фоновых слоёв.
    *
    * Один обработчик на `window` двигает все секции параллакса синхронно,
-   * как в образце: `translate(-(x * 50)px, -(y * 50)px)`. Подписка снимается
+   * как в образце: `translate(-(x * 3.125)rem, -(y * 3.125)rem)`. Подписка снимается
    * при размонтировании компонента. При `prefers-reduced-motion: reduce`
    * параллакс не включается вовсе.
    */
@@ -169,7 +169,7 @@ export default function Project() {
               img={gitHubIcon}
               altText="github repo"
               backgroundColor={BUTTON_GRADIENT}
-              style={{ marginBottom: 10 }}
+              style={{ marginBottom: '0.625rem' }}
             />
 
             <ButtonIconWithLink

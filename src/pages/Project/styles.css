@@ -1,7 +1,7 @@
 /* TODO: add stylelint */
 .project-details {
   margin: 0 auto;
-  max-width: 865px;
+  max-width: 54.0625rem;
 
   display: flex;
   flex-direction: column;
@@ -11,11 +11,11 @@
 }
 
 .project-details__container {
-  margin-bottom: 40px;
-  border-radius: 10px;
+  margin-bottom: 2.5rem;
+  border-radius: 0.625rem;
   width: 100%;
   opacity: 0;
-  height: 0px;
+  height: 0;
 }
 
 .project-details__container.project-details__container__loaded {
@@ -33,13 +33,13 @@
   border-radius: 0.625rem;
   box-shadow: var(--box-shadow);
   width: 100%;
-  height: 500px;
+  height: 31.25rem;
 }
 
 /*
  * Фоновый слой секции mouse-parallax: большая картинка проекта.
  * Слой на 10% больше секции, чтобы при сдвиге против курсора
- * (до 50px по каждой оси) не было пустых полос по краям.
+ * (до 3.125rem по каждой оси) не было пустых полос по краям.
  */
 .mouse-parallax-bg {
   position: absolute;
@@ -63,16 +63,16 @@
 }
 
 .project-details__desc {
-  margin-bottom: 30px;
+  margin-bottom: 1.875rem;
 
   font-weight: 700;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.3;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 38.75rem) {
   .project-details__desc {
-    margin-bottom: 20px;
-    font-size: 22px;
+    margin-bottom: 1.25rem;
+    font-size: 1.375rem;
   }
 }

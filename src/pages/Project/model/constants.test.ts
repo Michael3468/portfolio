@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BUTTON_GRADIENT, MOUSE_PARALLAX_SHIFT_PX } from './constants';
+import { BUTTON_GRADIENT, MOUSE_PARALLAX_SHIFT_REM } from './constants';
 
 /**
  * Набор тестов для констант страницы проекта.
@@ -20,15 +20,15 @@ describe('BUTTON_GRADIENT', () => {
 });
 
 /**
- * Набор тестов для константы `MOUSE_PARALLAX_SHIFT_PX`.
+ * Набор тестов для константы `MOUSE_PARALLAX_SHIFT_REM`.
  * Проверяет амплитуду смещения фона секции mouse-parallax.
  */
-describe('MOUSE_PARALLAX_SHIFT_PX', () => {
+describe('MOUSE_PARALLAX_SHIFT_REM', () => {
   /**
-   * Проверяет, что амплитуда смещения фона за курсором равна 50 пикселям,
-   * как в образце mouse-parallax.
+   * Проверяет, что амплитуда смещения фона за курсором равна 3.125rem
+   * (эквивалент 50px), как в образце mouse-parallax.
    */
-  it('is 50 pixels', () => {
-    expect(MOUSE_PARALLAX_SHIFT_PX).toBe(50);
+  it('is 3.125 rem', () => {
+    expect(MOUSE_PARALLAX_SHIFT_REM).toBe(3.125);
   });
 });

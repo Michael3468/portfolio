@@ -8,7 +8,7 @@ const START_DELAY = 400; // мс до начала анимации
 const STAGGER = 100; // задержка между буквами
 const DROP_DURATION = 400; // падение буквы
 const SETTLE_DURATION = 1000; // переход в белый и масштаб 1
-const DROP_HEIGHT = -18.75; // стартовое смещение по Y (rem)
+const DROP_HEIGHT = -1.171875; // стартовое смещение по Y (rem)
 
 /**
  * Запускает анимацию «падения» букв через Web Animations API.
@@ -27,7 +27,7 @@ function dropOrbs(orbs: HTMLElement[]): () => void {
     orb.animate(
       [
         {
-          transform: `translateY(${DROP_HEIGHT}px) scale(0.2)`,
+          transform: `translateY(${DROP_HEIGHT}rem) scale(0.2)`,
           color: '#990000',
           offset: 0,
           easing: 'ease-out',

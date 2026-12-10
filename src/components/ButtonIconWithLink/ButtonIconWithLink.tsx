@@ -1,6 +1,17 @@
 import type { CSSProperties } from 'react';
 import './styles.css';
 
+/** Коэффициент перевода пикселей в rem (1rem = 16px). */
+const PX_PER_REM = 16;
+
+/**
+ * Переводит значение в пикселях в эквивалентную строку в rem.
+ *
+ * @param value - Значение в пикселях.
+ * @returns Строка вида `1.5rem`.
+ */
+const toRem = (value: number): string => `${value / PX_PER_REM}rem`;
+
 export interface ButtonIconWithLinkProps {
   readonly buttonText: string;
   readonly link?: string | null;
@@ -65,18 +76,18 @@ export default function ButtonIconWithLink({
   buttonTextStyle = {},
 }: ButtonIconWithLinkProps) {
   const borderStyle =
-    border != null && border > 0 ? `${border}px ${borderType} ${borderColor}` : 'none';
+    border != null && border > 0 ? `${toRem(border)} ${borderType} ${borderColor}` : 'none';
 
   return (
     <a
       className="btn-outline"
       style={{
         border: borderStyle,
-        borderRadius: `${borderRadius}px`,
-        width: `${buttonWidth}px`,
-        height: `${buttonHeight}px`,
+        borderRadius: toRem(borderRadius),
+        width: toRem(buttonWidth),
+        height: toRem(buttonHeight),
         background: `${backgroundColor}`,
-        boxShadow: `${boxShadowColor} ${boxShadowX}px ${boxShadowY}px ${boxShadowBlurRadius}px ${boxShadowSpreadRadius}px`,
+        boxShadow: `${boxShadowColor} ${toRem(boxShadowX)} ${toRem(boxShadowY)} ${toRem(boxShadowBlurRadius)} ${toRem(boxShadowSpreadRadius)}`,
         ...style,
       }}
       href={link ?? undefined}
@@ -94,7 +105,7 @@ export default function ButtonIconWithLink({
       <span
         style={{
           fontWeight: `${fontWeight}`,
-          fontSize: `${fontSize}px`,
+          fontSize: toRem(fontSize),
           color: `${fontColor}`,
           ...buttonTextStyle,
         }}

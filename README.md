@@ -360,9 +360,9 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 `.mouse-parallax-bg` размером 110%×110% с `background-size: cover` и переходом
 `all 0.5s ease-out`; большая картинка проекта подставляется в `background-image`).
 Один обработчик `mousemove` на `window` двигает все секции параллакса на странице
-синхронно — `translate(-(x * 50)px, -(y * 50)px)`. Расчёт transform вынесен в чистую
+синхронно — `translate(-(x * 3.125)rem, -(y * 3.125)rem)`. Расчёт transform вынесен в чистую
 функцию `getParallaxTransform` (`src/pages/Project/model/lib.ts`), амплитуда —
-константа `MOUSE_PARALLAX_SHIFT_PX` (50px). Подписка снимается при размонтировании,
+константа `MOUSE_PARALLAX_SHIFT_REM` (3.125rem, эквивалент 50px). Подписка снимается при размонтировании,
 а при `prefers-reduced-motion: reduce` параллакс не включается вовсе. Обложка
 рендерится как фоновый слой (без `<img>`), поэтому загрузка отслеживается через
 предзагрузку `new Image()` — она запускает анимацию появления контейнера.
@@ -536,7 +536,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | баррель страницы `Project`                                                                                                              | `src/pages/Project/index.test.ts`                                      |
 | `Project` (страница)                                                                                                                    | `src/pages/Project/Project.test.tsx`                                   |
 | `findProjectById` / `getParallaxTransform`                                                                                              | `src/pages/Project/model/lib.test.ts`                                  |
-| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_PX`                                                                                           | `src/pages/Project/model/constants.test.ts`                            |
+| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_REM`                                                                                          | `src/pages/Project/model/constants.test.ts`                            |
 | `NotFound` (404)                                                                                                                        | `src/pages/NotFound/NotFound.test.tsx`                                 |
 | баррель страницы `NotFound`                                                                                                             | `src/pages/NotFound/index.test.ts`                                     |
 | `useDocumentMeta` / `upsertMeta`                                                                                                        | `src/hooks/useDocumentMeta.test.ts`                                    |

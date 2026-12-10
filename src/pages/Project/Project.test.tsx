@@ -137,8 +137,8 @@ describe('Project page', () => {
 
   /**
    * Проверяет, что при движении мыши фоновый слой секции mouse-parallax
-   * сдвигается против курсора: в центре окна — на 25px по каждой оси,
-   * в правом нижнем углу — на все 50px (как в образце).
+   * сдвигается против курсора: в центре окна — на 1.5625rem по каждой оси,
+   * в правом нижнем углу — на все 3.125rem (как в образце).
    */
   it('moves the parallax background against the cursor on mousemove', () => {
     const { container } = render(
@@ -152,13 +152,13 @@ describe('Project page', () => {
     const parallaxBg = container.querySelector('.mouse-parallax-bg') as HTMLElement;
     expect(parallaxBg).not.toBeNull();
 
-    // jsdom: окно 1024x768, центр — 512x384 → смещение 25px.
+    // jsdom: окно 1024x768, центр — 512x384 → смещение 1.5625rem.
     fireEvent.mouseMove(window, { clientX: 512, clientY: 384 });
-    expect(parallaxBg.style.transform).toBe('translate(-25px, -25px)');
+    expect(parallaxBg.style.transform).toBe('translate(-1.5625rem, -1.5625rem)');
 
-    // Правый нижний угол — максимальное смещение 50px.
+    // Правый нижний угол — максимальное смещение 3.125rem.
     fireEvent.mouseMove(window, { clientX: 1024, clientY: 768 });
-    expect(parallaxBg.style.transform).toBe('translate(-50px, -50px)');
+    expect(parallaxBg.style.transform).toBe('translate(-3.125rem, -3.125rem)');
   });
 
   /**

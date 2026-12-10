@@ -210,7 +210,8 @@ export default function SkillBackground() {
                   left: `${icon.left}%`,
                   top: 0,
                   transform: `translate(-50%, ${motion.y}px) rotate(${motion.angle}deg)`,
-                  '--tile-size': `${icon.size}px`,
+                  // Размер плитки задан в данных в пикселях — в CSS подставляем эквивалент в rem.
+                  '--tile-size': `${icon.size / 16}rem`,
                   opacity: 0.05,
                 } as CSSProperties
               }
