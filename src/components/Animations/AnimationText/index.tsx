@@ -1,6 +1,8 @@
 import { m } from 'framer-motion';
 import { CSSProperties } from 'react';
 
+import { getLetters, replaceSpaceWithNbsp } from '@/shared/lib';
+
 export interface AnimationTextProps {
   readonly text: string;
   readonly animationType: 'words' | 'letters';
@@ -30,7 +32,7 @@ export default function AnimationText({
   style = {},
   className,
 }: AnimationTextProps) {
-  const items = animationType === 'words' ? text.split(' ') : text.split('');
+  const items = animationType === 'words' ? text.split(' ') : getLetters(text);
 
   const container = {
     hidden: { opacity: 0 },
@@ -64,19 +66,6 @@ export default function AnimationText({
     },
   };
 
-  /**
-   * Возвращает отображаемый текст отдельного элемента анимации:
-   * в режиме `letters` обычные пробелы заменяются на неразрывные (\u00A0),
-   * чтобы сохранить визуальные отступы между буквами; в режиме `words`
-   * текст возвращается без изменений.
-   */
-  const getDisplayText = (item: string): string => {
-    if (animationType === 'letters' && item === ' ') {
-      return '\u00A0';
-    }
-    return item;
-  };
-
   return (
     <m.div
       variants={container}
@@ -87,8 +76,8 @@ export default function AnimationText({
       {items.map((item, index) => (
         // this motion uses parent 'initial' and 'animate' props and values
         // causes they have same names 'hidden' and 'visible'
-        <m.span key={index} variants={child} style={{ ...style }} className={className}>
-          {getDisplayText(item)}
+        <m.span key={index + item} variants={child} style={{ ...style }} className={className}>
+          {replaceSpaceWithNbsp(item)}
         </m.span>
       ))}
     </m.div>

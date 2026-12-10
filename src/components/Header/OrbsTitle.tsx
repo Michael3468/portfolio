@@ -1,4 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
+
+import { replaceSpaceWithNbsp } from '@/shared/lib';
+
 import './OrbsTitle.css';
 
 const START_DELAY = 400; // мс до начала анимации
@@ -71,7 +74,7 @@ export default function OrbsTitle({ text, className }: OrbsTitleProps) {
     <h1 ref={ref} className={`orbs ${className ?? ''}`.trim()} aria-label={text}>
       {Array.from(text).map((char, index) => (
         <span key={index + char} className="orbs__letter" aria-hidden="true">
-          {char === ' ' ? '\u00A0' : char}
+          {replaceSpaceWithNbsp(char)}
         </span>
       ))}
     </h1>
