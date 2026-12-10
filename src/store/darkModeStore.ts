@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 
-import { DarkMode } from '@/shared/types';
+import type { DarkMode } from '@/shared/types';
 
 /** Ключ localStorage, под которым хранится выбранная тема. */
 export const DARK_MODE_STORAGE_KEY = 'darkMode';

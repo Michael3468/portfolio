@@ -1,4 +1,4 @@
-import { ProjectItem } from '@/shared/types';
+import type { ProjectItem } from '@/shared/types';
 
 export interface ProjectsSection {
   /** Текст заголовка секции (рендерится анимированным заголовком `AnimatedTitle`). */

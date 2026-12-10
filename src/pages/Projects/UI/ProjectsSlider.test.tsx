@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProjectItem } from '@/shared/types';
+import type { ProjectItem } from '@/shared/types';
 
 import ProjectsSlider from './ProjectsSlider';
 

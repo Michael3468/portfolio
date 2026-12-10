@@ -1,5 +1,5 @@
 import { projects } from '@/shared/constants';
-import { ProjectItem } from '@/shared/types';
+import type { ProjectItem } from '@/shared/types';
 
 import { MOUSE_PARALLAX_SHIFT_PX } from './constants';
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FocusEvent } from 'react';
 
-import { ProjectItem } from '@/shared/types';
+import type { ProjectItem } from '@/shared/types';
 
 import Project from './Project';
 

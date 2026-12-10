@@ -1,5 +1,5 @@
 import rawProjects from '@/shared/data/projects.json';
-import { ProjectItem, ProjectSection } from '@/shared/types';
+import type { ProjectItem, ProjectSection } from '@/shared/types';
 
 /** Запись из `src/shared/data/projects.json`: изображения указаны именами файлов. */
 interface RawProject {

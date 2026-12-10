@@ -1,5 +1,5 @@
 import { m, useAnimationControls } from 'framer-motion';
-import { ReactNode, useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import {
   DEFAULT_DURATION,

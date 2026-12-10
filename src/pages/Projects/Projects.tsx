@@ -3,7 +3,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { projectsList, testTasksList } from '@/shared/constants';
 import { PAGES } from '@/shared/constants/seo';
 
-import { ProjectsSection } from './Projects.types';
+import type { ProjectsSection } from './Projects.types';
 import Project from './UI/Project';
 import ProjectsSlider from './UI/ProjectsSlider';
 

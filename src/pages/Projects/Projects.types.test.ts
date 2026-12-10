@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { projectsList, testTasksList } from '@/shared/constants/projects';
 
-import { ProjectsSection } from './Projects.types';
+import type { ProjectsSection } from './Projects.types';
 
 /**
  * Тесты типов из `src/pages/Projects/Projects.types.ts`.

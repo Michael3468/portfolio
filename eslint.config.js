@@ -44,6 +44,15 @@ export default tseslint.config(
       'react/react-in-jsx-scope': 'off',
       'react/jsx-uses-react': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'inline-type-imports',
+          // `typeof import('react')` нужен в vi.mock — это не обычный импорт типа
+          disallowTypeAnnotations: false,
+        },
+      ],
       'import-helpers/order-imports': [
         'warn',
         {
