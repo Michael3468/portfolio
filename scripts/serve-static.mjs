@@ -13,22 +13,11 @@ import { fileURLToPath } from 'node:url';
  * обычном статическом хостинге без SPA-fallback.
  *
  * Запуск: `node scripts/serve-static.mjs [root] [port]`.
+ *
+ * Логика вынесена в экспортируемые функции (`isInsideRoot`, `resolveFile`,
+ * `createRequestHandler`, `createStaticServer`), чтобы её можно было покрыть
+ * юнит-тестами без запуска реального прослушивания порта.
  */
-
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const rootArg = process.argv[2] ?? 'dist';
-const portArg = process.argv[3] ?? process.env.PORT ?? '4174';
-
-const root = path.resolve(projectRoot, rootArg);
-const port = Number(portArg);
-
-if (!existsSync(root) || !statSync(root).isDirectory()) {
-  throw new Error(`Static root does not exist: ${root}`);
-}
-
-if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-  throw new Error(`Invalid port: ${portArg}`);
-}
 
 /** MIME-типы для файлов production-сборки. */
 const MIME_TYPES = {
@@ -53,20 +42,23 @@ const MIME_TYPES = {
  * Проверяет, что итоговый путь остаётся внутри корня сервера.
  *
  * @param filePath - Абсолютный путь к файлу.
- * @returns `true`, если путь безопасен.
+ * @param root - Абсолютный путь к корневой директории сервера.
+ * @returns `true`, если путь безопасен (совпадает с корнем или лежит внутри него).
  */
-const isInsideRoot = (filePath) => filePath === root || filePath.startsWith(`${root}${path.sep}`);
+export const isInsideRoot = (filePath, root) =>
+  filePath === root || filePath.startsWith(`${root}${path.sep}`);
 
 /**
  * Возвращает существующий файл для URL: сам файл или `index.html` каталога.
  *
- * @param pathname - Путь из URL.
- * @returns Абсолютный путь к файлу или `null`, если файла нет.
+ * @param root - Абсолютный путь к корневой директории сервера.
+ * @param pathname - Путь из URL (уже декодированный).
+ * @returns Абсолютный путь к файлу или `null`, если файла нет или путь вне корня.
  */
-const resolveFile = (pathname) => {
+export const resolveFile = (root, pathname) => {
   let filePath = path.resolve(root, `.${pathname}`);
 
-  if (!isInsideRoot(filePath)) {
+  if (!isInsideRoot(filePath, root)) {
     return null;
   }
 
@@ -78,18 +70,24 @@ const resolveFile = (pathname) => {
 };
 
 /**
- * Отправляет файл с корректным Content-Type.
+ * Отправляет файл с корректными Content-Type и Content-Length.
+ *
+ * Размер файла нужен и для `GET`, и для `HEAD`: так `HEAD` отдаёт те же
+ * заголовки, что и `GET`, но без тела, и клиент узнаёт размер до загрузки.
  *
  * @param response - HTTP-ответ.
  * @param filePath - Абсолютный путь к файлу.
  * @param statusCode - HTTP-статус.
- * @param method - HTTP-метод запроса.
+ * @param method - HTTP-метод запроса (`HEAD` — без тела).
+ * @returns {void}
  */
 const sendFile = (response, filePath, statusCode, method) => {
   const type = MIME_TYPES[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream';
+  const { size } = statSync(filePath);
 
   response.writeHead(statusCode, {
     'Content-Type': type,
+    'Content-Length': size,
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
   });
@@ -107,8 +105,10 @@ const sendFile = (response, filePath, statusCode, method) => {
  *
  * @param response - HTTP-ответ.
  * @param method - HTTP-метод запроса.
+ * @param root - Абсолютный путь к корневой директории сервера.
+ * @returns {void}
  */
-const sendNotFound = (response, method) => {
+const sendNotFound = (response, method, root) => {
   const notFoundPage = path.join(root, '404.html');
 
   if (existsSync(notFoundPage)) {
@@ -120,7 +120,13 @@ const sendNotFound = (response, method) => {
   response.end('Not Found');
 };
 
-const server = createServer((request, response) => {
+/**
+ * Создаёт обработчик HTTP-запросов для статического сервера.
+ *
+ * @param root - Абсолютный путь к корневой директории сервера.
+ * @returns Функция-обработчик `(request, response)` для `node:http`.
+ */
+export const createRequestHandler = (root) => (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' });
     response.end('Method Not Allowed');
@@ -128,16 +134,53 @@ const server = createServer((request, response) => {
   }
 
   const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-  const filePath = resolveFile(pathname);
+  const filePath = resolveFile(root, pathname);
 
   if (!filePath) {
-    sendNotFound(response, request.method);
+    sendNotFound(response, request.method, root);
     return;
   }
 
   sendFile(response, filePath, 200, request.method);
-});
+};
 
-server.listen(port, () => {
-  console.log(`Static server: http://localhost:${port} (root: ${root})`);
-});
+/**
+ * Создаёт статический HTTP-сервер, не запуская прослушивание порта.
+ *
+ * @param root - Абсолютный путь к корневой директории сервера.
+ * @returns Экземпляр `http.Server` с обработчиком статики.
+ */
+export const createStaticServer = (root) => createServer(createRequestHandler(root));
+
+/**
+ * Запускает статический сервер с параметрами из командной строки.
+ *
+ * @returns {void}
+ */
+const startFromCli = () => {
+  const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const rootArg = process.argv[2] ?? 'dist';
+  const portArg = process.argv[3] ?? process.env.PORT ?? '4174';
+
+  const root = path.resolve(projectRoot, rootArg);
+  const port = Number(portArg);
+
+  if (!existsSync(root) || !statSync(root).isDirectory()) {
+    throw new Error(`Static root does not exist: ${root}`);
+  }
+
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(`Invalid port: ${portArg}`);
+  }
+
+  const server = createStaticServer(root);
+
+  server.listen(port, () => {
+    console.log(`Static server: http://localhost:${port} (root: ${root})`);
+  });
+};
+
+// Сервер стартует только при прямом запуске скрипта, а не при импорте в тестах.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  startFromCli();
+}

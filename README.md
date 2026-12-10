@@ -71,7 +71,8 @@ portfolio/
 │   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
-│   └── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
+│   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
+│   └── serve-static.test.mjs    # юнит-тесты сервера: isInsideRoot, resolveFile, GET/HEAD, traversal
 ├── deploy/
 │   └── nginx.conf.example       # пример try_files / error_page 404 для Nginx
 ├── agents/
@@ -254,9 +255,14 @@ portfolio/
     │   │       ├── Project.tsx    # карточка проекта
     │   │       ├── Project.css
     │   │       ├── Project.test.tsx
+    │   │       ├── ProjectsSlider.tsx    # лента проектов с бесконечной прокруткой
+    │   │       ├── ProjectsSlider.css
+    │   │       ├── ProjectsSlider.test.tsx
     │   │       └── model/
     │   │           ├── constants.ts  # DEFAULT_SHADOW_COLOR, INNER_SHADOW_COLOR_DARK
-    │   │           └── constants.test.ts
+    │   │           ├── constants.test.ts
+    │   │           ├── lib.ts        # normalizePosition — нормализация позиции ленты
+    │   │           └── lib.test.ts
     │   └── NotFound/
     │       ├── index.ts         # реэкспорт страницы
     │       ├── index.test.ts    # barrel-тест реэкспорта
@@ -526,6 +532,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `Projects`                                                                                                                              | `src/pages/Projects/Projects.test.tsx`                                 |
 | `Project` (карточка)                                                                                                                    | `src/pages/Projects/UI/Project.test.tsx`                               |
 | `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                      | `src/pages/Projects/UI/model/constants.test.ts`                        |
+| `normalizePosition` (нормализация позиции ленты слайдера)                                                                               | `src/pages/Projects/UI/model/lib.test.ts`                              |
 | баррель страницы `Project`                                                                                                              | `src/pages/Project/index.test.ts`                                      |
 | `Project` (страница)                                                                                                                    | `src/pages/Project/Project.test.tsx`                                   |
 | `findProjectById` / `getParallaxTransform`                                                                                              | `src/pages/Project/model/lib.test.ts`                                  |
@@ -540,6 +547,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | баррель утилит                                                                                                                          | `src/shared/lib/index.test.ts`                                         |
 | `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
 | seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
+| `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                             | `scripts/serve-static.test.mjs`                                        |
 
 Команда запуска (однократно):
 
