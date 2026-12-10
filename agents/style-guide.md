@@ -70,10 +70,7 @@ export default function Button({ children }: ButtonProps) {
 ### 4.2 Функции — `model/lib.ts`
 
 Утилитарные функции и «бизнес-логика» компонента/страницы выносятся в `model/lib.ts`
-родительского каталога. Примеры в проекте:
-
-- `components/Header/model/lib.ts` — `getLetters(text)` для разбивки строки на буквы;
-- `pages/Project/model/lib.ts` — `findProjectById(id)`.
+родительского каталога.
 
 ### 4.3 Константы — `model/constants.ts`
 
