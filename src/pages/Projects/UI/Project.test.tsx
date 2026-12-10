@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -132,8 +132,7 @@ describe('Project card', () => {
 
   /**
    * Проверяет, что в светлой теме карточка использует дефолтные цвета теней
-   * вместо цвета фона проекта (ветка useEffect для тёмной темы по умолчанию
-   * уже покрыта остальными тестами).
+   * вместо цвета фона проекта (тёмная тема покрыта остальными тестами).
    */
   it('uses the default shadow colors in the light theme', () => {
     useDarkModeStore.setState({ darkMode: 'light' });
@@ -191,5 +190,34 @@ describe('Project card', () => {
 
     const link = container.querySelector<HTMLElement>('a');
     expect(link?.style.boxShadow).toContain(INNER_SHADOW_COLOR_DARK);
+  });
+
+  /**
+   * Проверяет, что тени карточки обновляются при переключении темы
+   * без размонтирования: цвета вычисляются из текущей темы, а не
+   * синхронизируются разовым эффектом.
+   */
+  it('updates shadow colors when the theme changes without a remount', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Project {...projectProps} />
+      </MemoryRouter>,
+    );
+
+    const item = container.querySelector<HTMLElement>('.project');
+    expect(item?.style.boxShadow).toContain(projectProps.background);
+
+    act(() => {
+      useDarkModeStore.setState({ darkMode: 'light' });
+    });
+
+    expect(item?.style.boxShadow).toContain('black');
+    expect(item?.style.boxShadow).not.toContain(projectProps.background);
+
+    act(() => {
+      useDarkModeStore.setState({ darkMode: 'dark' });
+    });
+
+    expect(item?.style.boxShadow).toContain(projectProps.background);
   });
 });

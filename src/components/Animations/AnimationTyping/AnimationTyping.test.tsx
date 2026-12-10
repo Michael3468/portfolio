@@ -130,6 +130,23 @@ describe('AnimationTyping', () => {
   });
 
   /**
+   * Проверяет, что изменение только скорости набора (без смены текста)
+   * не сбрасывает уже набранную часть: цикл продолжается с того же места.
+   */
+  it('keeps the typed text when only the typing speed changes', () => {
+    const { container, rerender } = render(<AnimationTyping text="abc" typingSpeed={80} />);
+
+    act(() => {
+      vi.advanceTimersByTime(160);
+    });
+    expect(container.firstElementChild?.textContent).toBe('ab');
+
+    rerender(<AnimationTyping text="abc" typingSpeed={40} />);
+
+    expect(container.firstElementChild?.textContent).toBe('ab');
+  });
+
+  /**
    * Проверяет, что запоздавший таймер после размонтирования не обновляет
    * состояние: цикл видит флаг cancelled и завершается без ошибок.
    */

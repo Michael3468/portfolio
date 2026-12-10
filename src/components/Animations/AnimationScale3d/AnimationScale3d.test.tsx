@@ -137,6 +137,22 @@ describe('AnimationScale3d', () => {
   });
 
   /**
+   * Проверяет, что буква, смонтированная при уже запущенной волне
+   * (`playSignal > 0`), сразу проигрывает анимацию: так новые буквы
+   * не выпадают из идущей волны заголовка.
+   */
+  it('starts the wave on mount when playSignal is already positive', () => {
+    render(
+      <AnimationScale3d playSignal={2} waveDelay={60}>
+        Hello
+      </AnimationScale3d>,
+    );
+
+    expect(mocks.start).toHaveBeenCalledTimes(1);
+    expect(mocks.start.mock.calls[0][0].transition.delay).toBeCloseTo(0.06);
+  });
+
+  /**
    * Проверяет, что увеличение счётчика playSignal запускает анимацию волны
    * с задержкой waveDelay, передаваемой в transition вызова controls.start.
    *
@@ -225,9 +241,9 @@ describe('AnimationScale3d', () => {
 
   /**
    * Регрессионный тест волны: ре-рендеры буквы при неизменном playSignal
-   * (например, переключение флага isPlaying по onAnimationComplete) не должны
-   * перезапускать отложенную анимацию — иначе буквы выбиваются из волны
-   * и в анимации участвуют не все символы заголовка.
+   * (например, из-за обновления пропсов у родителя) не должны перезапускать
+   * отложенную анимацию — иначе буквы выбиваются из волны и в анимации
+   * участвуют не все символы заголовка.
    */
   it('does not restart the wave on rerenders with the same playSignal', () => {
     const { rerender } = render(
@@ -243,8 +259,8 @@ describe('AnimationScale3d', () => {
     );
     expect(mocks.start).toHaveBeenCalledTimes(1);
 
-    // Переключение флага isPlaying (isPlaying -> false) вызывает ре-рендер,
-    // который не должен перезапустить запланированную отложенную анимацию
+    // Завершение анимации сбрасывает флаг «играет», но не перезапускает
+    // уже запланированную волну
     act(() => {
       mocks.callbacks.onAnimationComplete?.();
     });

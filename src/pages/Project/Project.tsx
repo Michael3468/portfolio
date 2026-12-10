@@ -26,7 +26,15 @@ import './styles.css';
  */
 export default function Project() {
   const { id } = useParams();
-  const [imgLoaded, setImgLoaded] = useState(false);
+
+  /**
+   * Id проекта, чья обложка уже загружена (по данным `projects`, не из URL).
+   *
+   * Храним именно id, а не булев флаг: при переходе между проектами компонент
+   * не размонтируется, и сравнение с id текущего проекта автоматически сбрасывает
+   * состояние загрузки без setState в эффекте.
+   */
+  const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
 
   /**
    * Ссылки на фоновые слои всех секций mouse-parallax на странице.
@@ -74,23 +82,21 @@ export default function Project() {
   }, []);
 
   /**
-   * Сброс флага загрузки обложки при смене проекта и предзагрузка большого
-   * изображения обложки.
+   * Предзагрузка большого изображения обложки.
    *
-   * Компонент не размонтируется при переходе между проектами
-   * (изменяется только параметр маршрута `id`), поэтому без сброса
-   * `imgLoaded` остаётся `true` и анимация появления новой обложки
-   * не отрабатывает. Обложка теперь фоновый слой параллакса, поэтому
-   * загрузка отслеживается через `new Image()` без вывода `<img>`.
+   * Обложка — фоновый слой параллакса, поэтому загрузка отслеживается через
+   * `new Image()` без вывода `<img>`. Успешная загрузка запоминает id проекта
+   * в `loadedProjectId`: при смене маршрута он перестаёт совпадать с id текущего
+   * проекта, класс анимации появления снимается, и новая обложка проявляется
+   * заново. Обработчик `onload` снимается при смене проекта и размонтировании,
+   * чтобы запоздавшая загрузка не обновила состояние.
    */
   useEffect(() => {
-    setImgLoaded(false);
-
     const project = findProjectById(id);
     if (!project) return;
 
     const image = new Image();
-    image.onload = () => setImgLoaded(true);
+    image.onload = () => setLoadedProjectId(project.id);
     image.src = project.bigImg;
 
     return () => {
@@ -119,6 +125,10 @@ export default function Project() {
   if (!project) {
     return <NotFound message="Project not found" />;
   }
+
+  // Класс появления навешивается только когда загружена обложка именно
+  // текущего проекта — переход на другой проект снимает его автоматически.
+  const imgLoaded = loadedProjectId === project.id;
 
   return (
     <main className="section">

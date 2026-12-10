@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 export interface AnimationTypingProps {
   readonly text: string;
@@ -8,11 +9,40 @@ export interface AnimationTypingProps {
   readonly pauseBeforeDelete?: number;
   readonly pauseBeforeType?: number;
   readonly className?: string;
-  readonly style?: React.CSSProperties;
+  readonly style?: CSSProperties;
 }
 
 type Phase = 'typing' | 'pausing' | 'deleting' | 'pause';
 
+/**
+ * Набранная часть текста вместе с текстом, которому она принадлежит.
+ *
+ * Пара нужна, чтобы при смене пропа `text` не сбрасывать состояние через
+ * setState в эффекте: пока сохранённый текст не совпадает с текущим,
+ * компонент показывает пустую строку и цикл набора начинается заново.
+ */
+interface TypedText {
+  readonly text: string;
+  readonly value: string;
+}
+
+/**
+ * Компонент анимации «печатной машинки».
+ *
+ * Посимвольно печатает `text`, делает паузу, удаляет текст и повторяет цикл.
+ * Рядом с текстом мигает блок-курсор.
+ *
+ * @param props - пропсы компонента.
+ * @param props.text - текст, который нужно «напечатать».
+ * @param props.typingSpeed - задержка между символами при наборе, мс.
+ * @param props.deletingSpeed - задержка между символами при удалении, мс.
+ * @param props.cursorBlinkSpeed - период мигания курсора, с.
+ * @param props.pauseBeforeDelete - пауза перед удалением набранного текста, мс.
+ * @param props.pauseBeforeType - пауза перед новым набором, мс.
+ * @param props.className - дополнительный CSS-класс обёртки.
+ * @param props.style - инлайн-стили обёртки.
+ * @returns {JSX.Element} Обёртка с набранным текстом и курсором.
+ */
 export default function AnimationTyping({
   text,
   typingSpeed = 80,
@@ -23,20 +53,14 @@ export default function AnimationTyping({
   className,
   style,
 }: AnimationTypingProps) {
-  const [displayed, setDisplayed] = useState('');
+  const [typed, setTyped] = useState<TypedText>({ text, value: '' });
   const [cursorVisible, setCursorVisible] = useState(true);
+
+  // Показываем набранный текст только если он относится к актуальному пропу.
+  const displayed = typed.text === text ? typed.value : '';
 
   const displayedRef = useRef('');
   const textRef = useRef(text);
-
-  // При изменении text сбрасываем набранный текст и начинаем цикл заново.
-  // Раньше здесь было два эффекта: второй был «мёртвым» кодом — первый уже
-  // синхронизировал textRef, из-за чего сброс displayed никогда не срабатывал.
-  useEffect(() => {
-    textRef.current = text;
-    displayedRef.current = '';
-    setDisplayed('');
-  }, [text]);
 
   // Cursor blink
   useEffect(() => {
@@ -49,13 +73,20 @@ export default function AnimationTyping({
     let cancelled = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
+    // Смена текста перезапускает набор с пустой строки. Здесь же (в эффекте,
+    // а не в рендере) обновляем ref-ы, чтобы цикл работал от актуального текста.
+    if (textRef.current !== text) {
+      textRef.current = text;
+      displayedRef.current = '';
+    }
+
     const run = (phase: Phase) => {
       if (cancelled) return;
 
       if (phase === 'typing') {
         if (displayedRef.current.length < textRef.current.length) {
           displayedRef.current = textRef.current.slice(0, displayedRef.current.length + 1);
-          setDisplayed(displayedRef.current);
+          setTyped({ text: textRef.current, value: displayedRef.current });
           const id = setTimeout(() => run('typing'), typingSpeed);
           timers.push(id);
         } else {
@@ -68,7 +99,7 @@ export default function AnimationTyping({
       } else if (phase === 'deleting') {
         if (displayedRef.current.length > 0) {
           displayedRef.current = textRef.current.slice(0, displayedRef.current.length - 1);
-          setDisplayed(displayedRef.current);
+          setTyped({ text: textRef.current, value: displayedRef.current });
           const id = setTimeout(() => run('deleting'), deletingSpeed);
           timers.push(id);
         } else {

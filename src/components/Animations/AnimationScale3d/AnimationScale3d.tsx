@@ -1,5 +1,5 @@
 import { m, useAnimationControls } from 'framer-motion';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef } from 'react';
 
 import {
   DEFAULT_DURATION,
@@ -46,7 +46,17 @@ export default function AnimationScale3d({
   decorative = false,
 }: AnimationScale3dProps) {
   const controls = useAnimationControls();
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+
+  // Флаг «анимация играет» не влияет на разметку и нужен только обработчикам
+  // событий, поэтому храним его в ref: ре-рендер на каждый старт/финиш
+  // анимации не нужен, а setState внутри эффекта запускал бы каскадные рендеры.
+  const isPlayingRef = useRef(false);
+
+  // Последний обработанный тик волны. Позволяет держать в зависимостях эффекта
+  // все используемые значения и при этом запускать анимацию ровно один раз
+  // на тик: изменение waveDelay (или стабильность rubberBand) не перезапускает
+  // уже запланированную анимацию.
+  const lastPlayedSignalRef = useRef(0);
 
   const rubberBand = useCallback(
     (delaySeconds = 0) => {
@@ -58,7 +68,7 @@ export default function AnimationScale3d({
           delay: delaySeconds,
         },
       });
-      setIsPlaying(true);
+      isPlayingRef.current = true;
     },
     [controls],
   );
@@ -76,19 +86,22 @@ export default function AnimationScale3d({
   // передан вовсе, анимация не запускается.
   //
   // Задержка waveDelay меняется синхронно с playSignal (оба вычисляются из
-  // одного тика волны в AnimatedTitle), поэтому читаем её из замыкания
-  // текущего рендера. Намеренно не включаем waveDelay и rubberBand в
-  // зависимости: любые ре-рендеры буквы (например, переключение флага
-  // isPlaying) не должны перезапускать controls.start и отменять уже
-  // запланированную отложенную анимацию — иначе буквы выбиваются из волны
-  // и участвуют не все символы заголовка.
+  // одного тика волны в AnimatedTitle), но ре-рендеры буквы с тем же сигналом
+  // (и даже с другой задержкой) не должны перезапускать controls.start и
+  // отменять уже запланированную отложенную анимацию — иначе буквы выбиваются
+  // из волны. Это гарантирует lastPlayedSignalRef, а не пропуск зависимостей.
   useEffect(() => {
     if (playSignal === undefined || playSignal === 0) {
       return;
     }
+
+    if (lastPlayedSignalRef.current === playSignal) {
+      return;
+    }
+
+    lastPlayedSignalRef.current = playSignal;
     rubberBand(waveDelay / 1000);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playSignal]);
+  }, [playSignal, waveDelay, rubberBand]);
 
   return (
     <m.span
@@ -96,9 +109,11 @@ export default function AnimationScale3d({
       aria-hidden={decorative || undefined}
       animate={controls}
       onMouseOver={() => {
-        if (!isPlaying) rubberBand();
+        if (!isPlayingRef.current) rubberBand();
       }}
-      onAnimationComplete={() => setIsPlaying(false)}
+      onAnimationComplete={() => {
+        isPlayingRef.current = false;
+      }}
     >
       {children}
     </m.span>

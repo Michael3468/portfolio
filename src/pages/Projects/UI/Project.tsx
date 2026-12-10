@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { NavLink } from 'react-router-dom';
 
@@ -36,9 +36,13 @@ export interface ProjectProps {
  */
 export default function Project({ title, img, id, background, ariaHidden }: ProjectProps) {
   const [imgLoaded, setImgLoaded] = useState(false);
-  const [projectShadowColor, setProjectShadowColor] = useState<string>(DEFAULT_SHADOW_COLOR);
-  const [innerShadow, setInnerShadow] = useState<string>(DEFAULT_SHADOW_COLOR);
   const darkModeLocalStorageValue = useDarkModeStore((state) => state.darkMode);
+
+  // Цвета теней — чистая производная от темы и фона проекта, поэтому
+  // вычисляем их при рендере, а не синхронизируем через setState в эффекте.
+  const isDarkMode = darkModeLocalStorageValue === 'dark';
+  const projectShadowColor = isDarkMode ? background : DEFAULT_SHADOW_COLOR;
+  const innerShadow = isDarkMode ? INNER_SHADOW_COLOR_DARK : DEFAULT_SHADOW_COLOR;
 
   /**
    * Обработчик успешной загрузки изображения: устанавливает флаг `imgLoaded`.
@@ -46,13 +50,6 @@ export default function Project({ title, img, id, background, ariaHidden }: Proj
   const handleImgLoaded = () => {
     setImgLoaded(true);
   };
-
-  useEffect(() => {
-    setProjectShadowColor(darkModeLocalStorageValue === 'dark' ? background : DEFAULT_SHADOW_COLOR);
-    setInnerShadow(
-      darkModeLocalStorageValue === 'dark' ? INNER_SHADOW_COLOR_DARK : DEFAULT_SHADOW_COLOR,
-    );
-  }, [background, darkModeLocalStorageValue]);
 
   return (
     <li
