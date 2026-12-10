@@ -2,6 +2,7 @@ import { useEffect, useState, type FocusEvent } from 'react';
 
 import type { ProjectItem } from '@/shared/types';
 
+import { normalizePosition } from '../model/lib';
 import Project from './Project';
 
 import './ProjectsSlider.css';
@@ -23,14 +24,6 @@ const COPIES = 3;
  */
 export interface ProjectsSliderProps {
   readonly projects: readonly ProjectItem[];
-}
-
-/**
- * Приводит позицию в ленте к диапазону основной копии `[count, 2 * count)`.
- * Позиция сохраняет тот же слайд, поэтому переход визуально незаметен.
- */
-function normalizePosition(position: number, count: number): number {
-  return count + ((((position - count) % count) + count) % count);
 }
 
 /**

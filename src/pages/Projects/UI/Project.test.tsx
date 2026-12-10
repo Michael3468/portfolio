@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useDarkModeStore } from '@/store/darkModeStore';
 
-import { INNER_SHADOW_COLOR_DARK } from './model/constants';
+import { INNER_SHADOW_COLOR_DARK } from '../model/constants';
 import Project from './Project';
 
 /** Моковые данные проекта, используемые во всех тестах карточки проекта. */
