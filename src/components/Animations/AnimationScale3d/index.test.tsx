@@ -3,6 +3,11 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AnimationScale3d from './index';
+import {
+  DEFAULT_DURATION,
+  DEFAULT_TRANSITION_TIMES,
+  RUBBER_BAND_KEYFRAMES,
+} from './model/constants';
 
 /**
  * Хранилище мок-объектов framer-motion: мок-метод `start` контролов
@@ -48,8 +53,8 @@ vi.mock('framer-motion', async () => {
 /**
  * Набор тестов для компонента анимации «rubber band» (AnimationScale3d).
  * Проверяет рендеринг дочернего содержимого, запуск анимации по наведению
- * мыши, автоматический запуск при установке флага startOnInit и сброс
- * флага воспроизведения по колбэку onAnimationComplete.
+ * мыши, автозапуск волны по `playSignal` и сброс флага воспроизведения
+ * по колбэку onAnimationComplete.
  */
 describe('AnimationScale3d', () => {
   beforeEach(() => {
@@ -79,21 +84,6 @@ describe('AnimationScale3d', () => {
 
     const element = screen.getByText('Hello');
     expect(() => fireEvent.mouseOver(element)).not.toThrow();
-  });
-
-  /**
-   * Проверяет, что при установленном флаге startOnInit анимация
-   * запускается автоматически и дети корректно отображаются.
-   */
-  it('starts the animation on init when startOnInit is set', () => {
-    render(
-      <AnimationScale3d startOnInit>
-        <span>Child</span>
-      </AnimationScale3d>,
-    );
-
-    expect(screen.getByText('Child')).toBeInTheDocument();
-    expect(mocks.start).toHaveBeenCalled();
   });
 
   /**
@@ -297,23 +287,22 @@ describe('AnimationScale3d', () => {
   });
 
   /**
-   * Проверяет, что кастомные `transitionTimes` и `duration` попадают
-   * в конфигурацию `transition` вызова `controls.start`.
+   * Проверяет, что анимация использует стандартную конфигурацию keyframes
+   * «rubber band»: дефолтные `times` и `duration` попадают в `transition`
+   * вызова `controls.start`, а задержка по умолчанию равна нулю.
    */
-  it('passes custom transitionTimes and duration to controls.start', () => {
-    const transitionTimes = [0, 0.5, 1];
-
-    render(
-      <AnimationScale3d transitionTimes={transitionTimes} duration={2}>
-        Hello
-      </AnimationScale3d>,
-    );
+  it('passes the default rubber band transition config to controls.start', () => {
+    render(<AnimationScale3d>Hello</AnimationScale3d>);
 
     fireEvent.mouseOver(screen.getByText('Hello'));
 
     expect(mocks.start).toHaveBeenCalledTimes(1);
     const config = mocks.start.mock.calls[0][0];
-    expect(config.transition.times).toEqual(transitionTimes);
-    expect(config.transition.duration).toBe(2);
+    expect(config.transform).toEqual(RUBBER_BAND_KEYFRAMES);
+    expect(config.transition).toEqual({
+      times: DEFAULT_TRANSITION_TIMES,
+      duration: DEFAULT_DURATION,
+      delay: 0,
+    });
   });
 });

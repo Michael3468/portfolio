@@ -1,14 +1,14 @@
 import { m, useAnimationControls } from 'framer-motion';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 
-/** Значения `times` для keyframes анимации «rubber band» по умолчанию. */
-const DEFAULT_TRANSITION_TIMES = [0, 0.4, 0.6, 0.7, 0.8, 0.9];
+import {
+  DEFAULT_DURATION,
+  DEFAULT_TRANSITION_TIMES,
+  RUBBER_BAND_KEYFRAMES,
+} from './model/constants';
 
 export interface AnimationScale3dProps {
   readonly children: ReactNode;
-  readonly transitionTimes?: number[];
-  readonly duration?: number;
-  readonly startOnInit?: boolean;
   /**
    * Помечает элемент как декоративный (`aria-hidden="true"`): используется,
    * когда родительский заголовок задаёт корректный accessible name через
@@ -29,15 +29,18 @@ export interface AnimationScale3dProps {
 /**
  * Компонент анимации «rubber band» для отдельной буквы.
  *
- * @param transitionTimes {number[]} array of number between 0 and 1.
- * example: [0, 0.4, 0.6, 0.7, 0.8, 0.9]
- * transitionTimes array must contain same count of numbers as 'transform' array
+ * Запускается по наведению мыши и автоматически при увеличении счётчика
+ * `playSignal` — так `AnimatedTitle` запускает волну по всем буквам заголовка.
+ *
+ * @param props - пропсы компонента.
+ * @param props.children - содержимое буквы.
+ * @param props.decorative - скрывать ли букву от скринридеров.
+ * @param props.playSignal - счётчик автозапуска волны.
+ * @param props.waveDelay - задержка старта волны в миллисекундах.
+ * @returns {JSX.Element} Анимированный `span` с содержимым буквы.
  */
 export default function AnimationScale3d({
   children,
-  transitionTimes = DEFAULT_TRANSITION_TIMES,
-  duration = 1,
-  startOnInit = false,
   playSignal,
   waveDelay = 0,
   decorative = false,
@@ -48,30 +51,17 @@ export default function AnimationScale3d({
   const rubberBand = useCallback(
     (delaySeconds = 0) => {
       void controls.start({
-        transform: [
-          'scale3d(1, 1, 1)',
-          'scale3d(1.4, .55, 1)',
-          'scale3d(.75, 1.25, 1)',
-          'scale3d(1.25, .85, 1)',
-          'scale3d(.9, 1.05, 1)',
-          'scale3d(1, 1, 1)',
-        ],
+        transform: RUBBER_BAND_KEYFRAMES,
         transition: {
-          times: transitionTimes,
-          duration,
+          times: DEFAULT_TRANSITION_TIMES,
+          duration: DEFAULT_DURATION,
           delay: delaySeconds,
         },
       });
       setIsPlaying(true);
     },
-    [controls, duration, transitionTimes],
+    [controls],
   );
-
-  useEffect(() => {
-    if (startOnInit) {
-      rubberBand();
-    }
-  }, [rubberBand, startOnInit]);
 
   // ВАЖНО о единицах: transition у framer-motion задаёт delay и duration
   // в секундах, а waveDelay приходит в миллисекундах — поэтому ниже

@@ -139,7 +139,9 @@ portfolio/
     │   │   ├── AnimationScale3d/
     │   │   │   ├── index.tsx    # анимация «rubber band» букв (hover + автозапуск
     │   │   │   │                # по playSignal с задержкой waveDelay)
-    │   │   │   └── index.test.tsx
+    │   │   │   ├── index.test.tsx
+    │   │   │   └── model/
+    │   │   │       └── constants.ts  # keyframes и тайминги анимации
     │   │   ├── AnimatedTitle/
     │   │   │   ├── AnimatedTitle.tsx   # анимированный заголовок страницы (h1/h2)
     │   │   │   │                       # с авто-волной «rubber band» каждые 10 секунд;
@@ -428,6 +430,11 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 ровно один запуск на тик, ре-рендеры буквы (переключение флага `isPlaying`) не
 перезапускают запланированную отложенную анимацию. При `prefers-reduced-motion: reduce`
 автозапуск не включается, hover-поведение сохраняется.
+
+Публичное API `AnimationScale3d` ограничено пропсами `children`, `decorative`,
+`playSignal` и `waveDelay`. Неиспользуемые `startOnInit`, `transitionTimes` и `duration`
+удалены (они применялись только в тестах), а keyframes и тайминги анимации зафиксированы
+константами в `components/Animations/AnimationScale3d/model/constants.ts`.
 
 > **Важно про единицы:** `transition.delay`/`transition.duration` у framer-motion
 > задаются в **секундах**, а `waveDelay` приходит в миллисекундах — `AnimationScale3d`
