@@ -90,6 +90,7 @@ portfolio/
 │                                #  при сборке прямо в dist/, см. раздел «SEO и мета-теги»)
 └── src/
     ├── main.tsx                 # точка входа приложения (бывший index.tsx)
+    ├── main.test.tsx            # тест монтирования приложения в #root и StrictMode
     ├── App.tsx                  # маршрутизация (BrowserRouter + Routes) + LazyMotion
     │                            # + ErrorBoundary и Suspense с индикатором загрузки
     ├── App.test.tsx             # тест приложения (Vitest + Testing Library)
@@ -473,9 +474,13 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Все юнит-тесты проходят (включая barrel-тесты, тесты типов и тесты seo-плагина).
 Покрытие по v8 на момент обновления README: **100%** statements /
 **100%** branches / **100%** functions / **100%** lines; актуальные цифры после
-каждого запуска печатает `npm run test:coverage`. Порог зафиксирован в
-`test.coverage.thresholds` файла [`vite.config.ts`](./vite.config.ts) на достигнутом
-уровне (100 по всем четырём метрикам): непокрытый новый код уронит `npm run test:coverage`.
+каждого запуска печатает `npm run test:coverage`. В `test.coverage.include` файла
+[`vite.config.ts`](./vite.config.ts) перечислены все исходники (`src/**/*.{ts,tsx}` и
+`vite-plugins/**/*.ts`), поэтому файл, который не импортирован ни одним тестом, всё равно
+попадает в знаменатель и не даёт «накрутить» покрытие. Исключена только тестовая
+инфраструктура `src/setupTests.ts`. Порог зафиксирован в `test.coverage.thresholds`
+на достигнутом уровне (100 по всем четырём метрикам): непокрытый новый код уронит
+`npm run test:coverage`.
 
 Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`,
 `LocationIcon.test.tsx` и `TelegramIcon.test.tsx` (рендер SVG и доступность).
@@ -483,6 +488,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | Модуль                                                                                                                                  | Файл теста                                                             |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `App` (маршрутизация, ленивые загрузчики)                                                                                               | `src/App.test.tsx`                                                     |
+| точка входа (монтирование в `#root`, `StrictMode`)                                                                                      | `src/main.test.tsx`                                                    |
 | `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                                | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`            |
 | `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                                    | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`            |
 | `reloadPage` (делегирование перезагрузки)                                                                                               | `src/components/AppErrorBoundary/model/lib.test.ts`                    |
