@@ -153,9 +153,6 @@ portfolio/
     │   │   │       ├── constants.test.ts
     │   │   │       ├── lib.ts             # getWaveDelay(index, count, direction)
     │   │   │       └── lib.test.ts
-    │   │   ├── AnimationText/
-    │   │   │   ├── index.tsx    # анимация слов/букв
-    │   │   │   └── index.test.tsx
     │   │   └── AnimationTyping/
     │   │       ├── index.tsx    # анимация «печатной машинки» с мигающим курсором
     │   │       └── index.test.tsx
@@ -376,17 +373,17 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Приложение импортировало рабочие файлы из Storybook-submodule. Они перенесены в `src/`,
 а сам submodule **не переносится** (Storybook в проекте отсутствует полностью):
 
-| Было (в `src/stories/`)                     | Стало (в `src/`)                                |
-| ------------------------------------------- | ----------------------------------------------- |
-| `utils/ScrollToTop.tsx`                     | `components/ScrollToTop/index.tsx`              |
-| `components/Animations/AnimationScale3d`    | `components/Animations/AnimationScale3d`        |
-| `components/Animations/AnimationText`       | `components/Animations/AnimationText`           |
-| `components/Buttons/ButtonIconWithLink`     | `components/ButtonIconWithLink`                 |
-| `utils/customHooks/useLocalStorage.ts`      | `store/darkModeStore.ts` (persist-middleware)   |
-| `utils/detectDarkMode.ts`                   | `store/darkModeStore.ts` (`getInitialDarkMode`) |
-| `assets/css/animations/pulse-animation.css` | `assets/styles/pulse-animation.css`             |
-| `assets/images/icons/gitHub-black.svg`      | `assets/icons/gitHub-black.svg`                 |
-| `assets/images/icons/live-demo-icon.svg`    | `assets/icons/live-demo-icon.svg`               |
+| Было (в `src/stories/`)                     | Стало (в `src/`)                                                  |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `utils/ScrollToTop.tsx`                     | `components/ScrollToTop/index.tsx`                                |
+| `components/Animations/AnimationScale3d`    | `components/Animations/AnimationScale3d`                          |
+| `components/Animations/AnimationText`       | `components/Animations/AnimationText` (удалён как неиспользуемый) |
+| `components/Buttons/ButtonIconWithLink`     | `components/ButtonIconWithLink`                                   |
+| `utils/customHooks/useLocalStorage.ts`      | `store/darkModeStore.ts` (persist-middleware)                     |
+| `utils/detectDarkMode.ts`                   | `store/darkModeStore.ts` (`getInitialDarkMode`)                   |
+| `assets/css/animations/pulse-animation.css` | `assets/styles/pulse-animation.css`                               |
+| `assets/images/icons/gitHub-black.svg`      | `assets/icons/gitHub-black.svg`                                   |
+| `assets/images/icons/live-demo-icon.svg`    | `assets/icons/live-demo-icon.svg`                                 |
 
 Все импорты переписаны; в `src/` нет упоминаний `stories`/`storybook`.
 
@@ -398,7 +395,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 
 ### Адаптация под React 19
 
-- У трёх компонентов (`AnimationScale3d`, `AnimationText`, `ButtonIconWithLink`) удалён
+- У двух компонентов (`AnimationScale3d`, `ButtonIconWithLink`) удалён
   `Component.defaultProps` (в React 19 он не работает для функциональных компонентов);
   значения по умолчанию перенесены в параметры деструктуризации.
 - `React.CSSProperties` / `React.ReactNode` / `React.Dispatch` заменены на явные импорты типов из `react`.
@@ -479,7 +476,6 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | константы `SkillBackground`                                                                                                       | `src/components/SkillBackground/model/constants.test.ts`          |
 | `ButtonIconWithLink`                                                                                                              | `src/components/ButtonIconWithLink/index.test.tsx`                |
 | `AnimationScale3d`                                                                                                                | `src/components/Animations/AnimationScale3d/index.test.tsx`       |
-| `AnimationText` (варианты `words` / `letters`)                                                                                    | `src/components/Animations/AnimationText/index.test.tsx`          |
 | `AnimationTyping` (печатная машинка и мигающий курсор)                                                                            | `src/components/Animations/AnimationTyping/index.test.tsx`        |
 | `Home`                                                                                                                            | `src/pages/Home.test.tsx`                                         |
 | баррель страницы `Contacts`                                                                                                       | `src/pages/Contacts/index.test.ts`                                |

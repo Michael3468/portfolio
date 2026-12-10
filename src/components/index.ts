@@ -1,7 +1,6 @@
 export { AnimatedTitle } from './Animations/AnimatedTitle';
 export type { AnimatedTitleProps } from './Animations/AnimatedTitle';
 export { default as AnimationScale3d } from './Animations/AnimationScale3d';
-export { default as AnimationText } from './Animations/AnimationText';
 export { AppErrorBoundary } from './AppErrorBoundary';
 export type { AppErrorBoundaryProps } from './AppErrorBoundary';
 export { default as ButtonIconWithLink } from './ButtonIconWithLink';

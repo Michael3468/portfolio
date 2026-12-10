@@ -14,7 +14,6 @@ describe('components index exports', () => {
     expect(mod).toBeDefined();
     expect(mod.AnimatedTitle).toBeDefined();
     expect(mod.AnimationScale3d).toBeDefined();
-    expect(mod.AnimationText).toBeDefined();
     expect(mod.ButtonIconWithLink).toBeDefined();
     expect(mod.ButtonToggleDarkMode).toBeDefined();
     expect(mod.Navbar).toBeDefined();
