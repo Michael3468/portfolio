@@ -6,6 +6,7 @@ import liveDemo from '@/assets/icons/live-demo-icon.svg';
 import { ButtonIconWithLink } from '@/components';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { NotFound } from '@/pages/NotFound';
+import { PROJECT_NOT_FOUND_PAGE, SITE_NAME } from '@/shared/constants/seo';
 
 import { BUTTON_GRADIENT } from './model/constants';
 import { findProjectById, getParallaxTransform } from './model/lib';
@@ -109,13 +110,13 @@ export default function Project() {
   useDocumentMeta(
     project
       ? {
-          title: `${project.title} — Portfolio`,
+          title: `${project.title} — ${SITE_NAME}`,
           description: `Skills: ${project.skills}`,
           path: `/project/${project.id}`,
         }
       : {
-          title: 'Project not found — Portfolio',
-          description: 'The project you are looking for does not exist.',
+          title: PROJECT_NOT_FOUND_PAGE.title,
+          description: PROJECT_NOT_FOUND_PAGE.description,
           path: '/',
           noindex: true,
           canonical: false,

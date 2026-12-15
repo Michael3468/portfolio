@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { NOT_FOUND_PAGE } from '@/shared/constants/seo';
 
 import './styles.css';
 
@@ -20,8 +21,8 @@ type NotFoundProps = {
  */
 export default function NotFound({ message = 'Page not found' }: NotFoundProps) {
   useDocumentMeta({
-    title: '404 — Portfolio',
-    description: 'The page you are looking for does not exist.',
+    title: NOT_FOUND_PAGE.title,
+    description: NOT_FOUND_PAGE.description,
     path: '/',
     noindex: true,
     canonical: false,

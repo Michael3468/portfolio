@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { TITLE_WAVE_STAGGER_MS } from '../src/components/Animations/AnimatedTitle/model/constants';
+import { DEFAULT_DURATION } from '../src/components/Animations/AnimationScale3d/model/constants';
+
 /**
  * E2E-тесты авто-волны заголовков в реальном браузере (chromium + WAAPI).
  *
@@ -22,6 +25,19 @@ interface WaveAnimation {
   readonly delay: number;
   readonly duration: number;
 }
+
+/** Текст заголовка на странице контактов (по нему считаем буквы и задержки). */
+const TITLE_TEXT = 'Contacts';
+const LETTER_COUNT = TITLE_TEXT.length;
+const EXPECTED_DURATION_MS = DEFAULT_DURATION * 1000;
+const FORWARD_DELAYS = Array.from(
+  { length: LETTER_COUNT },
+  (_, index) => index * TITLE_WAVE_STAGGER_MS,
+);
+const BACKWARD_DELAYS = [...FORWARD_DELAYS].reverse();
+const MAX_WAVE_DELAY = Math.max(...FORWARD_DELAYS);
+/** Допуск только на округление при переводе задержки из секунд в миллисекунды. */
+const DELAY_TOLERANCE_MS = 1;
 
 /** Читает WAAPI-анимации `transform` (rubber band) каждой буквы заголовка. */
 async function getWaveAnimations(page: Page): Promise<WaveAnimation[][]> {
@@ -69,34 +85,39 @@ test('auto wave animates every letter with a stagger, alternating direction', as
   // проверка заодно охраняет доступность побуквенного заголовка.
   await expect(page.getByRole('heading', { level: 1, name: 'Contacts' })).toBeVisible();
 
-  // Тик 1: волна слева направо — задержки 0, 60, …, 420 мс
+  // Тик 1: волна слева направо — задержки 0, stagger, 2 * stagger, …
   await waitForWaveTick(page, 15_000);
 
   const forwardWaves = await getWaveAnimations(page);
-  // В момент тика у каждой из 8 букв создана ровно одна rubber-band анимация
-  expect(forwardWaves.map((animations) => animations.length)).toEqual(Array(8).fill(1));
-  expect(forwardWaves.every((list) => Math.round(list[0].duration) === 1000)).toBe(true);
+  // В момент тика у каждой буквы создана ровно одна rubber-band анимация
+  expect(forwardWaves.map((animations) => animations.length)).toEqual(Array(LETTER_COUNT).fill(1));
+  expect(
+    forwardWaves.every(
+      (list) => Math.abs(list[0].duration - EXPECTED_DURATION_MS) <= DELAY_TOLERANCE_MS,
+    ),
+  ).toBe(true);
   forwardWaves.forEach((list, index) => {
-    // Допуск ±60 мс — на время между срабатыванием интервала и сэмплом
-    expect(Math.abs(list[0].delay - index * 60)).toBeLessThanOrEqual(60);
+    expect(Math.abs(list[0].delay - FORWARD_DELAYS[index])).toBeLessThanOrEqual(DELAY_TOLERANCE_MS);
   });
 
   // Тик 2: волна справа налево — задержки зеркально отражаются
   await page.waitForFunction(
-    () => {
+    (halfMaxDelay) => {
       const firstLetter = document.querySelector('h1 > span');
       return Array.from(firstLetter?.getAnimations() ?? []).some(
-        (animation) => Number(animation.effect?.getTiming().delay ?? 0) > 200,
+        (animation) => Number(animation.effect?.getTiming().delay ?? 0) > halfMaxDelay,
       );
     },
+    MAX_WAVE_DELAY / 2,
     { timeout: 15_000 },
   );
 
   const backwardWaves = await getWaveAnimations(page);
-  const expectedBackwardDelays = [420, 360, 300, 240, 180, 120, 60, 0];
-  expect(backwardWaves.map((animations) => animations.length)).toEqual(Array(8).fill(1));
+  expect(backwardWaves.map((animations) => animations.length)).toEqual(Array(LETTER_COUNT).fill(1));
   backwardWaves.forEach((list, index) => {
-    expect(Math.abs(list[0].delay - expectedBackwardDelays[index])).toBeLessThanOrEqual(60);
+    expect(Math.abs(list[0].delay - BACKWARD_DELAYS[index])).toBeLessThanOrEqual(
+      DELAY_TOLERANCE_MS,
+    );
   });
 
   // Волны завершаются — и hover по средней букве по-прежнему работает

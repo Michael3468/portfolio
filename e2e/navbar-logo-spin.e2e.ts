@@ -12,25 +12,37 @@ test('github logo spins 360 degrees counterclockwise every 5 seconds', async ({ 
   const icon = page.locator('.logo__icon');
   await expect(icon).toBeVisible();
 
-  const animation = await icon.evaluate((element) => {
-    const [cssAnimation] = element.getAnimations() as CSSAnimation[];
-    const effect = cssAnimation?.effect as KeyframeEffect | null;
+  // Ищем именно CSS-анимацию вращения: getAnimations() возвращает и переходы,
+  // и любые другие анимации элемента в неоговорённом порядке.
+  const readSpinAnimation = () =>
+    icon.evaluate((element) => {
+      const cssAnimation = element
+        .getAnimations()
+        .find(
+          (animation): animation is CSSAnimation =>
+            animation instanceof CSSAnimation && animation.animationName === 'logo-icon-spin',
+        );
+      const effect = cssAnimation?.effect as KeyframeEffect | null | undefined;
 
-    if (!effect) return null;
+      if (!cssAnimation || !effect) return null;
 
-    const timing = effect.getTiming();
+      const timing = effect.getTiming();
 
-    return {
-      name: cssAnimation.animationName,
-      duration: timing.duration,
-      iterations: timing.iterations === Number.POSITIVE_INFINITY ? 'infinite' : timing.iterations,
-      keyframes: effect.getKeyframes().map((keyframe) => ({
-        offset: keyframe.offset,
-        transform: keyframe.transform,
-      })),
-    };
-  });
+      return {
+        name: cssAnimation.animationName,
+        duration: timing.duration,
+        iterations: timing.iterations === Number.POSITIVE_INFINITY ? 'infinite' : timing.iterations,
+        keyframes: effect.getKeyframes().map((keyframe) => ({
+          offset: keyframe.offset,
+          transform: keyframe.transform,
+        })),
+      };
+    });
 
+  // Сразу после загрузки анимация может ещё не появиться в getAnimations().
+  await expect.poll(async () => Boolean(await readSpinAnimation())).toBe(true);
+
+  const animation = await readSpinAnimation();
   expect(animation).not.toBeNull();
   expect(animation?.name).toBe('logo-icon-spin');
   expect(animation?.duration).toBe(5000);
@@ -71,5 +83,14 @@ test('github logo does not spin when prefers-reduced-motion is set', async ({ pa
   await expect
     .poll(() => icon.evaluate((element) => getComputedStyle(element).animationName))
     .toBe('none');
-  expect(await icon.evaluate((element) => element.getAnimations().length)).toBe(0);
+  expect(
+    await icon.evaluate((element) =>
+      element
+        .getAnimations()
+        .some(
+          (animation): animation is CSSAnimation =>
+            animation instanceof CSSAnimation && animation.animationName === 'logo-icon-spin',
+        ),
+    ),
+  ).toBe(false);
 });

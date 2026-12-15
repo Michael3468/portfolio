@@ -5,6 +5,7 @@ import type { Plugin } from 'vite';
 import {
   buildUrl,
   INDEXABLE_PAGES,
+  NOT_FOUND_PAGE,
   type PageMeta,
   SITE_NAME,
   SITE_URL,
@@ -23,20 +24,6 @@ export interface ProjectMetaSource {
   readonly title: string;
   readonly skills: string;
 }
-
-/**
- * Метаданные статической страницы 404.
- *
- * Такой HTML отдаётся хостингом с кодом 404; приложение внутри него
- * показывает клиентскую страницу `NotFound`.
- */
-export const NOT_FOUND_PAGE: PageMeta = {
-  path: '/404.html',
-  title: '404 — Portfolio',
-  description: 'The page you are looking for does not exist.',
-  noindex: true,
-  canonical: false,
-};
 
 /**
  * Экранирует специальные символы для вставки в HTML/XML-атрибуты и текст.
@@ -64,7 +51,7 @@ const escapeAttr = (value: string): string =>
 export const buildProjectPages = (projects: readonly ProjectMetaSource[]): readonly PageMeta[] =>
   projects.map((project) => ({
     path: `/project/${project.id}`,
-    title: `${project.title} — Portfolio`,
+    title: `${project.title} — ${SITE_NAME}`,
     description: `Skills: ${project.skills}`,
   }));
 
@@ -110,14 +97,22 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
  * в собранный HTML попадает `noindex, nofollow`, поэтому поисковые системы
  * не должны показывать её в выдаче и переходить по её ссылкам.
  *
+ * @param template - HTML-шаблон `index.html` с маркером `SEO_HEAD_MARKER`.
+ * @param page - Метаданные страницы.
+ * @param siteUrl - Базовый адрес сайта (по умолчанию `SITE_URL`).
+ * @returns HTML с подставленными мета-тегами.
  * @throws если в шаблоне нет маркера `SEO_HEAD_MARKER`.
  */
-export const renderHead = (template: string, page: PageMeta): string => {
+export const renderHead = (
+  template: string,
+  page: PageMeta,
+  siteUrl: string = SITE_URL,
+): string => {
   if (!template.includes(SEO_HEAD_MARKER)) {
     throw new Error(`index.html must contain ${SEO_HEAD_MARKER}`);
   }
 
-  const url = buildUrl(page.path);
+  const url = buildUrl(page.path, siteUrl);
   // noindex + nofollow: страница не попадает в индекс, её ссылки не обходятся.
   const robots = page.noindex ? 'noindex, nofollow' : 'index, follow';
   // Для 404 canonical не выводится: страница не должна указывать на другой URL.
@@ -138,9 +133,14 @@ export const renderHead = (template: string, page: PageMeta): string => {
   return template.replace(SEO_HEAD_MARKER, () => tags);
 };
 
-/** Текст robots.txt с указателем на sitemap. */
-export const renderRobots = (): string =>
-  ['User-agent: *', 'Disallow:', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n');
+/**
+ * Текст robots.txt с указателем на sitemap.
+ *
+ * @param siteUrl - Базовый адрес сайта (по умолчанию `SITE_URL`).
+ * @returns Содержимое robots.txt.
+ */
+export const renderRobots = (siteUrl: string = SITE_URL): string =>
+  ['User-agent: *', 'Disallow:', '', `Sitemap: ${siteUrl}/sitemap.xml`, ''].join('\n');
 
 /**
  * Правила fallback для статического хостинга (Netlify, Cloudflare Pages).
@@ -159,11 +159,15 @@ export const renderRedirects = (): string => '/* /404.html 404\n';
  * намеренно не попадают в карту сайта.
  *
  * @param pages - Страницы для карты сайта.
+ * @param siteUrl - Базовый адрес сайта (по умолчанию `SITE_URL`).
  * @returns Содержимое `sitemap.xml`.
  */
-export const renderSitemap = (pages: readonly PageMeta[] = INDEXABLE_PAGES): string => {
+export const renderSitemap = (
+  pages: readonly PageMeta[] = INDEXABLE_PAGES,
+  siteUrl: string = SITE_URL,
+): string => {
   const urls = pages
-    .map((page) => `  <url>\n    <loc>${escapeAttr(buildUrl(page.path))}</loc>\n  </url>`)
+    .map((page) => `  <url>\n    <loc>${escapeAttr(buildUrl(page.path, siteUrl))}</loc>\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 };
@@ -180,8 +184,10 @@ export const renderSitemap = (pages: readonly PageMeta[] = INDEXABLE_PAGES): str
  *
  * В sitemap попадают только индексируемые страницы: статические без `noindex`
  * и страницы проектов.
+ *
+ * @param siteUrl - Базовый адрес сайта (по умолчанию `SITE_URL`).
  */
-export default function seoPlugin(): Plugin {
+export default function seoPlugin(siteUrl: string = SITE_URL): Plugin {
   let outDir = '';
   let rootDir = '';
 
@@ -200,20 +206,23 @@ export default function seoPlugin(): Plugin {
       for (const page of [...STATIC_PAGES, ...projectPages]) {
         const dir = path.join(outDir, page.path);
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, 'index.html'), renderHead(template, page));
+        fs.writeFileSync(path.join(dir, 'index.html'), renderHead(template, page, siteUrl));
       }
 
       // Fallback для GitHub Pages: хостинг отдаст этот файл с кодом 404,
       // а приложение внутри него покажет клиентскую страницу NotFound.
-      fs.writeFileSync(path.join(outDir, '404.html'), renderHead(template, NOT_FOUND_PAGE));
+      fs.writeFileSync(
+        path.join(outDir, '404.html'),
+        renderHead(template, NOT_FOUND_PAGE, siteUrl),
+      );
       // Fallback для Netlify / Cloudflare Pages.
       fs.writeFileSync(path.join(outDir, '_redirects'), renderRedirects());
 
-      fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobots());
+      fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobots(siteUrl));
       // sitemap.xml строится по индексируемым статическим и проектным страницам.
       fs.writeFileSync(
         path.join(outDir, 'sitemap.xml'),
-        renderSitemap([...INDEXABLE_PAGES, ...projectPages]),
+        renderSitemap([...INDEXABLE_PAGES, ...projectPages], siteUrl),
       );
     },
   };

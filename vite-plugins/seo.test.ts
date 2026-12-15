@@ -4,10 +4,14 @@ import path from 'node:path';
 import type { ResolvedConfig } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { INDEXABLE_PAGES, STATIC_PAGES } from '../src/shared/constants/seo.js';
+import {
+  INDEXABLE_PAGES,
+  NOT_FOUND_PAGE,
+  SITE_URL,
+  STATIC_PAGES,
+} from '../src/shared/constants/seo.js';
 import seoPlugin, {
   buildProjectPages,
-  NOT_FOUND_PAGE,
   PROJECTS_DATA_PATH,
   readProjects,
   renderHead,
@@ -57,8 +61,24 @@ describe('renderHead', () => {
     expect(html).toContain('<title>Projects — Portfolio</title>');
     expect(html).toContain('<meta name="description" content="List of projects" />');
     expect(html).toContain('<meta name="robots" content="index, follow" />');
-    expect(html).toContain('<link rel="canonical" href="https://example.com/projects" />');
-    expect(html).toContain('<meta property="og:url" content="https://example.com/projects" />');
+    expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/projects" />`);
+    expect(html).toContain(`<meta property="og:url" content="${SITE_URL}/projects" />`);
+  });
+
+  /**
+   * Проверяет, что переданный адрес сайта используется для canonical и og:url.
+   */
+  it('uses the provided site URL for canonical and og:url', () => {
+    const html = renderHead(
+      template,
+      { path: '/projects', title: 'Projects — Portfolio', description: 'List' },
+      'https://staging.example.test',
+    );
+
+    expect(html).toContain('<link rel="canonical" href="https://staging.example.test/projects" />');
+    expect(html).toContain(
+      '<meta property="og:url" content="https://staging.example.test/projects" />',
+    );
   });
 
   /**
@@ -146,8 +166,15 @@ describe('renderRobots', () => {
    * Проверяет, что robots.txt разрешает обход всем агентам и указывает на sitemap.
    */
   it('renders robots.txt with the sitemap pointer', () => {
-    expect(renderRobots()).toBe(
-      'User-agent: *\nDisallow:\n\nSitemap: https://example.com/sitemap.xml\n',
+    expect(renderRobots()).toBe(`User-agent: *\nDisallow:\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+  });
+
+  /**
+   * Проверяет, что robots.txt использует переданный адрес сайта.
+   */
+  it('uses the provided site URL', () => {
+    expect(renderRobots('https://staging.example.test')).toBe(
+      'User-agent: *\nDisallow:\n\nSitemap: https://staging.example.test/sitemap.xml\n',
     );
   });
 });
@@ -236,9 +263,9 @@ describe('renderSitemap', () => {
     expect(sitemap).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(sitemap).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     for (const page of INDEXABLE_PAGES) {
-      expect(sitemap).toContain(`<loc>https://example.com${page.path}</loc>`);
+      expect(sitemap).toContain(`<loc>${SITE_URL}${page.path}</loc>`);
     }
-    expect(sitemap).not.toContain('<loc>https://example.com/contacts</loc>');
+    expect(sitemap).not.toContain(`<loc>${SITE_URL}/contacts</loc>`);
   });
 
   /**
@@ -248,7 +275,17 @@ describe('renderSitemap', () => {
     const projectPages = buildProjectPages([{ id: 15, title: 'React Landing', skills: 'React' }]);
     const sitemap = renderSitemap([...INDEXABLE_PAGES, ...projectPages]);
 
-    expect(sitemap).toContain('<loc>https://example.com/project/15</loc>');
+    expect(sitemap).toContain(`<loc>${SITE_URL}/project/15</loc>`);
+  });
+
+  /**
+   * Проверяет, что sitemap использует переданный адрес сайта.
+   */
+  it('uses the provided site URL', () => {
+    const sitemap = renderSitemap(INDEXABLE_PAGES, 'https://staging.example.test');
+
+    expect(sitemap).toContain('<loc>https://staging.example.test/projects</loc>');
+    expect(sitemap).not.toContain(SITE_URL);
   });
 });
 
@@ -299,7 +336,7 @@ describe('seoPlugin closeBundle', () => {
       const html = fs.readFileSync(path.join(outDir, page.path, 'index.html'), 'utf8');
       expect(html).not.toContain(SEO_HEAD_MARKER);
       expect(html).toContain(`<title>${page.title}</title>`);
-      expect(html).toContain(`<link rel="canonical" href="https://example.com${page.path}" />`);
+      expect(html).toContain(`<link rel="canonical" href="${SITE_URL}${page.path}" />`);
     }
 
     // Страница контактов закрыта от индексации
@@ -309,7 +346,7 @@ describe('seoPlugin closeBundle', () => {
     // Страница проекта сгенерирована как отдельный статический HTML
     const projectHtml = fs.readFileSync(path.join(outDir, 'project', '15', 'index.html'), 'utf8');
     expect(projectHtml).toContain('<title>React Landing — Portfolio</title>');
-    expect(projectHtml).toContain('<link rel="canonical" href="https://example.com/project/15" />');
+    expect(projectHtml).toContain(`<link rel="canonical" href="${SITE_URL}/project/15" />`);
 
     // 404.html и fallback для Netlify / Cloudflare Pages
     const notFoundHtml = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');
@@ -319,7 +356,7 @@ describe('seoPlugin closeBundle', () => {
 
     expect(fs.readFileSync(path.join(outDir, 'robots.txt'), 'utf8')).toBe(renderRobots());
     const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain('<loc>https://example.com/project/15</loc>');
+    expect(sitemap).toContain(`<loc>${SITE_URL}/project/15</loc>`);
     expect(sitemap).toBe(
       renderSitemap([
         ...INDEXABLE_PAGES,

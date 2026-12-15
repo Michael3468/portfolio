@@ -163,4 +163,13 @@ describe('buildUrl', () => {
     // SITE_URL не заканчивается на слэш, buildUrl просто конкатенирует
     expect(result).toBe(`${SITE_URL}/test`);
   });
+
+  /**
+   * Проверяет подстановку явно переданного базового адреса сайта.
+   */
+  it('uses the provided site URL', () => {
+    expect(buildUrl('/projects', 'https://staging.example.test')).toBe(
+      'https://staging.example.test/projects',
+    );
+  });
 });

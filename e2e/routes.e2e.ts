@@ -1,9 +1,52 @@
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import { loadEnv } from 'vite';
+
+import {
+  NOT_FOUND_PAGE,
+  PAGES,
+  PROJECT_NOT_FOUND_PAGE,
+  SITE_NAME,
+} from '../src/shared/constants/seo';
+import { resolveSiteUrl } from '../src/shared/constants/siteUrl';
 
 /**
  * Smoke-тесты роутинга и ключевых сценариев на собранном сайте.
  * Проверяют, что страницы открываются, переходы работают, а тема сохраняется.
  */
+
+interface ProjectData {
+  readonly id: number;
+  readonly title: string;
+  readonly skills: string;
+  readonly section: 'project' | 'testTask';
+}
+
+const projects = JSON.parse(
+  fs.readFileSync(new URL('../src/shared/data/projects.json', import.meta.url), 'utf8'),
+) as readonly ProjectData[];
+
+/**
+ * Находит первый проект из указанной секции данных `projects.json`.
+ *
+ * @param section - Секция проекта (`project` или `testTask`).
+ * @returns Проект из данных сайта.
+ * @throws {Error} Если в данных нет проекта нужной секции.
+ */
+const getProjectBySection = (section: ProjectData['section']): ProjectData => {
+  const project = projects.find((item) => item.section === section);
+  if (!project) {
+    throw new Error(`No project found in section ${section}`);
+  }
+  return project;
+};
+
+const sampleProject = getProjectBySection('project');
+const sampleTestTask = getProjectBySection('testTask');
+const unknownProjectId = Math.max(...projects.map((project) => project.id)) + 1;
+
+// Сборка читает VITE_SITE_URL из окружения/.env в режиме production — тесты используют тот же адрес.
+const SITE_URL = resolveSiteUrl(loadEnv('production', process.cwd(), 'VITE_').VITE_SITE_URL);
 
 test.beforeEach(({ page }, testInfo) => {
   // Ошибки, которые не перехвачены React (uncaught), считаем падением теста
@@ -13,9 +56,9 @@ test.beforeEach(({ page }, testInfo) => {
 });
 
 test('home page renders with its own title', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(PAGES.home.path);
 
-  await expect(page).toHaveTitle('Portfolio — Mikhail, frontend developer');
+  await expect(page).toHaveTitle(PAGES.home.title);
   await expect(page.getByRole('navigation')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Frontend' })).toBeVisible();
 });
@@ -57,13 +100,17 @@ test('skill icons keep falling while the mouse moves', async ({ page }) => {
 });
 
 test('projects page lists projects and test tasks', async ({ page }) => {
-  await page.goto('/projects');
+  await page.goto(PAGES.projects.path);
 
-  await expect(page).toHaveTitle('Projects — Portfolio');
+  await expect(page).toHaveTitle(PAGES.projects.title);
   // В слайдере три копии ленты, и ссылки в крайних копиях помечены aria-hidden.
   // Берём карточку из основной (видимой) копии.
-  await expect(page.locator('li:not([aria-hidden="true"]) a[href="/project/15"]')).toBeVisible();
-  await expect(page.locator('li:not([aria-hidden="true"]) a[href="/project/29"]')).toBeVisible();
+  await expect(
+    page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`),
+  ).toBeVisible();
+  await expect(
+    page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleTestTask.id}"]`),
+  ).toBeVisible();
 });
 
 test('hidden slider copies are inert and cannot take focus', async ({ page }) => {
@@ -185,10 +232,10 @@ test('autoplay pauses while a visible card is focused and resumes on an arrow', 
 test('navigating from a project card opens the project page', async ({ page }) => {
   await page.goto('/projects');
 
-  await page.locator('li:not([aria-hidden="true"]) a[href="/project/15"]').click();
+  await page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`).click();
 
-  await expect(page).toHaveURL('/project/15');
-  await expect(page.getByRole('heading', { level: 1, name: 'React Landing' })).toBeVisible();
+  await expect(page).toHaveURL(`/project/${sampleProject.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: sampleProject.title })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toBeVisible();
 });
 
@@ -197,12 +244,12 @@ test('contacts page is reachable from the navbar', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Contacts' }).click();
 
-  await expect(page).toHaveURL('/contacts');
-  await expect(page).toHaveTitle('Contacts — Portfolio');
+  await expect(page).toHaveURL(PAGES.contacts.path);
+  await expect(page).toHaveTitle(PAGES.contacts.title);
 });
 
 test('contacts page is closed from indexing and shows open contacts', async ({ page }) => {
-  await page.goto('/contacts');
+  await page.goto(PAGES.contacts.path);
 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
   await expect(page.getByRole('link', { name: '@mikhail3468' })).toHaveAttribute('rel', 'nofollow');
@@ -213,7 +260,7 @@ test('contacts page is closed from indexing and shows open contacts', async ({ p
 });
 
 test('unknown project id shows the not-found message', async ({ page }) => {
-  await page.goto('/project/999');
+  await page.goto(`/project/${unknownProjectId}`);
 
   await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
   await expect(page.getByText('Project not found')).toBeVisible();
@@ -230,24 +277,26 @@ test('unknown route shows the 404 page', async ({ page }) => {
 });
 
 test('direct visit to a deep link works without client-side navigation', async ({ page }) => {
-  await page.goto('/projects');
+  await page.goto(PAGES.projects.path);
 
-  await expect(page).toHaveTitle('Projects — Portfolio');
+  await expect(page).toHaveTitle(PAGES.projects.title);
   // В слайдере три копии ленты, и ссылки в крайних копиях помечены aria-hidden.
   // Берём карточку из основной (видимой) копии.
-  await expect(page.locator('li:not([aria-hidden="true"]) a[href="/project/15"]')).toBeVisible();
+  await expect(
+    page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`),
+  ).toBeVisible();
 });
 
 test('project pages are prerendered as static HTML without JavaScript', async ({ request }) => {
   // Статический сервер в playwright.config.ts не делает SPA-fallback:
-  // если ответ 200, значит файл dist/project/15/index.html действительно создан.
-  const response = await request.get('/project/15');
+  // если ответ 200, значит файл dist/project/<id>/index.html действительно создан.
+  const response = await request.get(`/project/${sampleProject.id}`);
 
   expect(response.status()).toBe(200);
 
   const html = await response.text();
-  expect(html).toContain('<title>React Landing — Portfolio</title>');
-  expect(html).toContain('<link rel="canonical" href="https://example.com/project/15" />');
+  expect(html).toContain(`<title>${sampleProject.title} — ${SITE_NAME}</title>`);
+  expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/project/${sampleProject.id}" />`);
   expect(html).toContain('<meta name="robots" content="index, follow" />');
   expect(html).toContain('id="root"');
 });
@@ -258,7 +307,7 @@ test('unknown routes return the static 404 page with status 404', async ({ reque
   expect(response.status()).toBe(404);
 
   const html = await response.text();
-  expect(html).toContain('<title>404 — Portfolio</title>');
+  expect(html).toContain(`<title>${NOT_FOUND_PAGE.title}</title>`);
   expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
   expect(html).not.toContain('rel="canonical"');
 });
@@ -364,48 +413,48 @@ test('saved light theme removes the dark class before the first paint', async ({
 test('project page exposes its own title, canonical, description and Open Graph', async ({
   page,
 }) => {
-  await page.goto('/project/15');
+  await page.goto(`/project/${sampleProject.id}`);
 
-  await expect(page).toHaveTitle('React Landing — Portfolio');
+  await expect(page).toHaveTitle(`${sampleProject.title} — ${SITE_NAME}`);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
-    'https://example.com/project/15',
+    `${SITE_URL}/project/${sampleProject.id}`,
   );
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^Skills:/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    `Skills: ${sampleProject.skills}`,
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     'content',
-    'React Landing — Portfolio',
+    `${sampleProject.title} — ${SITE_NAME}`,
   );
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
     'content',
-    'https://example.com/project/15',
+    `${SITE_URL}/project/${sampleProject.id}`,
   );
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
-  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
-    'content',
-    'Portfolio',
-  );
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', SITE_NAME);
 });
 
 test('unknown project id is closed from indexing with its own title', async ({ page }) => {
-  await page.goto('/project/999');
+  await page.goto(`/project/${unknownProjectId}`);
 
-  await expect(page).toHaveTitle('Project not found — Portfolio');
+  await expect(page).toHaveTitle(PROJECT_NOT_FOUND_PAGE.title);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
 });
 
 test('direct deep link to a project renders the page and loads the cover', async ({ page }) => {
-  // Заходим сразу на /project/15, минуя /projects: маршрут должен открыться
+  // Заходим сразу на /project/<id>, минуя /projects: маршрут должен открыться
   // без клиентской навигации, а обложка — получить класс загрузки.
-  await page.goto('/project/15');
+  await page.goto(`/project/${sampleProject.id}`);
 
-  await expect(page.getByRole('heading', { level: 1, name: 'React Landing' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: sampleProject.title })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toBeVisible();
 
   const cover = page.locator('.mouse-parallax-bg');
   await expect(cover).toHaveAttribute('role', 'img');
-  await expect(cover).toHaveAttribute('aria-label', 'React Landing');
+  await expect(cover).toHaveAttribute('aria-label', sampleProject.title);
   await expect(page.locator('.project-details__container')).toHaveClass(
     /project-details__container__loaded/,
   );

@@ -7,7 +7,7 @@
 
 server {
   listen 80;
-  server_name example.com;
+  server_name portfolio-react.layero.app;
 
   root /var/www/portfolio/dist;
   index index.html;

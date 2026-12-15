@@ -284,8 +284,11 @@ portfolio/
         │   ├── projects.ts      # projects.json → projects, projectsList, testTasksList,
         │   │                    # resolveImage (путь картинки через import.meta.glob)
         │   ├── projects.test.ts
-        │   ├── seo.ts           # SITE_URL, SITE_NAME, PAGES, THEME_COLORS, STATIC_PAGES
-        │   └── seo.test.ts      # тесты seo-констант
+        │   ├── seo.ts           # SITE_URL (из VITE_SITE_URL), SITE_NAME, PAGES,
+        │   │                    # THEME_COLORS, STATIC_PAGES, NOT_FOUND_PAGE
+        │   ├── seo.test.ts      # тесты seo-констант
+        │   ├── siteUrl.ts       # DEFAULT_SITE_URL, normalizeSiteUrl, resolveSiteUrl
+        │   └── siteUrl.test.ts  # тесты нормализации и валидации адреса сайта
         ├── lib/
         │   ├── index.ts         # реэкспорт утилит
         │   ├── index.test.ts    # barrel-тест реэкспортов
@@ -325,8 +328,11 @@ portfolio/
 `<link>` в `<head>`, а `App.tsx` выставляет `theme-color` под выбранную тему
 (`THEME_COLORS` в `src/shared/constants/seo.ts`).
 
-> В `src/shared/constants/seo.ts` задаётся `SITE_URL` (canonical, og:url, sitemap).
-> Перед деплоем заменить placeholder на реальный домен.
+> В `src/shared/constants/siteUrl.ts` задан продовый адрес сайта по умолчанию —
+> `https://portfolio-react.layero.app` (`DEFAULT_SITE_URL`). Его можно переопределить
+> переменной окружения `VITE_SITE_URL` (например, в настройках Vercel): адрес
+> нормализуется без завершающего слэша и проверяется при сборке, а canonical,
+> `og:url`, `robots.txt` и `sitemap.xml` используют один и тот же `SITE_URL`.
 
 ## Контент: данные и изображения
 
@@ -543,7 +549,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `darkModeStore` (zustand-стор, catch-ветки)                                                                                             | `src/store/darkModeStore.test.ts`                                      |
 | `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                          | `src/shared/constants/projects.test.ts`                                |
 | баррель констант                                                                                                                        | `src/shared/constants/index.test.ts`                                   |
-| seo-константы (`SITE_URL`, `PAGES`, …)                                                                                                  | `src/shared/constants/seo.test.ts`                                     |
+| seo-константы и адрес сайта (`SITE_URL`, `DEFAULT_SITE_URL`, `PAGES`, …)                                                                | `src/shared/constants/seo.test.ts`, `siteUrl.test.ts`                  |
 | баррель утилит                                                                                                                          | `src/shared/lib/index.test.ts`                                         |
 | `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
 | seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
@@ -566,13 +572,16 @@ deep link открывается без SPA-навигации, неизвест
 inline-скрипт темы до первой отрисовки (невалидное значение в `localStorage` даёт тёмную
 тему, сохранённая светлая — не добавляет класс `dark`, то есть нет FOUC), метаданные
 страницы проекта (`title`, canonical, `description` с префиксом `Skills:`, Open Graph)
-и `noindex, nofollow` для несуществующего id, а также прямой deep link на `/project/15`
+и `noindex, nofollow` для несуществующего id, а также прямой deep link на страницу проекта
 с загрузкой обложки. Дополнительно через HTTP-запрос без выполнения JavaScript
-проверяется, что `/project/15` отдаётся как статический HTML с мета-тегами, а неизвестный
-маршрут — как `404.html` с кодом 404.
+проверяется, что страница проекта отдаётся как статический HTML с мета-тегами, а неизвестный
+маршрут — как `404.html` с кодом 404. Ожидаемые домен, id, названия и заголовки берутся из
+`SITE_URL`/`PAGES` и `src/shared/data/projects.json` (а не зашиты в тест), поэтому смена
+домена через `VITE_SITE_URL` или правка данных проекта не ломают e2e.
 
 `e2e/navbar-logo-spin.e2e.ts` — автоматическое вращение иконки GitHub: один оборот
-на 360° против часовой стрелки каждые 5 секунд (WAAPI-анимация), остановка при
+на 360° против часовой стрелки каждые 5 секунд (WAAPI-анимация, выбирается из
+`getAnimations()` фильтром по `CSSAnimation` и имени `logo-icon-spin`), остановка при
 наведении и отключение при `prefers-reduced-motion: reduce`.
 
 `e2e/navbar-active-link.e2e.ts` — активный пункт навбара: `aria-current="page"`
@@ -584,7 +593,8 @@ inline-скрипт темы до первой отрисовки (невали�
 `e2e/title-wave.e2e.ts` — реальное поведение авто-волны заголовка «Contacts» в браузере
 (юнит-тесты framer-motion замоканы и анимацию не исполняют): через `getAnimations()` каждой
 буквы проверяется, что на первом тике волны все 8 букв получают rubber-band WAAPI-анимацию
-со задержками 0, 60, …, 420 мс (слева направо), на втором тике — зеркально (справа налево),
+со задержками `index * TITLE_WAVE_STAGGER_MS` (0, 60, …, 420 мс, слева направо, допуск 1 мс
+только на округление), на втором тике — зеркально (справа налево),
 а после завершения волн hover по букве по-прежнему запускает анимацию (регрессия «залипшего»
 флага `isPlaying`). Отдельный тест проверяет, что при `prefers-reduced-motion: reduce`
 авто-волна не запускается.

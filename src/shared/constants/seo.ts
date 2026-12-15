@@ -1,8 +1,13 @@
+import { getSiteUrlFromEnv, type SiteUrlEnv } from './siteUrl.js';
+
+const viteEnv = (import.meta as unknown as { readonly env?: SiteUrlEnv }).env;
+
 /**
- * Базовый адрес сайта. Нужен для canonical, og:url, sitemap.xml и robots.txt.
- * TODO: Перед деплоем заменить на реальный домен.
+ * Базовый адрес сайта. На этапе сборки берётся из `VITE_SITE_URL` (если задан),
+ * иначе используется продовый домен по умолчанию. Нужен для canonical, og:url,
+ * sitemap.xml и robots.txt.
  */
-export const SITE_URL = 'https://example.com';
+export const SITE_URL = getSiteUrlFromEnv(viteEnv);
 
 export const SITE_NAME = 'Portfolio';
 
@@ -33,6 +38,24 @@ export interface PageMeta {
    */
   readonly canonical?: boolean;
 }
+
+/** Метаданные страницы 404 для неизвестных маршрутов. */
+export const NOT_FOUND_PAGE: PageMeta = {
+  path: '/404.html',
+  title: '404 — Portfolio',
+  description: 'The page you are looking for does not exist.',
+  noindex: true,
+  canonical: false,
+};
+
+/** Метаданные страницы для несуществующего id проекта. */
+export const PROJECT_NOT_FOUND_PAGE: PageMeta = {
+  path: '/',
+  title: 'Project not found — Portfolio',
+  description: 'The project you are looking for does not exist.',
+  noindex: true,
+  canonical: false,
+};
 
 /** Метаданные статических страниц. */
 export const PAGES = {
@@ -76,5 +99,11 @@ export const STATIC_PAGES: readonly PageMeta[] = Object.values(PAGES);
  */
 export const INDEXABLE_PAGES: readonly PageMeta[] = STATIC_PAGES.filter((page) => !page.noindex);
 
-/** Полный URL для указанного пути сайта. */
-export const buildUrl = (path: string): string => `${SITE_URL}${path}`;
+/**
+ * Полный URL для указанного пути сайта.
+ *
+ * @param path - Путь страницы, например `/projects`.
+ * @param siteUrl - Базовый адрес сайта (по умолчанию `SITE_URL`).
+ * @returns Полный URL.
+ */
+export const buildUrl = (path: string, siteUrl: string = SITE_URL): string => `${siteUrl}${path}`;
