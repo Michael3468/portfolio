@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_SHADOW_COLOR, INNER_SHADOW_COLOR_DARK } from './constants';
+import { DEFAULT_SHADOW_COLOR, INNER_SHADOW_COLOR_DARK, PROJECTS_PAGE_TITLE } from './constants';
 
 /**
  * Набор тестов для констант карточки проекта.
  * Проверяет цвета теней, используемые в светлой и тёмной темах.
  */
 describe('Project card constants', () => {
+  /**
+   * Проверяет, что задан доступный заголовок первого уровня страницы.
+   */
+  it('defines the projects page title', () => {
+    expect(PROJECTS_PAGE_TITLE).toBe('Projects');
+  });
+
   /**
    * Проверяет, что определён цвет внешней тени по умолчанию.
    */

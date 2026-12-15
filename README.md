@@ -443,8 +443,11 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 
 ## Авто-волна заголовков
 
-Заголовки страниц «Contacts», «Projects» и «Test Tasks» рендерит общий компонент
-`AnimatedTitle` (`src/components/Animations/AnimatedTitle`): каждая буква — отдельный
+Заголовок страницы «Contacts» (`h1`) и заголовки секций «Projects» и «Test Tasks»
+(`h2`) на `/projects` рендерит общий компонент
+`AnimatedTitle` (`src/components/Animations/AnimatedTitle`). На `/projects` при этом есть
+визуально скрытый `h1` «Projects» (`.projects-list__page-title`), чтобы у страницы была
+корректная иерархия заголовков без изменения дизайна. Каждая буква — отдельный
 `AnimationScale3d` с эффектом «rubber band». Буквы декоративные (`aria-hidden`),
 а корректный accessible name заголовка задаётся через `aria-label={title}`
 (как в `OrbsTitle`) — иначе скринридер читает заголовок по одной букве.

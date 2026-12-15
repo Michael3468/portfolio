@@ -3,6 +3,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { projectsList, testTasksList } from '@/shared/constants';
 import { PAGES } from '@/shared/constants/seo';
 
+import { PROJECTS_PAGE_TITLE } from './model/constants';
 import type { ProjectsSection } from './Projects.types';
 import Project from './UI/Project';
 import ProjectsSlider from './UI/ProjectsSlider';
@@ -57,6 +58,14 @@ export function ProjectsSectionBlock({ section }: ProjectsSectionBlockProps) {
   );
 }
 
+/**
+ * Страница «Проекты».
+ *
+ * Рендерит доступный заголовок первого уровня (визуально скрыт, чтобы
+ * сохранить дизайн) и секции «Projects» и «Test Tasks» с заголовками `h2`.
+ *
+ * @returns {JSX.Element} Разметка страницы со списками проектов.
+ */
 export default function Projects() {
   useDocumentMeta(PAGES.projects);
 
@@ -65,6 +74,8 @@ export default function Projects() {
       {/* Класс 'container' задаёт общую ширину и центрирование контента
           (определён в src/assets/styles/main.css) */}
       <div className="projects-list container">
+        <h1 className="projects-list__page-title">{PROJECTS_PAGE_TITLE}</h1>
+
         {PROJECTS_SECTIONS.map((item) => (
           <ProjectsSectionBlock key={item.title} section={item} />
         ))}

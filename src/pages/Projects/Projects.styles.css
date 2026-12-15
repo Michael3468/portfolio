@@ -4,6 +4,20 @@
   row-gap: 6.25rem;
 }
 
+/* Единственный h1 страницы: визуально скрыт, но доступен скринридерам. */
+.projects-list__page-title {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .projects-list__block-items {
   display: flex;
   flex-wrap: wrap;

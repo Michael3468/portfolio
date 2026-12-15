@@ -4,7 +4,6 @@
 
 ## 5. Доступность (a11y)
 
-- **Нет `<h1>` на `/projects`** — заголовки секций только `h2` ([`Projects.tsx`](src/pages/Projects/Projects.tsx:64)). _(High)_
 - **Автоплей слайдера** ([`ProjectsSlider.tsx`](src/pages/Projects/UI/ProjectsSlider.tsx:104)) игнорирует `prefers-reduced-motion`, нет кнопки паузы; в [`ProjectsSlider.css`](src/pages/Projects/UI/ProjectsSlider.css:1) нет `@media (prefers-reduced-motion)`. _(High, WCAG 2.2.2)_
 - **Изменение информации слайдера не озвучивается** — нет `aria-live`/`role="region"` ([`ProjectsSlider.tsx`](src/pages/Projects/UI/ProjectsSlider.tsx:192)). _(Medium)_
 - **Бесконечные CSS-анимации без reduced-motion:** [`pulse-animation.css`](src/assets/styles/pulse-animation.css:1), `.neon-text` в [`Header/styles.css`](src/components/Header/styles.css:55). _(Medium)_

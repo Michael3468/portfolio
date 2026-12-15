@@ -14,15 +14,20 @@ import Projects, { ProjectsSectionBlock } from './Projects';
  */
 describe('Projects page', () => {
   /**
-   * Проверяет, что на странице отображаются обе секции второго уровня
-   * с заголовками «Projects» и «Test Tasks».
+   * Проверяет, что у страницы есть единственный заголовок первого уровня
+   * «Projects», а обе секции отображаются заголовками второго уровня
+   * «Projects» и «Test Tasks».
    */
-  it('renders the projects and test tasks sections', () => {
+  it('renders a single page heading and the projects and test tasks sections', () => {
     render(
       <MemoryRouter>
         <Projects />
       </MemoryRouter>,
     );
+
+    const pageHeadings = screen.getAllByRole('heading', { level: 1 });
+    expect(pageHeadings).toHaveLength(1);
+    expect(pageHeadings[0]).toHaveTextContent('Projects');
 
     const sectionHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(sectionHeadings).toHaveLength(2);

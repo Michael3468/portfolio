@@ -103,6 +103,7 @@ test('projects page lists projects and test tasks', async ({ page }) => {
   await page.goto(PAGES.projects.path);
 
   await expect(page).toHaveTitle(PAGES.projects.title);
+  await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeAttached();
   // В слайдере три копии ленты, и ссылки в крайних копиях помечены aria-hidden.
   // Берём карточку из основной (видимой) копии.
   await expect(
