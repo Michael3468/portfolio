@@ -2,11 +2,6 @@
 
 Анализ выполнен в два подэтапа (архитектура/требования и качество/тесты/a11y/SEO/производительность), только read-only, без изменений кода. Ниже — сводный отчёт с приоритизированными рекомендациями.
 
-## 4. Тесты
-
-- **Хрупкие e2e:** зашитый `example.com`/id/заголовки ([`routes.e2e.ts`](e2e/routes.e2e.ts:250)), `getAnimations()[0]` без фильтра ([`navbar-logo-spin.e2e.ts`](e2e/navbar-logo-spin.e2e.ts:16)), допуск ±60 мс ([`title-wave.e2e.ts`](e2e/title-wave.e2e.ts:81)). _(Medium)_
-- **Неполный barrel-тест** [`components/index.test.ts`](src/components/index.test.ts:14) — не проверяет `AppErrorBoundary`, `PageLoader`, `AnimationTyping`. _(Low)_
-
 ## 5. Доступность (a11y)
 
 - **Нет `<h1>` на `/projects`** — заголовки секций только `h2` ([`Projects.tsx`](src/pages/Projects/Projects.tsx:64)). _(High)_
