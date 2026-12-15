@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectItem } from '@/shared/types';
+import { setMatchMedia } from '@/test/matchMedia';
 
 import ProjectsSlider from './ProjectsSlider';
 
@@ -213,6 +214,84 @@ describe('ProjectsSlider', () => {
       vi.advanceTimersByTime(5000);
     });
     expect(dots()[2]).toHaveAttribute('aria-current', 'true');
+  });
+
+  /**
+   * Проверяет, что кнопка паузы останавливает автопрокрутку, а кнопка
+   * воспроизведения запускает её снова.
+   */
+  it('pauses autoplay on demand and resumes it with the play button', () => {
+    renderSlider();
+    const dots = () => screen.getAllByRole('button', { name: /^Project \d/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause slideshow' }));
+
+    act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(dots()[0]).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play slideshow' }));
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(dots()[1]).toHaveAttribute('aria-current', 'true');
+  });
+
+  /**
+   * Проверяет, что явная пауза не снимается ручным листанием.
+   */
+  it('keeps autoplay paused after manual navigation', () => {
+    renderSlider();
+    const dots = () => screen.getAllByRole('button', { name: /^Project \d/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause slideshow' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next project' }));
+    act(() => {
+      vi.advanceTimersByTime(SLIDE_DURATION);
+    });
+    expect(dots()[1]).toHaveAttribute('aria-current', 'true');
+
+    act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(dots()[1]).toHaveAttribute('aria-current', 'true');
+  });
+
+  /**
+   * Проверяет, что при `prefers-reduced-motion: reduce` автопрокрутка
+   * не запускается и кнопка паузы не показывается, но ручное листание работает.
+   */
+  it('does not autoplay with reduced motion but keeps manual navigation', () => {
+    setMatchMedia(true);
+    renderSlider();
+    const dots = () => screen.getAllByRole('button', { name: /^Project \d/ });
+
+    expect(screen.queryByRole('button', { name: /slideshow/i })).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(dots()[0]).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next project' }));
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    expect(dots()[1]).toHaveAttribute('aria-current', 'true');
+  });
+
+  /**
+   * Проверяет, что для одного проекта автопрокрутка и кнопка паузы не нужны.
+   */
+  it('does not render the autoplay control for a single project', () => {
+    render(
+      <MemoryRouter>
+        <ProjectsSlider projects={[projects[0]]} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('button', { name: /slideshow/i })).not.toBeInTheDocument();
   });
 
   /**

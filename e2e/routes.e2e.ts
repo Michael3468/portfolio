@@ -230,6 +230,44 @@ test('autoplay pauses while a visible card is focused and resumes on an arrow', 
   await expect(activeDot).not.toHaveAttribute('aria-label', activeBefore ?? '');
 });
 
+test('autoplay respects prefers-reduced-motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.goto('/projects');
+
+  const slider = page.locator('.projects-slider').first();
+  const activeDot = slider.locator('.projects-slider__dot[aria-current="true"]');
+  const activeBefore = await activeDot.getAttribute('aria-label');
+
+  // Автопрокрутка не должна запускаться вовсе, и кнопка паузы не нужна.
+  await page.clock.runFor(15000);
+  await expect(activeDot).toHaveAttribute('aria-label', activeBefore ?? '');
+  await expect(slider.getByRole('button', { name: /slideshow/i })).toHaveCount(0);
+});
+
+test('pause button stops autoplay until it is resumed', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/projects');
+
+  const slider = page.locator('.projects-slider').first();
+  const activeDot = slider.locator('.projects-slider__dot[aria-current="true"]');
+  const pauseButton = slider.getByRole('button', { name: 'Pause slideshow' });
+
+  const initial = await activeDot.getAttribute('aria-label');
+  await page.clock.runFor(5500);
+  const afterAutoplay = await activeDot.getAttribute('aria-label');
+  expect(afterAutoplay).not.toBe(initial);
+
+  await pauseButton.click();
+  const paused = await activeDot.getAttribute('aria-label');
+  await page.clock.runFor(15000);
+  await expect(activeDot).toHaveAttribute('aria-label', paused ?? '');
+
+  await slider.getByRole('button', { name: 'Play slideshow' }).click();
+  await page.clock.runFor(5500);
+  await expect(activeDot).not.toHaveAttribute('aria-label', paused ?? '');
+});
+
 test('navigating from a project card opens the project page', async ({ page }) => {
   await page.goto('/projects');
 

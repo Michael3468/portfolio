@@ -105,7 +105,9 @@ portfolio/
     │   └── darkModeStore.test.ts
     ├── hooks/
     │   ├── useDocumentMeta.ts   # клиентские метаданные: title, description, canonical, OG
-    │   └── useDocumentMeta.test.ts
+    │   ├── useDocumentMeta.test.ts
+    │   ├── usePrefersReducedMotion.ts   # подписка на prefers-reduced-motion
+    │   └── usePrefersReducedMotion.test.ts
     ├── assets/
     │   ├── icons/               # иконки GitHub / Live Demo
     │   └── styles/              # main.css, reset.css, pulse-animation.css
@@ -346,6 +348,23 @@ portfolio/
 - Конвертация из исходных JPG (для каталогов `projects/` и `testProjects/`) —
   `bash scripts/optimize-images.sh`; нужен ffmpeg с libwebp, исходные JPG не удаляются.
 
+## Слайдер проектов
+
+`ProjectsSlider` автоматически переключает слайды каждые 5 секунд, но уважает
+доступность:
+
+- при системной настройке `prefers-reduced-motion: reduce` автопрокрутка
+  не запускается, а переходы ленты отключаются через CSS (`usePrefersReducedMotion`
+  следит за сменой настройки без перезагрузки страницы);
+- под точками есть кнопка «Pause/Play slideshow» — механизм паузы по WCAG 2.2.2;
+  явная пауза сохраняется при ручном листании;
+- автопрокрутка также приостанавливается, пока клавиатурный фокус находится
+  на карточке проекта;
+- для одного проекта кнопка паузы не выводится, потому что вращать нечего.
+
+Поведение проверяют `src/pages/Projects/UI/ProjectsSlider.test.tsx`,
+`src/hooks/usePrefersReducedMotion.test.ts` и e2e-тесты в `e2e/routes.e2e.ts`.
+
 ## Фон с иконками навыков
 
 `SkillBackground` — фиксированный декоративный слой под контентом. На нём разложены
@@ -549,6 +568,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `NotFound` (404)                                                                                                                        | `src/pages/NotFound/NotFound.test.tsx`                                 |
 | баррель страницы `NotFound`                                                                                                             | `src/pages/NotFound/index.test.ts`                                     |
 | `useDocumentMeta` / `upsertMeta`                                                                                                        | `src/hooks/useDocumentMeta.test.ts`                                    |
+| `usePrefersReducedMotion`                                                                                                               | `src/hooks/usePrefersReducedMotion.test.ts`                            |
 | `darkModeStore` (zustand-стор, catch-ветки)                                                                                             | `src/store/darkModeStore.test.ts`                                      |
 | `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                          | `src/shared/constants/projects.test.ts`                                |
 | баррель констант                                                                                                                        | `src/shared/constants/index.test.ts`                                   |

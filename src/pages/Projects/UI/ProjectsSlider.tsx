@@ -1,5 +1,6 @@
 import { useEffect, useState, type FocusEvent } from 'react';
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import type { ProjectItem } from '@/shared/types';
 
 import { normalizePosition } from '../model/lib';
@@ -35,8 +36,13 @@ export interface ProjectsSliderProps {
  * а перед первым — последние. Внизу находятся точки-индикаторы по числу проектов,
  * а по бокам — кнопки листания.
  *
+ * Автопрокрутка учитывает системную настройку `prefers-reduced-motion`: при
+ * включённом «уменьшить движение» она не запускается, а переходы между слайдами
+ * становятся мгновенными. Пользователь может остановить и снова включить
+ * автопрокрутку кнопкой «Pause/Play slideshow» (WCAG 2.2.2).
+ *
  * @param props.projects - Список проектов для отображения.
- * @returns Элемент слайдера с кнопками и точками.
+ * @returns Элемент слайдера с кнопками, точками и управлением автопрокруткой.
  */
 export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
   const count = projects.length;
@@ -46,8 +52,17 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
   // Автопрокрутка остановлена, пока клавиатурный фокус находится на карточке:
   // иначе карточка уедет из-под пользователя прямо во время чтения.
   const [isCardFocused, setIsCardFocused] = useState(false);
+  // Явная пауза по кнопке: не сбрасывается при уходе фокуса и ручном листании.
+  const [isAutoplayPaused, setIsAutoplayPaused] = useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const activeIndex = normalizePosition(position, count) - count;
+  // Один проект вращать некуда, поэтому автопрокрутка и кнопка паузы не нужны.
+  const canAutoplay = count > 1;
+  const isAutoplayEnabled = canAutoplay && !prefersReducedMotion && !isAutoplayPaused;
+  // При «уменьшить движение» CSS отключает transition, поэтому не ждём
+  // SLIDE_DURATION и не блокируем листание на время невидимой анимации.
+  const slideDuration = prefersReducedMotion ? 0 : SLIDE_DURATION;
 
   /**
    * Запускает переход на `delta` слайдов. Во время анимации новые переходы игнорируются,
@@ -87,15 +102,15 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
         setPosition(normalized);
       }
       setIsMoving(false);
-    }, SLIDE_DURATION);
+    }, slideDuration);
     return () => clearTimeout(timerId);
-  }, [isMoving, position, count]);
+  }, [isMoving, position, count, slideDuration]);
 
-  // Автопрокрутка: таймер взводится, когда слайдер неподвижен и фокус не на карточке.
-  // После ухода фокуса с карточек на стрелку (или за пределы слайдера) отсчёт
-  // начинается заново с полного интервала.
+  // Автопрокрутка: таймер взводится, когда она включена, слайдер неподвижен
+  // и фокус не на карточке. После ухода фокуса с карточек на стрелку (или за
+  // пределы слайдера) отсчёт начинается заново с полного интервала.
   useEffect(() => {
-    if (isMoving || isCardFocused) {
+    if (!isAutoplayEnabled || isMoving || isCardFocused) {
       return;
     }
     const timerId = setTimeout(() => {
@@ -104,7 +119,14 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
       setIsMoving(true);
     }, AUTOPLAY_INTERVAL);
     return () => clearTimeout(timerId);
-  }, [isMoving, position, isCardFocused]);
+  }, [isAutoplayEnabled, isMoving, position, isCardFocused]);
+
+  /**
+   * Переключает явную паузу автопрокрутки.
+   */
+  const toggleAutoplay = () => {
+    setIsAutoplayPaused((paused) => !paused);
+  };
 
   /**
    * Обновляет признак «фокус на карточке» при переходе фокуса внутри слайдера.
@@ -201,6 +223,22 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
           />
         ))}
       </div>
+
+      {/* WCAG 2.2.2: у автоматически листающегося слайдера должен быть
+          доступный механизм паузы. При reduced motion автоплей не запускается,
+          поэтому кнопка не нужна. */}
+      {canAutoplay && !prefersReducedMotion && (
+        <div className="projects-slider__controls">
+          <button
+            type="button"
+            className="projects-slider__autoplay"
+            aria-label={isAutoplayPaused ? 'Play slideshow' : 'Pause slideshow'}
+            onClick={toggleAutoplay}
+          >
+            {isAutoplayPaused ? 'Play' : 'Pause'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
