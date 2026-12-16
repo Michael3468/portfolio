@@ -101,6 +101,19 @@ for (const target of SCAN_TARGETS) {
   });
 }
 
+test('header typing subtitle exposes one stable accessible text @a11y', async ({ page }) => {
+  await page.goto(PAGES.home.path);
+
+  const headerWrapper = page.locator('.header__wrapper');
+  await expect(headerWrapper).toBeVisible();
+
+  // Анимированная визуальная часть скрыта от дерева доступности, поэтому
+  // в снимке остаётся только стабильная копия текста.
+  await expect(page.locator('.animation-typing__text')).toHaveAttribute('aria-hidden', 'true');
+  const snapshot = await headerWrapper.ariaSnapshot();
+  expect(snapshot.match(/Full-Stack Developer/g)).toHaveLength(1);
+});
+
 test('project cards expose a single accessible name and a decorative preview @a11y', async ({
   page,
 }) => {

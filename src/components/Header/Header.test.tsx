@@ -30,23 +30,29 @@ describe('Header', () => {
   /**
    * Проверяет подзаголовок «печатной машинки»: до начала набора виден
    * только курсор, а после прохождения таймингов (20 символов * 80 мс)
-   * выводится полный текст «Full-Stack Developer».
+   * выводится полный текст «Full-Stack Developer». Для скринридеров
+   * с самого начала доступна стабильная копия текста.
    */
   it('renders the typing subtitle with a cursor', () => {
     vi.useFakeTimers();
     const { container } = render(<Header />);
 
     const subtitle = container.querySelector('.header__text');
-    expect(subtitle).toBeInTheDocument();
+    const typedText = container.querySelector('.animation-typing__text');
+    const accessibleText = container.querySelector('.animation-typing__sr-only');
 
-    // До начала набора текст пуст, виден только курсор
+    expect(subtitle).toBeInTheDocument();
+    expect(accessibleText).toHaveTextContent('Full-Stack Developer');
+    expect(typedText).toHaveAttribute('aria-hidden', 'true');
+
+    // До начала набора визуальный текст пуст, виден только курсор
     expect(container.querySelector('.typing-cursor')).toBeInTheDocument();
-    expect(subtitle?.textContent).toBe('');
+    expect(typedText?.textContent).toBe('');
 
     // Полный текст «Full-Stack Developer» (20 символов) набирается за 20 * 80 мс
     act(() => {
       vi.advanceTimersByTime(20 * 80);
     });
-    expect(subtitle?.textContent).toBe('Full-Stack Developer');
+    expect(typedText?.textContent).toBe('Full-Stack Developer');
   });
 });

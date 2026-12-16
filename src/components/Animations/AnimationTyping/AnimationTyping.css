@@ -1,0 +1,13 @@
+/* Доступная копия текста: визуально скрыта, но остаётся в дереве доступности. */
+.animation-typing__sr-only {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

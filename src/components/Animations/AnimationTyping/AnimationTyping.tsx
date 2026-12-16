@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
+import './AnimationTyping.css';
+
 export interface AnimationTypingProps {
   readonly text: string;
   readonly typingSpeed?: number;
@@ -31,6 +33,11 @@ interface TypedText {
  *
  * Посимвольно печатает `text`, делает паузу, удаляет текст и повторяет цикл.
  * Рядом с текстом мигает блок-курсор.
+ *
+ * Доступность: визуальная анимация и курсор скрыты от скринридеров
+ * (`aria-hidden="true"`), а стабильный `text` выводится один раз в визуально
+ * скрытом элементе. Иначе вспомогательные технологии читали бы случайный
+ * обрывок фразы или объявляли каждый набранный символ.
  *
  * @param props - пропсы компонента.
  * @param props.text - текст, который нужно «напечатать».
@@ -123,14 +130,17 @@ export default function AnimationTyping({
 
   return (
     <span className={className} style={style}>
-      {displayed}
-      <span
-        className="typing-cursor"
-        style={{
-          opacity: cursorVisible ? 1 : 0,
-          transition: `opacity ${cursorBlinkSpeed / 2}s`,
-        }}
-      />
+      <span className="animation-typing__text" aria-hidden="true">
+        {displayed}
+        <span
+          className="typing-cursor"
+          style={{
+            opacity: cursorVisible ? 1 : 0,
+            transition: `opacity ${cursorBlinkSpeed / 2}s`,
+          }}
+        />
+      </span>
+      <span className="animation-typing__sr-only">{text}</span>
     </span>
   );
 }

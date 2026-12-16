@@ -60,4 +60,4 @@
 - Не редактируй сгенерированные файлы (`dist/`, `coverage/`, `test-results/`).
 - Не коммить изменения без явной просьбы.
 - После выполнения каждой задачи предлагай название коммита, отражающее сделанные
-  изменения (по возможности в формате Conventional Commits: `type(scope): description`) на английском, предлагай название сразу в виде `git commit -m 'type(scope): description'`.
+  изменения (по возможности в формате Conventional Commits: `type(scope): description`) на английском, предлагай название сразу строго в виде `git commit -m 'type(scope): description'` (git commit -m '' обязателен во всех случаях).

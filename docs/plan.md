@@ -4,7 +4,6 @@
 
 ## 5. Доступность (a11y)
 
-- **Анимированный текст без `aria-hidden`/`aria-live`** ([`AnimationTyping/index.tsx`](src/components/Animations/AnimationTyping/index.tsx:93)). _(Medium)_
 - **Фокус не переносится при SPA-навигации** ([`ScrollToTop/index.tsx`](src/components/ScrollToTop/index.tsx:17)). _(Medium)_
 
 ## 6. SEO

@@ -4,6 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AnimationTyping from './AnimationTyping';
 
 /**
+ * Возвращает визуально набранный текст без доступной копии и курсора.
+ *
+ * @param container - Корневой контейнер результата рендера.
+ * @returns Текст, который в данный момент «напечатан» в анимации.
+ */
+const getTypedText = (container: HTMLElement): string =>
+  container.querySelector('.animation-typing__text')?.textContent ?? '';
+
+/**
  * Набор тестов для компонента анимации «печатной машинки» (AnimationTyping).
  * Проверяет посимвольный набор текста, паузу и удаление, мигание курсора,
  * применение className/style и сброс отображения при смене текста.
@@ -28,8 +37,34 @@ describe('AnimationTyping', () => {
 
     const cursor = container.querySelector('.typing-cursor');
     expect(cursor).toBeInTheDocument();
-    // Курсор не содержит текста, поэтому textContent обёртки пуст
-    expect(container.firstElementChild?.textContent).toBe('');
+    // Курсор не содержит текста, поэтому визуальный текст пока пуст
+    expect(getTypedText(container)).toBe('');
+  });
+
+  /**
+   * Проверяет доступность: анимированная визуальная часть и курсор скрыты
+   * от скринридеров, а стабильный текст доступен один раз и не зависит
+   * от текущего кадра анимации.
+   */
+  it('exposes a stable accessible text and hides the animated copy', () => {
+    const { container } = render(<AnimationTyping text="Full-Stack Developer" />);
+
+    const accessibleText = container.querySelector('.animation-typing__sr-only');
+    const visualText = container.querySelector('.animation-typing__text');
+    const cursor = container.querySelector('.typing-cursor');
+
+    expect(accessibleText).toHaveTextContent('Full-Stack Developer');
+    expect(visualText).toHaveAttribute('aria-hidden', 'true');
+    expect(cursor?.closest('[aria-hidden="true"]')).toBe(visualText);
+    expect(getTypedText(container)).toBe('');
+
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+
+    // Визуальная часть набирается, а доступный текст остаётся полным.
+    expect(getTypedText(container)).toBe('F');
+    expect(accessibleText).toHaveTextContent('Full-Stack Developer');
   });
 
   /**
@@ -42,12 +77,12 @@ describe('AnimationTyping', () => {
     act(() => {
       vi.advanceTimersByTime(80);
     });
-    expect(container.firstElementChild?.textContent).toBe('a');
+    expect(getTypedText(container)).toBe('a');
 
     act(() => {
       vi.advanceTimersByTime(160);
     });
-    expect(container.firstElementChild?.textContent).toBe('abc');
+    expect(getTypedText(container)).toBe('abc');
   });
 
   /**
@@ -62,20 +97,20 @@ describe('AnimationTyping', () => {
     act(() => {
       vi.advanceTimersByTime(100);
     });
-    expect(container.firstElementChild?.textContent).toBe('ab');
+    expect(getTypedText(container)).toBe('ab');
 
     // Пауза перед удалением (2000) + переход 'pausing' (0) + удаление с запасом
     act(() => {
       vi.advanceTimersByTime(2000 + 300);
     });
-    expect(container.firstElementChild?.textContent).toBe('');
+    expect(getTypedText(container)).toBe('');
 
     // Пауза перед новым набором (800) → цикл начинается заново,
     // короткий текст «ab» успевает напечататься полностью
     act(() => {
       vi.advanceTimersByTime(800);
     });
-    expect(container.firstElementChild?.textContent).toBe('ab');
+    expect(getTypedText(container)).toBe('ab');
   });
 
   /**
@@ -123,10 +158,10 @@ describe('AnimationTyping', () => {
     act(() => {
       vi.advanceTimersByTime(80 * 3);
     });
-    expect(container.firstElementChild?.textContent).toBe('old');
+    expect(getTypedText(container)).toBe('old');
 
     rerender(<AnimationTyping text="new text" />);
-    expect(container.firstElementChild?.textContent).toBe('');
+    expect(getTypedText(container)).toBe('');
   });
 
   /**
@@ -139,11 +174,11 @@ describe('AnimationTyping', () => {
     act(() => {
       vi.advanceTimersByTime(160);
     });
-    expect(container.firstElementChild?.textContent).toBe('ab');
+    expect(getTypedText(container)).toBe('ab');
 
     rerender(<AnimationTyping text="abc" typingSpeed={40} />);
 
-    expect(container.firstElementChild?.textContent).toBe('ab');
+    expect(getTypedText(container)).toBe('ab');
   });
 
   /**
@@ -179,7 +214,7 @@ describe('AnimationTyping', () => {
       vi.advanceTimersByTime(1000);
     });
 
-    expect(container.firstElementChild?.textContent).toBe('');
+    expect(getTypedText(container)).toBe('');
     expect(container.querySelector('.typing-cursor')).toBeInTheDocument();
   });
 
