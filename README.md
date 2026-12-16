@@ -40,9 +40,9 @@
 | `npm test`               | Запуск юнит-тестов (Vitest, watch-режим)                |
 | `npm run test:run`       | Однократный запуск юнит-тестов                          |
 | `npm run test:coverage`  | Coverage report (Vitest + provider v8)                  |
-| `npm run test:e2e`       | Сборка + Playwright smoke-тесты на статическом сервере  |
+| `npm run test:e2e`       | Сборка + Playwright smoke-тесты (без a11y, см. `@a11y`) |
 | `npm run test:a11y`      | Сборка + axe-core скан доступности (WCAG A/AA, e2e)     |
-| `npm run test:all`       | Все тесты: юнит-тесты + e2e (используется в pre-commit) |
+| `npm run test:all`       | Все тесты: юнит-тесты + a11y + остальные e2e            |
 | `npm run lint`           | Проверка ESLint (flat config)                           |
 | `npm run lint:fix`       | Автоисправление ESLint                                  |
 | `npm run format`         | Форматирование Prettier                                 |
@@ -87,8 +87,8 @@ portfolio/
 │   └── archive/
 │       └── MIGRATION_PLAN.md    # архивный план миграции CRA → Vite
 ├── .github/workflows/ci.yml     # CI: lint → typecheck → unit-тесты → build → e2e
-├── .husky/pre-commit            # lint-staged + все тесты (npm run test:all)
-├── .husky/pre-push              # полный прогон lint/typecheck/format:check/test:run/test:e2e
+├── .husky/pre-commit            # lint-staged + test:run + test:a11y + test:e2e
+├── .husky/pre-push              # полный прогон lint/typecheck/format/test + a11y
 ├── .prettierrc                  # конфиг Prettier
 ├── .gitignore
 ├── .nvmrc                       # v24.16.0
@@ -681,15 +681,21 @@ inline-скрипт темы до первой отрисовки (невали�
 авто-волна не запускается.
 
 ```
-npm run test:e2e   # сначала производит сборку, затем playwright test
+npm run test:e2e   # сборка + playwright test --grep-invert @a11y
+npm run test:a11y  # сборка + playwright test --grep @a11y
 ```
+
+Тесты в `e2e/a11y.e2e.ts` помечены тегом `@a11y` в названии, поэтому два скрипта
+не пересекаются: `test:a11y` запускает только axe-скан и проверку имён карточек,
+`test:e2e` — все остальные спеки. Вместе они дают полный прогон Playwright без
+двойного запуска a11y-тестов.
 
 Playwright запускает `scripts/serve-static.mjs` на порту 4174 (см. `playwright.config.ts`)
 и гоняет тесты в chromium. Сервер не делает SPA-fallback: если `/project/15` открылся,
 значит `dist/project/15/index.html` действительно был сгенерирован. Поэтому e2e проверяют
 поведение, близкое к GitHub Pages / Nginx, а не возможности `vite preview`.
 
-Все тесты сразу (юнит + e2e, именно это запускает pre-commit):
+Все тесты сразу (юнит + a11y + остальные e2e, именно это запускают хуки):
 
 ```
 npm run test:all
@@ -699,20 +705,24 @@ npm run test:all
 
 - `.github/workflows/ci.yml` — на Node из `.nvmrc`: `lint` → `typecheck` → `test:coverage`
   (в CI проверяются и пороги покрытия из `vite.config.ts`) → `build` → Playwright
-  smoke-тесты; при падении upload-ится playwright-отчёт.
+  smoke-тесты (`npx playwright test` без фильтра — прогоняет все спеки, включая
+  `a11y.e2e.ts`); при падении upload-ится playwright-отчёт.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
   `prettier --write`; для css/scss/json/md/html — `prettier --write`. После этого
-  запускается `npm run test:all` — все юнит-тесты и e2e-тесты (сборка + Playwright),
-  поэтому коммит блокируется при любом падении. Для e2e локально нужен браузер:
-  `npx playwright install chromium` (в CI он ставится отдельным шагом). Хук занимает
-  заметное время; при необходимости его можно обойти через `git commit --no-verify`.
+  последовательно запускаются `npm run test:run`, `npm run test:a11y` (axe-скан по
+  WCAG A/AA) и `npm run test:e2e` (остальные Playwright-спеки) — то же, что
+  `npm run test:all`, но шаги перечислены явно. Коммит блокируется при любом падении.
+  Для e2e локально нужен браузер: `npx playwright install chromium` (в CI он ставится
+  отдельным шагом). Хук занимает заметное время; при необходимости его можно обойти
+  через `git commit --no-verify`.
 - Pre-push хук (`.husky/pre-push`) — полный прогон качества перед отправкой ветки:
   последовательно (с остановкой на первой ошибке, `set -e`) запускаются `npm run lint`,
-  `npm run typecheck`, `npm run format:check`, `npm run test:run` и `npm run test:e2e`
-  (последний сам делает сборку, отдельный `npm run build` не нужен). Все команды только
-  проверяют код — ничего не исправляют и не форматируют. Отличие от pre-commit:
-  pre-commit — быстрый `lint-staged` и `test:all` по staged-файлам, pre-push — полный
-  прогон по всему проекту, так как push отправляет всю ветку. Обойти хук можно через
+  `npm run typecheck`, `npm run format:check`, `npm run test:run`, `npm run test:a11y`
+  и `npm run test:e2e`. Каждый из двух e2e-скриптов сам делает сборку (`npm run build`),
+  поэтому сборка выполняется дважды — отдельный `build` в хуке не нужен. Все команды
+  только проверяют код — ничего не исправляют и не форматируют. Отличие от pre-commit:
+  pre-commit — быстрый `lint-staged` и тесты после него, pre-push — полный прогон по
+  всему проекту, так как push отправляет всю ветку. Обойти хук можно через
   `git push --no-verify`.
 - Хуки активируются автоматически: в `package.json` есть `"prepare": "husky"`, и npm
   выполняет его после `npm install` / `npm ci`. Husky прописывает локальный

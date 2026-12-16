@@ -29,8 +29,8 @@
 - Линт: `npm run lint` (автофикс — `npm run lint:fix`)
 - Формат: `npm run format`
 - Юнит-тесты: `npm run test:run` (один файл — `npx vitest run <path>`)
-- E2E: `npm run test:e2e` (собирает проект и запускает Playwright)
-- Доступность: `npm run test:a11y` (собирает проект и запускает axe-скан Playwright)
+- E2E: `npm run test:e2e` (сборка и Playwright без `@a11y`-тестов)
+- Доступность: `npm run test:a11y` (сборка и axe-скан по WCAG A/AA)
 
 ## Доступность
 

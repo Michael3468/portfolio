@@ -17,6 +17,10 @@ import { PAGES } from '../src/shared/constants/seo';
  * Дополнительно проверяются доступные имена карточек проектов и декоративность
  * их превью: это защита от регрессии, при которой `alt` картинки дублирует
  * заголовок и скринридер читает название проекта дважды.
+ *
+ * Все тесты этого файла помечены тегом `@a11y`: `npm run test:a11y` запускает
+ * только их, а `npm run test:e2e` — всё остальное (`--grep-invert @a11y`),
+ * поэтому в хуках axe-скан не выполняется дважды.
  */
 
 /** Правила axe, соответствующие WCAG 2.0–2.2 уровней A и AA. */
@@ -87,7 +91,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const target of SCAN_TARGETS) {
-  test(`has no WCAG A/AA violations: ${target.name}`, async ({ page }) => {
+  test(`has no WCAG A/AA violations: ${target.name} @a11y`, async ({ page }) => {
     await page.goto(target.path);
     await expect(page.locator('body')).toBeVisible();
 
@@ -97,7 +101,9 @@ for (const target of SCAN_TARGETS) {
   });
 }
 
-test('project cards expose a single accessible name and a decorative preview', async ({ page }) => {
+test('project cards expose a single accessible name and a decorative preview @a11y', async ({
+  page,
+}) => {
   await page.goto(PAGES.projects.path);
 
   // Страница подгружается лениво (React.lazy), поэтому ждём первую карточку.
