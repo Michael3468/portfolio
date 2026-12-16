@@ -4,7 +4,6 @@
 
 ## 5. Доступность (a11y)
 
-- **Бесконечные CSS-анимации без reduced-motion:** [`pulse-animation.css`](src/assets/styles/pulse-animation.css:1), `.neon-text` в [`Header/styles.css`](src/components/Header/styles.css:55). _(Medium)_
 - **Дублирование доступного имени:** `alt={title}` рядом с `<h3>` ([`Project.tsx`](src/pages/Projects/UI/Project.tsx:104)); `altText` + видимый текст ([`Project.tsx`](src/pages/Project/Project.tsx:160)); `aria-label` + `alt` в [`Navbar.tsx`](src/components/Navbar/Navbar.tsx:22). Декоративным изображениям — `alt=""`. _(Medium)_
 - **Анимированный текст без `aria-hidden`/`aria-live`** ([`AnimationTyping/index.tsx`](src/components/Animations/AnimationTyping/index.tsx:93)). _(Medium)_
 - **Фокус не переносится при SPA-навигации** ([`ScrollToTop/index.tsx`](src/components/ScrollToTop/index.tsx:17)). _(Medium)_

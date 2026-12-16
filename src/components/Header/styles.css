@@ -73,3 +73,10 @@
       0 0 10rem #00ff55;
   }
 }
+
+/* Пользователь просил уменьшить движение — оставляем статичную подсветку. */
+@media (prefers-reduced-motion: reduce) {
+  .neon-text {
+    animation: none;
+  }
+}

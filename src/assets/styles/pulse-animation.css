@@ -13,3 +13,10 @@
     transform: scale(1);
   }
 }
+
+/* Пользователь просил уменьшить движение — отключаем бесконечную пульсацию. */
+@media (prefers-reduced-motion: reduce) {
+  .pulse-animation:hover {
+    animation: none;
+  }
+}

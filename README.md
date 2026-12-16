@@ -68,6 +68,7 @@ portfolio/
 │   │                            #      метаданные, inline-тема до первой отрисовки
 │   ├── navbar-logo-spin.e2e.ts  # e2e: вращение иконки GitHub + reduced motion
 │   ├── navbar-active-link.e2e.ts # e2e: активная ссылка навбара и hover у краёв
+│   ├── reduced-motion-css.e2e.ts # e2e: CSS-анимации (neon-text, pulse) + reduced motion
 │   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
@@ -627,6 +628,10 @@ inline-скрипт темы до первой отрисовки (невали�
 подчёркивания, скруглённые углы, отсутствие анимации у активной ссылки и
 стабильный hover у нижнего края (псевдоэлементы не участвуют в hit-testing).
 Отдельный тест проверяет видимую рамку `:focus-visible` при навигации по Tab.
+
+`e2e/reduced-motion-css.e2e.ts` — бесконечные CSS-анимации: `glow` у `.neon-text`
+в шапке и `pulse-animation` у карточки проекта при наведении запускаются по умолчанию
+и отключаются (`animation-name: none`) при `prefers-reduced-motion: reduce`.
 
 `e2e/title-wave.e2e.ts` — реальное поведение авто-волны заголовка «Contacts» в браузере
 (юнит-тесты framer-motion замоканы и анимацию не исполняют): через `getAnimations()` каждой
