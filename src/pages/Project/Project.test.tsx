@@ -81,9 +81,9 @@ describe('Project page', () => {
 
   /**
    * Проверяет, что на странице присутствуют ссылки «GitHub» и «Live Demo»
-   * с корректными значениями атрибута href.
+   * с корректными значениями атрибута href и без дублирования доступного имени.
    */
-  it('renders the GitHub and Live Demo links', () => {
+  it('renders the GitHub and Live Demo links with unique accessible names', () => {
     render(
       <MemoryRouter initialEntries={['/project/15']}>
         <Routes>
@@ -92,20 +92,23 @@ describe('Project page', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: /GitHub/i })).toHaveAttribute(
-      'href',
-      'https://github.com/Michael3468/bank-modern',
-    );
-    expect(screen.getByRole('link', { name: /Live Demo/i })).toHaveAttribute(
-      'href',
-      'https://bank-modern-rhccoder.vercel.app/',
-    );
+    const gitHubLink = screen.getByRole('link', { name: 'GitHub' });
+    expect(gitHubLink).toHaveAttribute('href', 'https://github.com/Michael3468/bank-modern');
+    expect(gitHubLink).toHaveAccessibleName('GitHub');
+
+    const liveDemoLink = screen.getByRole('link', { name: 'Live Demo' });
+    expect(liveDemoLink).toHaveAttribute('href', 'https://bank-modern-rhccoder.vercel.app/');
+    expect(liveDemoLink).toHaveAccessibleName('Live Demo');
+
+    // Иконки кнопок декоративны: отдельных изображений в дереве доступности нет.
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   /**
-   * Проверяет, что обложка — фоновый слой mouse-parallax с aria-label
-   * из названия проекта, и что после предзагрузки большого изображения
-   * к контейнеру добавляется класс анимации появления.
+   * Проверяет, что обложка — декоративный фоновый слой mouse-parallax
+   * (скрыт от вспомогательных технологий, без `role="img"`), и что после
+   * предзагрузки большого изображения к контейнеру добавляется класс
+   * анимации появления.
    */
   it('adds the loaded class to the cover container after the big image is preloaded', () => {
     vi.stubGlobal('Image', FakeImage);
@@ -120,7 +123,9 @@ describe('Project page', () => {
 
     const parallaxBg = container.querySelector('.mouse-parallax-bg');
     expect(parallaxBg).not.toBeNull();
-    expect(parallaxBg).toHaveAttribute('aria-label', 'React Landing');
+    expect(parallaxBg).toHaveAttribute('aria-hidden', 'true');
+    expect(parallaxBg).not.toHaveAttribute('role');
+    expect(parallaxBg).not.toHaveAttribute('aria-label');
 
     // Компонент начинает предзагрузку большой картинки проекта.
     const image = FakeImage.instances[FakeImage.instances.length - 1];

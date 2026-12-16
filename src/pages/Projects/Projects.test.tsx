@@ -61,7 +61,7 @@ describe('Projects page', () => {
       </MemoryRouter>,
     );
 
-    const reactLandingLinks = screen.getAllByRole('link', { name: /React Landing/ });
+    const reactLandingLinks = screen.getAllByRole('link', { name: 'React Landing' });
     expect(reactLandingLinks.length).toBeGreaterThan(0);
     expect(reactLandingLinks.some((link) => link.getAttribute('href') === '/project/15')).toBe(
       true,
@@ -89,7 +89,7 @@ describe('Projects page', () => {
     const list = container.querySelector('.projects-list__block-items');
     expect(list).toBeInTheDocument();
     expect(list?.querySelectorAll('.project')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: new RegExp(project.title) })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: project.title })).toHaveAttribute(
       'href',
       `/project/${project.id}`,
     );

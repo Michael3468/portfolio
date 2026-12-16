@@ -149,7 +149,9 @@ export default function Project() {
               background: `${project.background}`,
             }}
           >
-            {/* Секция mouse-parallax: фоновый слой с большой картинкой проекта. */}
+            {/* Секция mouse-parallax: фоновый слой с большой картинкой проекта.
+                Обложка декоративна — название уже озвучено в <h1>, поэтому слой
+                скрыт от вспомогательных технологий. */}
             <div className="mouse-parallax">
               <div
                 ref={(element) => {
@@ -157,8 +159,7 @@ export default function Project() {
                 }}
                 className="mouse-parallax-bg"
                 style={{ backgroundImage: `url("${project.bigImg}")` }}
-                role="img"
-                aria-label={project.title}
+                aria-hidden="true"
               />
             </div>
           </div>
@@ -168,7 +169,6 @@ export default function Project() {
               link={project.gitHubLink}
               buttonText="GitHub"
               img={gitHubIcon}
-              altText="github repo"
               backgroundColor={BUTTON_GRADIENT}
               style={{ marginBottom: '0.625rem' }}
             />
@@ -177,7 +177,6 @@ export default function Project() {
               link={project.liveDemo}
               buttonText="Live Demo"
               img={liveDemo}
-              altText="live demo"
               backgroundColor={BUTTON_GRADIENT}
             />
           </div>

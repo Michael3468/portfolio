@@ -18,7 +18,7 @@ const projectProps = {
 /**
  * Тестовый набор для карточки проекта (компонент Project).
  * Проверяет рендеринг заголовка, ссылки на страницу проекта
- * и изображения с атрибутом alt.
+ * и декоративного изображения (`alt=""`).
  */
 describe('Project card', () => {
   beforeEach(() => {
@@ -27,7 +27,8 @@ describe('Project card', () => {
 
   /**
    * Проверяет, что карточка рендерит заголовок третьего уровня
-   * и ссылку на страницу проекта с корректным адресом.
+   * и ссылку на страницу проекта с корректным адресом. Доступное имя
+   * ссылки собирается только из заголовка, без дублирования из `alt` картинки.
    */
   it('renders the title and a link to the project page', () => {
     render(
@@ -38,7 +39,8 @@ describe('Project card', () => {
 
     expect(screen.getByRole('heading', { level: 3, name: 'React Landing' })).toBeInTheDocument();
 
-    const link = screen.getByRole('link', { name: /React Landing/ });
+    const link = screen.getByRole('link', { name: 'React Landing' });
+    expect(link).toHaveAccessibleName('React Landing');
     expect(link).toHaveAttribute('href', '/project/15');
   });
 
@@ -77,23 +79,25 @@ describe('Project card', () => {
     const item = container.querySelector('.project');
     expect(item).not.toHaveAttribute('inert');
 
-    const link = screen.getByRole('link', { name: /React Landing/ });
+    const link = screen.getByRole('link', { name: 'React Landing' });
     expect(link).not.toHaveAttribute('tabindex');
   });
 
   /**
-   * Проверяет, что карточка рендерит изображение
-   * с атрибутом alt и корректным значением src.
+   * Проверяет, что карточка рендерит декоративное изображение: `alt=""`,
+   * корректный `src`, и картинка не попадает в дерево доступности.
    */
-  it('renders the image with an alt attribute', () => {
-    render(
+  it('renders the image as decorative', () => {
+    const { container } = render(
       <MemoryRouter>
         <Project {...projectProps} />
       </MemoryRouter>,
     );
 
-    const img = screen.getByRole('img', { name: 'React Landing' });
+    const img = container.querySelector('.project__img');
     expect(img).toHaveAttribute('src', 'project.jpg');
+    expect(img).toHaveAttribute('alt', '');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   /**

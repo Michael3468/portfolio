@@ -7,7 +7,6 @@ const baseProps: ButtonIconWithLinkProps = {
   buttonText: 'GitHub',
   link: 'https://github.com/example',
   img: 'icon.svg',
-  altText: 'github icon',
 };
 
 describe('ButtonIconWithLink', () => {
@@ -20,11 +19,15 @@ describe('ButtonIconWithLink', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('renders the icon image with the provided alt text', () => {
-    render(<ButtonIconWithLink {...baseProps} />);
+  it('renders the icon as decorative so the link name is only the button text', () => {
+    const { container } = render(<ButtonIconWithLink {...baseProps} />);
 
-    const img = screen.getByRole('img', { name: 'github icon' });
+    const img = container.querySelector('img');
     expect(img).toHaveAttribute('src', 'icon.svg');
+    expect(img).toHaveAttribute('alt', '');
+    expect(img).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAccessibleName('GitHub');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('renders the text without link semantics when link is not provided', () => {
@@ -47,15 +50,14 @@ describe('ButtonIconWithLink', () => {
     expect(link).toHaveStyle({ borderStyle: 'none' });
   });
 
-  it('renders the image without an alt attribute when altText is null', () => {
-    render(<ButtonIconWithLink {...baseProps} altText={null as unknown as string} />);
+  it('renders the icon only when img is provided', () => {
+    const { container } = render(<ButtonIconWithLink buttonText="GitHub" />);
 
-    const img = screen.getByRole('img');
-    expect(img).not.toHaveAttribute('alt');
+    expect(container.querySelector('img')).toBeNull();
   });
 
   it('merges custom style, imgStyle and buttonTextStyle with the defaults', () => {
-    render(
+    const { container } = render(
       <ButtonIconWithLink
         {...baseProps}
         style={{ marginBottom: '0.625rem', width: '100%' }}
@@ -68,7 +70,7 @@ describe('ButtonIconWithLink', () => {
     expect(link.style.marginBottom).toBe('0.625rem');
     expect(link.style.width).toBe('100%');
 
-    const img = screen.getByRole('img', { name: 'github icon' });
+    const img = container.querySelector('img');
     expect(img).toHaveStyle({ opacity: '0.5' });
 
     const text = screen.getByText('GitHub');
@@ -76,7 +78,7 @@ describe('ButtonIconWithLink', () => {
   });
 
   it('applies custom border, size, font, colors and shadow', () => {
-    render(
+    const { container } = render(
       <ButtonIconWithLink
         {...baseProps}
         border={3}
@@ -112,7 +114,7 @@ describe('ButtonIconWithLink', () => {
     expect(link.style.boxShadow).toContain('0.0625rem 0.125rem 0.5rem 0.1875rem');
     expect(link.style.background).toContain('yellow');
 
-    const img = screen.getByRole('img', { name: 'github icon' });
+    const img = container.querySelector('img');
     expect(img).toHaveAttribute('width', '30');
     expect(img).toHaveAttribute('height', '30');
 

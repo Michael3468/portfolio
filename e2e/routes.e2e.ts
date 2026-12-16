@@ -522,11 +522,16 @@ test('direct deep link to a project renders the page and loads the cover', async
   await page.goto(`/project/${sampleProject.id}`);
 
   await expect(page.getByRole('heading', { level: 1, name: sampleProject.title })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toBeVisible();
+  // exact: true ловит регрессию с удвоением доступного имени (alt иконки + текст).
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'GitHub', exact: true }),
+  ).toBeVisible();
 
   const cover = page.locator('.mouse-parallax-bg');
-  await expect(cover).toHaveAttribute('role', 'img');
-  await expect(cover).toHaveAttribute('aria-label', sampleProject.title);
+  // Обложка декоративна: название уже озвучено в <h1>, роль img не нужна.
+  await expect(cover).toHaveAttribute('aria-hidden', 'true');
+  await expect(cover).not.toHaveAttribute('role', 'img');
+  await expect(cover).not.toHaveAttribute('aria-label');
   await expect(page.locator('.project-details__container')).toHaveClass(
     /project-details__container__loaded/,
   );

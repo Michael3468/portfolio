@@ -6,6 +6,7 @@
 Мигрирован с **Create React App (React 18) + Storybook** на **Vite + React 19** без Storybook.
 План миграции — [`docs/archive/MIGRATION_PLAN.md`](./docs/archive/MIGRATION_PLAN.md) (архив).
 Правила стиля и архитектуры кода — [`agents/style-guide.md`](./agents/style-guide.md).
+Ручная проверка доступности — [`docs/a11y-checklist.md`](./docs/a11y-checklist.md).
 
 ## Стек
 
@@ -40,6 +41,7 @@
 | `npm run test:run`       | Однократный запуск юнит-тестов                          |
 | `npm run test:coverage`  | Coverage report (Vitest + provider v8)                  |
 | `npm run test:e2e`       | Сборка + Playwright smoke-тесты на статическом сервере  |
+| `npm run test:a11y`      | Сборка + axe-core скан доступности (WCAG A/AA, e2e)     |
 | `npm run test:all`       | Все тесты: юнит-тесты + e2e (используется в pre-commit) |
 | `npm run lint`           | Проверка ESLint (flat config)                           |
 | `npm run lint:fix`       | Автоисправление ESLint                                  |
@@ -69,6 +71,7 @@ portfolio/
 │   ├── navbar-logo-spin.e2e.ts  # e2e: вращение иконки GitHub + reduced motion
 │   ├── navbar-active-link.e2e.ts # e2e: активная ссылка навбара и hover у краёв
 │   ├── reduced-motion-css.e2e.ts # e2e: CSS-анимации (neon-text, pulse) + reduced motion
+│   ├── a11y.e2e.ts              # e2e: axe-скан WCAG A/AA + имена карточек проектов
 │   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
@@ -79,6 +82,8 @@ portfolio/
 ├── agents/
 │   └── style-guide.md           # правила стиля и архитектуры кода
 ├── docs/
+│   ├── a11y-checklist.md        # ручной чек-лист проверки доступности
+│   ├── plan.md                  # отчёт анализа проекта и план улучшений
 │   └── archive/
 │       └── MIGRATION_PLAN.md    # архивный план миграции CRA → Vite
 ├── .github/workflows/ci.yml     # CI: lint → typecheck → unit-тесты → build → e2e
@@ -510,6 +515,30 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 > направление волны и работоспособность hover после волн) проверяют e2e-тесты
 > `e2e/title-wave.e2e.ts`.
 
+## Доступность (a11y)
+
+Правила разметки (обязательны для нового кода и того что уже написан, см. также
+[`docs/a11y-checklist.md`](./docs/a11y-checklist.md)):
+
+- доступное имя элемента не дублирует соседний текст. Превью карточки проекта —
+  декоративное (`alt=""`, имя даёт `<h3>`), иконки кнопок `ButtonIconWithLink`
+  декоративны (имя даёт `buttonText`), у ссылки-логотипа имя задаёт `aria-label`
+  на `<a>`, а иконка `alt="" aria-hidden="true"`;
+- обложка проекта на `/project/:id` — декоративный CSS-фон (`aria-hidden="true"`,
+  без `role="img"`/`aria-label`): название уже озвучено в `<h1>`;
+- `role="img"` получают только изображения, несущие информацию, которой нет в тексте
+  (например, SVG-иконки контактов, где иконка заменяет видимый заголовок).
+
+Автоматическая проверка — `npm run test:a11y`: Playwright-тест `e2e/a11y.e2e.ts`
+сканирует `/`, `/projects`, `/contacts` и две страницы проектов через axe-core
+(только правила WCAG 2.0–2.2 уровней A/AA, без best-practice правил) и отдельно
+проверяет, что карточка проекта имеет ровно одно доступное имя
+(`toHaveAccessibleName(title)`) и декоративное превью. Перед сканом включается
+`prefers-reduced-motion: reduce`, поэтому автопрокрутка слайдера и анимации не
+влияют на результат. Ручная процедура (Tab-порядок, списки ссылок и заголовков
+в NVDA/VoiceOver, масштаб 200 %) описана в
+[`docs/a11y-checklist.md`](./docs/a11y-checklist.md).
+
 ## Тесты
 
 Юнит-тесты запускаются через Vitest (`environment: jsdom`, `setupFiles: ./src/setupTests.ts`,
@@ -632,6 +661,15 @@ inline-скрипт темы до первой отрисовки (невали�
 `e2e/reduced-motion-css.e2e.ts` — бесконечные CSS-анимации: `glow` у `.neon-text`
 в шапке и `pulse-animation` у карточки проекта при наведении запускаются по умолчанию
 и отключаются (`animation-name: none`) при `prefers-reduced-motion: reduce`.
+
+`e2e/a11y.e2e.ts` — доступность: axe-core сканирует `/`, `/projects`, `/contacts`
+и две страницы проектов по правилам WCAG 2.0–2.2 уровней A/AA (best-practice правила
+вроде `region` и `heading-order` исключены, чтобы скан не диктовал структуру страниц).
+Перед сканом включается `prefers-reduced-motion: reduce`, поэтому автопрокрутка слайдера
+и анимации не влияют на результат, а заодно проверяется их отключение. Отдельный тест
+проверяет имена карточек: у видимой карточки проекта доступное имя ровно совпадает
+с заголовком (`toHaveAccessibleName`), а превью имеет `alt=""` — регрессия с
+дублированием имени (`alt={title}` + `<h3>`) падает.
 
 `e2e/title-wave.e2e.ts` — реальное поведение авто-волны заголовка «Contacts» в браузере
 (юнит-тесты framer-motion замоканы и анимацию не исполняют): через `getAnimations()` каждой

@@ -19,9 +19,9 @@ export default function Navbar() {
             <a
               className="logo__github"
               href="https://github.com/Michael3468"
-              aria-label="Link to GitHub"
+              aria-label="GitHub profile"
             >
-              <img className="logo__icon main-drop-shadow" src={gitHub} alt="link to github" />
+              <img className="logo__icon main-drop-shadow" src={gitHub} alt="" aria-hidden="true" />
             </a>
 
             <NavLink to="/" className="logo__link">

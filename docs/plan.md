@@ -4,7 +4,6 @@
 
 ## 5. Доступность (a11y)
 
-- **Дублирование доступного имени:** `alt={title}` рядом с `<h3>` ([`Project.tsx`](src/pages/Projects/UI/Project.tsx:104)); `altText` + видимый текст ([`Project.tsx`](src/pages/Project/Project.tsx:160)); `aria-label` + `alt` в [`Navbar.tsx`](src/components/Navbar/Navbar.tsx:22). Декоративным изображениям — `alt=""`. _(Medium)_
 - **Анимированный текст без `aria-hidden`/`aria-live`** ([`AnimationTyping/index.tsx`](src/components/Animations/AnimationTyping/index.tsx:93)). _(Medium)_
 - **Фокус не переносится при SPA-навигации** ([`ScrollToTop/index.tsx`](src/components/ScrollToTop/index.tsx:17)). _(Medium)_
 
@@ -42,7 +41,7 @@
 
 **High** 2. Добавить `coverage.include` и не «геймить» покрытие ([`vite.config.ts`](vite.config.ts:22)). 3. `<h1>` на `/projects`; reduced-motion + пауза для автоплея слайдера. 4. `og:image` + Twitter Cards. 5. Убрать `@import` Google Fonts; задействовать `bigImgSmall` через `srcset` (или удалить поле). 6. Устранить мёртвый `AnimationText` и дублирование nbsp; унифицировать конвенцию компонентов. 7. Добавить `.prettierignore`; создать/убрать ссылку на `agents/plan.md`.
 
-**Medium** 8. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 9. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 10. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 11. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 12. Оптимизировать pre-commit (lint-staged + быстрые юниты). 13. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), `alt=""` для декоративных изображений, reduced-motion для CSS-анимаций, route-announcer. 14. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
+**Medium** 8. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 9. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 10. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 11. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 12. Оптимизировать pre-commit (lint-staged + быстрые юниты). 13. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), ~~`alt=""` для декоративных изображений~~ (сделано), reduced-motion для CSS-анимаций, route-announcer. 14. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
 
 **Low** 15. JSON-LD, `lastmod` в sitemap, `og:type=article`, `engines`, метаданные `manifest.json`, вынос GitHub-URL в константы, расширение barrel-теста.
 

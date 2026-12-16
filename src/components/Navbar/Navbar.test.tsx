@@ -33,13 +33,35 @@ describe('Navbar', () => {
     );
 
     expect(screen.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Link to GitHub' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'GitHub profile' })).toHaveAttribute(
       'href',
       'https://github.com/Michael3468',
     );
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects');
     expect(screen.getByRole('link', { name: 'Contacts' })).toHaveAttribute('href', '/contacts');
+  });
+
+  /**
+   * Проверяет, что иконка GitHub не добавляет второго имени: ссылка называется
+   * ровно «GitHub profile», а `<img>` декоративна (`alt=""`, `aria-hidden`)
+   * и не попадает в дерево доступности как отдельное изображение.
+   */
+  it('keeps the GitHub icon decorative so the link name is not duplicated', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole('link', { name: 'GitHub profile' });
+    expect(link.getAttribute('aria-label')).toBe('GitHub profile');
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+
+    const icon = container.querySelector('.logo__icon');
+    expect(icon).toHaveAttribute('alt', '');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
   });
 
   /**
@@ -74,7 +96,7 @@ describe('Navbar', () => {
     );
 
     expect(focusables).toEqual([
-      'Link to GitHub',
+      'GitHub profile',
       'Portfolio',
       'Home',
       'Projects',
@@ -96,7 +118,7 @@ describe('Navbar', () => {
     );
 
     const sequence = [
-      screen.getByRole('link', { name: 'Link to GitHub' }),
+      screen.getByRole('link', { name: 'GitHub profile' }),
       screen.getByRole('link', { name: 'Portfolio' }),
       screen.getByRole('link', { name: 'Home' }),
       screen.getByRole('link', { name: 'Projects' }),
