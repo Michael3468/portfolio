@@ -3,7 +3,7 @@ import { useEffect, useState, type FocusEvent } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import type { ProjectItem } from '@/shared/types';
 
-import { normalizePosition } from '../model/lib';
+import { getSlideAnnouncement, normalizePosition } from '../model/lib';
 import Project from './Project';
 
 import './ProjectsSlider.css';
@@ -25,6 +25,8 @@ const COPIES = 3;
  */
 export interface ProjectsSliderProps {
   readonly projects: readonly ProjectItem[];
+  /** Доступное имя слайдера — обычно заголовок секции («PROJECTS»). */
+  readonly label: string;
 }
 
 /**
@@ -41,10 +43,17 @@ export interface ProjectsSliderProps {
  * становятся мгновенными. Пользователь может остановить и снова включить
  * автопрокрутку кнопкой «Pause/Play slideshow» (WCAG 2.2.2).
  *
+ * Доступность: слайдер размечен как именованный лендмарк нативным `<section>`
+ * (неявная роль `region` благодаря `aria-label`) с `aria-roledescription="carousel"`,
+ * а смена слайда при ручном листании объявляется скринридеру через live-регион
+ * (`role="status"`). Автоматические переходы намеренно не озвучиваются — иначе
+ * новый проект читался бы каждые `AUTOPLAY_INTERVAL` миллисекунд.
+ *
  * @param props.projects - Список проектов для отображения.
+ * @param props.label - Доступное имя слайдера (заголовок секции).
  * @returns Элемент слайдера с кнопками, точками и управлением автопрокруткой.
  */
-export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
+export default function ProjectsSlider({ projects, label }: ProjectsSliderProps) {
   const count = projects.length;
   const [position, setPosition] = useState(count);
   const [animate, setAnimate] = useState(true);
@@ -54,6 +63,9 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
   const [isCardFocused, setIsCardFocused] = useState(false);
   // Явная пауза по кнопке: не сбрасывается при уходе фокуса и ручном листании.
   const [isAutoplayPaused, setIsAutoplayPaused] = useState(false);
+  // Текст live-региона: обновляется только при ручном листании, поэтому
+  // автопрокрутка не превращается в бесконечное объявление слайдов.
+  const [announcement, setAnnouncement] = useState('');
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const activeIndex = normalizePosition(position, count) - count;
@@ -67,18 +79,26 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
   /**
    * Запускает переход на `delta` слайдов. Во время анимации новые переходы игнорируются,
    * чтобы лента не ушла за пределы скопированных слайдов.
+   *
+   * @param delta - Смещение в слайдах (положительное — вперёд).
+   * @returns `true`, если переход запущен, и `false`, если он проигнорирован.
    */
-  const move = (delta: number) => {
+  const move = (delta: number): boolean => {
     if (isMoving || delta === 0) {
-      return;
+      return false;
     }
     setAnimate(true);
     setPosition((prev) => prev + delta);
     setIsMoving(true);
+    return true;
   };
 
   /**
-   * Переходит к слайду с индексом `index` кратчайшим путём (вперёд или назад).
+   * Переходит к слайду с индексом `index` кратчайшим путём (вперёд или назад)
+   * и объявляет его скринридеру через live-регион.
+   *
+   * @param index - Индекс целевого слайда в списке проектов.
+   * @returns {void}
    */
   const goTo = (index: number) => {
     let diff = index - activeIndex;
@@ -87,7 +107,23 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
     } else if (diff < -count / 2) {
       diff += count;
     }
-    move(diff);
+    if (move(diff)) {
+      setAnnouncement(getSlideAnnouncement(projects[index], index, count));
+    }
+  };
+
+  /**
+   * Листает ленту на `delta` слайдов по кнопке-стрелке и объявляет новый слайд.
+   *
+   * @param delta - Смещение в слайдах: `-1` — назад, `1` — вперёд.
+   * @returns {void}
+   */
+  const step = (delta: number) => {
+    if (!move(delta)) {
+      return;
+    }
+    const index = normalizePosition(activeIndex + delta, count) - count;
+    setAnnouncement(getSlideAnnouncement(projects[index], index, count));
   };
 
   useEffect(() => {
@@ -132,7 +168,7 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
    * Обновляет признак «фокус на карточке» при переходе фокуса внутри слайдера.
    * События focus/blur всплывают, поэтому обработчики висят на контейнере.
    */
-  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+  const handleFocus = (event: FocusEvent<HTMLElement>) => {
     setIsCardFocused(Boolean((event.target as HTMLElement).closest('.project')));
   };
 
@@ -141,7 +177,7 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
    * При переходе между элементами внутри контейнера состояние не трогаем:
    * его обновит следующий handleFocus.
    */
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
       setIsCardFocused(false);
     }
@@ -161,13 +197,19 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
   };
 
   return (
-    <div className="projects-slider" onFocus={handleFocus} onBlur={handleBlur}>
+    <section
+      className="projects-slider"
+      aria-roledescription="carousel"
+      aria-label={label}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+    >
       <div className="projects-slider__stage">
         <button
           type="button"
           className="projects-slider__arrow projects-slider__arrow_prev"
           aria-label="Previous project"
-          onClick={() => move(-1)}
+          onClick={() => step(-1)}
         >
           ‹
         </button>
@@ -198,7 +240,7 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
           type="button"
           className="projects-slider__arrow projects-slider__arrow_next"
           aria-label="Next project"
-          onClick={() => move(1)}
+          onClick={() => step(1)}
         >
           ›
         </button>
@@ -210,6 +252,13 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
           {`Skills: ${projects[activeIndex].skills}`}
         </p>
       </div>
+
+      {/* Live-регион: озвучивает смену слайда только при ручном листании.
+          Автопрокрутку намеренно не объявляем — иначе новый проект читался бы
+          каждые AUTOPLAY_INTERVAL миллисекунд. */}
+      <p className="projects-slider__announcement" role="status" aria-live="polite">
+        {announcement}
+      </p>
 
       <div className="projects-slider__dots">
         {projects.map((project, index) => (
@@ -239,6 +288,6 @@ export default function ProjectsSlider({ projects }: ProjectsSliderProps) {
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

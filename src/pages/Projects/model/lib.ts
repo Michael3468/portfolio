@@ -1,3 +1,5 @@
+import type { ProjectItem } from '@/shared/types';
+
 /**
  * Приводит позицию в ленте к диапазону основной копии `[count, 2 * count)`.
  *
@@ -11,3 +13,18 @@
  */
 export const normalizePosition = (position: number, count: number): number =>
   count + ((((position - count) % count) + count) % count);
+
+/**
+ * Собирает текст объявления о слайде для live-региона слайдера.
+ *
+ * Позиция в наборе («2 of 5») нужна потому, что слайды не размечены как
+ * `group` с `aria-roledescription="slide"`: без неё скринридер не сообщает,
+ * где именно в ленте находится пользователь.
+ *
+ * @param project - Проект активного слайда.
+ * @param index - Индекс слайда в списке проектов (с нуля).
+ * @param count - Общее количество слайдов в ленте.
+ * @returns Текст вида «Slide 2 of 3: Beta. Skills: Vue, Pinia».
+ */
+export const getSlideAnnouncement = (project: ProjectItem, index: number, count: number): string =>
+  `Slide ${index + 1} of ${count}: ${project.title}. Skills: ${project.skills}`;

@@ -8,6 +8,8 @@ import { setMatchMedia } from '@/test/matchMedia';
 import ProjectsSlider from './ProjectsSlider';
 
 const SLIDE_DURATION = 500;
+const AUTOPLAY_INTERVAL = 5000;
+const SLIDER_LABEL = 'PROJECTS';
 
 const makeProject = (id: number, title: string, skills: string) =>
   ({
@@ -32,7 +34,7 @@ const projects = [
 const renderSlider = () =>
   render(
     <MemoryRouter>
-      <ProjectsSlider projects={projects} />
+      <ProjectsSlider projects={projects} label={SLIDER_LABEL} />
     </MemoryRouter>,
   );
 
@@ -189,6 +191,104 @@ describe('ProjectsSlider', () => {
   });
 
   /**
+   * Проверяет, что слайдер размечен как именованный лендмарк-карусель:
+   * нативный `<section>` (неявная роль `region` при наличии `aria-label`)
+   * с доступным именем секции и `aria-roledescription="carousel"`.
+   */
+  it('exposes the slider as a named carousel region', () => {
+    renderSlider();
+
+    const region = screen.getByRole('region', { name: SLIDER_LABEL });
+    expect(region.tagName).toBe('SECTION');
+    expect(region).toHaveClass('projects-slider');
+    expect(region).toHaveAttribute('aria-roledescription', 'carousel');
+  });
+
+  /**
+   * Проверяет, что ручное листание стрелками объявляется через live-регион:
+   * текст содержит позицию, проект и стек навыков нового слайда.
+   */
+  it('announces the new slide after manual arrow navigation', () => {
+    renderSlider();
+    const status = screen.getByRole('status');
+
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next project' }));
+    expect(status).toHaveTextContent('Slide 2 of 3: Beta. Skills: Vue, Pinia');
+    act(() => {
+      vi.advanceTimersByTime(SLIDE_DURATION);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous project' }));
+    expect(status).toHaveTextContent('Slide 1 of 3: Alpha. Skills: React, Vite');
+    act(() => {
+      vi.advanceTimersByTime(SLIDE_DURATION);
+    });
+
+    // Назад с первого слайда — по кругу на последний.
+    fireEvent.click(screen.getByRole('button', { name: 'Previous project' }));
+    expect(status).toHaveTextContent('Slide 3 of 3: Gamma. Skills: Node.js, Express');
+  });
+
+  /**
+   * Проверяет, что клик по точке объявляет выбранный слайд.
+   */
+  it('announces the slide chosen by a dot', () => {
+    renderSlider();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Project 3: Gamma' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Slide 3 of 3: Gamma. Skills: Node.js, Express',
+    );
+  });
+
+  /**
+   * Проверяет, что автопрокрутка меняет слайд молча: live-регион остаётся пустым,
+   * иначе скринридер объявлял бы новый проект каждые 5 секунд.
+   */
+  it('does not announce slides changed by autoplay', () => {
+    renderSlider();
+
+    act(() => {
+      vi.advanceTimersByTime(AUTOPLAY_INTERVAL);
+    });
+    act(() => {
+      vi.advanceTimersByTime(SLIDE_DURATION);
+    });
+
+    expect(screen.getByText('Project: Beta')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
+  /**
+   * Проверяет, что проигнорированный переход (клик во время анимации)
+   * не объявляется: текст остаётся от первого, реально выполненного перехода.
+   */
+  it('does not announce transitions ignored during the slide animation', () => {
+    renderSlider();
+    const next = screen.getByRole('button', { name: 'Next project' });
+
+    fireEvent.click(next);
+    fireEvent.click(next);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Slide 2 of 3: Beta. Skills: Vue, Pinia');
+  });
+
+  /**
+   * Проверяет, что клик по уже активной точке не вызывает объявления.
+   */
+  it('does not announce a click on the already active dot', () => {
+    renderSlider();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Project 1: Alpha' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
+  /**
    * Проверяет автопрокрутку: через 5 секунд слайдер переходит на следующий проект,
    * а ручной переход сбрасывает отсчёт.
    */
@@ -287,7 +387,7 @@ describe('ProjectsSlider', () => {
   it('does not render the autoplay control for a single project', () => {
     render(
       <MemoryRouter>
-        <ProjectsSlider projects={[projects[0]]} />
+        <ProjectsSlider projects={[projects[0]]} label={SLIDER_LABEL} />
       </MemoryRouter>,
     );
 
@@ -416,7 +516,7 @@ describe('ProjectsSlider', () => {
   it('renders nothing when there are no projects', () => {
     const { container } = render(
       <MemoryRouter>
-        <ProjectsSlider projects={[]} />
+        <ProjectsSlider projects={[]} label={SLIDER_LABEL} />
       </MemoryRouter>,
     );
 

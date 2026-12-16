@@ -268,6 +268,39 @@ test('pause button stops autoplay until it is resumed', async ({ page }) => {
   await expect(activeDot).not.toHaveAttribute('aria-label', paused ?? '');
 });
 
+test('projects slider is a named carousel region and announces manual navigation', async ({
+  page,
+}) => {
+  await page.goto('/projects');
+
+  const slider = page.getByRole('region', { name: 'PROJECTS' });
+  await expect(slider).toHaveAttribute('aria-roledescription', 'carousel');
+
+  const announcement = slider.getByRole('status');
+  await expect(announcement).toHaveText('');
+
+  await slider.getByRole('button', { name: 'Next project' }).click();
+
+  // Текст объявления: «Slide 2 of N: <проект>. Skills: <стек>».
+  await expect(announcement).toHaveText(/^Slide 2 of \d+: .+\. Skills: .+$/);
+});
+
+test('slider live region stays silent while autoplay rotates slides', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/projects');
+
+  const slider = page.getByRole('region', { name: 'PROJECTS' });
+  const announcement = slider.getByRole('status');
+  const activeDot = slider.locator('.projects-slider__dot[aria-current="true"]');
+  const activeBefore = await activeDot.getAttribute('aria-label');
+
+  await page.clock.runFor(5500);
+
+  // Слайд сменился автопрокруткой, но live-регион молчит.
+  await expect(activeDot).not.toHaveAttribute('aria-label', activeBefore ?? '');
+  await expect(announcement).toHaveText('');
+});
+
 test('navigating from a project card opens the project page', async ({ page }) => {
   await page.goto('/projects');
 

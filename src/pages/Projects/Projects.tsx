@@ -40,7 +40,7 @@ export function ProjectsSectionBlock({ section }: ProjectsSectionBlockProps) {
       <AnimatedTitle as="h2" title={section.title} />
 
       {section.isSlider ? (
-        <ProjectsSlider projects={section.projects} />
+        <ProjectsSlider projects={section.projects} label={section.title} />
       ) : (
         <ul className="projects-list__block-items">
           {section.projects.map((project) => (

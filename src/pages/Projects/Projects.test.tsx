@@ -36,6 +36,21 @@ describe('Projects page', () => {
   });
 
   /**
+   * Проверяет, что каждый слайдер секции получает доступное имя из заголовка секции,
+   * чтобы скринридер мог найти его в списке областей страницы.
+   */
+  it('names each slider region after its section title', () => {
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('region', { name: 'PROJECTS' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'TEST TASKS' })).toBeInTheDocument();
+  });
+
+  /**
    * Проверяет, что карточки проектов являются ссылками на страницы
    * их деталей с корректными маршрутами /project/15 и /project/29.
    */

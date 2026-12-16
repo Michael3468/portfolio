@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizePosition } from './lib';
+import type { ProjectItem } from '@/shared/types';
+
+import { getSlideAnnouncement, normalizePosition } from './lib';
 
 /** Длина одного списка в тестах: три проекта, диапазон основной копии `[3, 6)`. */
 const COUNT = 3;
@@ -84,5 +86,23 @@ describe('normalizePosition', () => {
    */
   it('возвращает NaN для пустого списка', () => {
     expect(Number.isNaN(normalizePosition(0, 0))).toBe(true);
+  });
+});
+
+/**
+ * Группа тестов для функции `getSlideAnnouncement`.
+ * Проверяет текст, который live-регион слайдера передаёт скринридеру.
+ */
+describe('getSlideAnnouncement', () => {
+  /** Минимальный проект: для объявления нужны только название и навыки. */
+  const project = { title: 'Beta', skills: 'Vue, Pinia' } as unknown as ProjectItem;
+
+  /**
+   * Объявление содержит номер слайда с единицы, общее число слайдов,
+   * название проекта и его стек навыков.
+   */
+  it('собирает позицию, название проекта и стек навыков', () => {
+    expect(getSlideAnnouncement(project, 1, 3)).toBe('Slide 2 of 3: Beta. Skills: Vue, Pinia');
+    expect(getSlideAnnouncement(project, 0, 1)).toBe('Slide 1 of 1: Beta. Skills: Vue, Pinia');
   });
 });
