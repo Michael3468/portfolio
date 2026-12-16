@@ -124,6 +124,7 @@ portfolio/
     │   │   ├── AppErrorBoundary.tsx  # граница ошибок + сброс при смене маршрута
     │   │   ├── AppErrorBoundary.test.tsx
     │   │   ├── index.ts
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   ├── styles.css
     │   │   ├── model/
     │   │   │   ├── lib.ts             # reloadPage (подменяется в тестах)
@@ -162,7 +163,8 @@ portfolio/
     │   │   │   ├── index.ts              # реэкспорт AnimationScale3d
     │   │   │   ├── index.test.ts         # barrel-тест реэкспорта
     │   │   │   └── model/
-    │   │   │       └── constants.ts  # keyframes и тайминги анимации
+    │   │   │       ├── constants.ts  # keyframes и тайминги анимации
+    │   │   │       └── constants.test.ts
     │   │   ├── AnimatedTitle/
     │   │   │   ├── AnimatedTitle.tsx   # анимированный заголовок страницы (h1/h2)
     │   │   │   │                       # с авто-волной «rubber band» каждые 10 секунд;
@@ -576,6 +578,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `PageLoader` (индикатор загрузки Suspense)                                                                                              | `src/components/PageLoader/PageLoader.test.tsx`                        |
 | баррель компонентов                                                                                                                     | `src/components/index.test.ts`                                         |
 | баррели `Header`, `Footer`, `PageLoader`, `ScrollToTop`, `SkillBackground`, `ButtonIconWithLink`, `AnimationScale3d`, `AnimationTyping` | `src/components/<Name>/index.test.ts`                                  |
+| баррель `AppErrorBoundary`                                                                                                              | `src/components/AppErrorBoundary/index.test.ts`                        |
 | баррель `Navbar`                                                                                                                        | `src/components/Navbar/index.test.ts`                                  |
 | `Navbar`                                                                                                                                | `src/components/Navbar/Navbar.test.tsx`                                |
 | `ButtonToggleDarkMode`                                                                                                                  | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`               |
@@ -587,6 +590,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | константы `SkillBackground`                                                                                                             | `src/components/SkillBackground/model/constants.test.ts`               |
 | `ButtonIconWithLink`                                                                                                                    | `src/components/ButtonIconWithLink/ButtonIconWithLink.test.tsx`        |
 | `AnimationScale3d`                                                                                                                      | `src/components/Animations/AnimationScale3d/AnimationScale3d.test.tsx` |
+| константы `AnimationScale3d` (keyframes и тайминги)                                                                                     | `src/components/Animations/AnimationScale3d/model/constants.test.ts`   |
 | `AnimationTyping` (печатная машинка и мигающий курсор)                                                                                  | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
 | `Home`                                                                                                                                  | `src/pages/Home.test.tsx`                                              |
 | баррель страницы `Contacts`                                                                                                             | `src/pages/Contacts/index.test.ts`                                     |
