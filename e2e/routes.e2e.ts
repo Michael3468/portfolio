@@ -301,13 +301,38 @@ test('slider live region stays silent while autoplay rotates slides', async ({ p
   await expect(announcement).toHaveText('');
 });
 
+test('focus stays put on initial load and moves to the new heading on SPA navigation', async ({
+  page,
+}) => {
+  await page.goto(PAGES.home.path);
+
+  const homeHeading = page.getByRole('heading', { level: 1 });
+  await expect(homeHeading).toBeVisible();
+  await expect(homeHeading).not.toBeFocused();
+
+  await page.getByRole('link', { name: 'Projects' }).click();
+
+  await expect(page).toHaveURL(PAGES.projects.path);
+  const projectsHeading = page.getByRole('heading', { level: 1, name: 'Projects' });
+  await expect(projectsHeading).toBeAttached();
+  await expect(projectsHeading).toBeFocused();
+
+  await page.goBack();
+
+  await expect(page).toHaveURL(PAGES.home.path);
+  await expect(homeHeading).toBeVisible();
+  await expect(homeHeading).toBeFocused();
+});
+
 test('navigating from a project card opens the project page', async ({ page }) => {
   await page.goto('/projects');
 
   await page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`).click();
 
   await expect(page).toHaveURL(`/project/${sampleProject.id}`);
-  await expect(page.getByRole('heading', { level: 1, name: sampleProject.title })).toBeVisible();
+  const projectHeading = page.getByRole('heading', { level: 1, name: sampleProject.title });
+  await expect(projectHeading).toBeVisible();
+  await expect(projectHeading).toBeFocused();
   await expect(page.getByRole('main').getByRole('link', { name: 'GitHub' })).toBeVisible();
 });
 

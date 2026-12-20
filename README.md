@@ -67,7 +67,7 @@ portfolio/
 ├── playwright.config.ts         # Playwright: smoke-тесты на статическом сервере dist/
 ├── e2e/
 │   ├── routes.e2e.ts            # e2e: роутинг, 404, deep links, пререндер проектов,
-│   │                            #      метаданные, inline-тема до первой отрисовки
+│   │                            #      метаданные, фокус при SPA-переходах, inline-тема
 │   ├── navbar-logo-spin.e2e.ts  # e2e: вращение иконки GitHub + reduced motion
 │   ├── navbar-active-link.e2e.ts # e2e: активная ссылка навбара и hover у краёв
 │   ├── reduced-motion-css.e2e.ts # e2e: CSS-анимации (neon-text, pulse) + reduced motion
@@ -139,10 +139,13 @@ portfolio/
     │   │   ├── index.test.ts    # barrel-тест реэкспорта
     │   │   └── styles.css
     │   ├── ScrollToTop/
-    │   │   ├── ScrollToTop.tsx  # скролл к началу при смене маршрута
+    │   │   ├── ScrollToTop.tsx  # скролл к началу и фокус на h1 при смене маршрута
     │   │   ├── ScrollToTop.test.tsx
     │   │   ├── index.ts         # реэкспорт ScrollToTop
-    │   │   └── index.test.ts    # barrel-тест реэкспорта
+    │   │   ├── index.test.ts    # barrel-тест реэкспорта
+    │   │   └── model/
+    │   │       ├── lib.ts       # focusPageHeading: фокус на h1, ожидание ленивой страницы
+    │   │       └── lib.test.ts
     │   ├── SkillBackground/
     │   │   ├── SkillBackground.tsx  # фон с SVG-иконками навыков, параллакс за мышью
     │   │   ├── SkillBackground.test.tsx
@@ -535,7 +538,13 @@ SVG-плитки всех навыков из `projects.json`: серые ква
   скрытом `.animation-typing__sr-only`: скринридер не читает случайный обрывок
   фразы и не объявляет каждый набранный символ;
 - `role="img"` получают только изображения, несущие информацию, которой нет в тексте
-  (например, SVG-иконки контактов, где иконка заменяет видимый заголовок).
+  (например, SVG-иконки контактов, где иконка заменяет видимый заголовок);
+- при SPA-переходе фокус переносится на `h1` новой страницы: `ScrollToTop` после
+  прокрутки к началу вызывает `focusPageHeading`, который при ленивой загрузке ждёт
+  появления заголовка через `MutationObserver`. При первой загрузке фокус не трогается,
+  заголовок получает `tabindex="-1"` вне tab-порядка, а `preventScroll` сохраняет
+  позицию прокрутки. Поведение проверяют unit-тесты `ScrollToTop` и e2e-тесты
+  в `e2e/routes.e2e.ts`.
 
 Автоматическая проверка — `npm run test:a11y`: Playwright-тест `e2e/a11y.e2e.ts`
 сканирует `/`, `/projects`, `/contacts` и две страницы проектов через axe-core
@@ -590,7 +599,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `ButtonToggleDarkMode`                                                                                                                  | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`               |
 | `Footer`                                                                                                                                | `src/components/Footer/Footer.test.tsx`                                |
 | `Header`                                                                                                                                | `src/components/Header/Header.test.tsx`                                |
-| `ScrollToTop`                                                                                                                           | `src/components/ScrollToTop/ScrollToTop.test.tsx`                      |
+| `ScrollToTop` (прокрутка и перенос фокуса на заголовок)                                                                                 | `src/components/ScrollToTop/ScrollToTop.test.tsx`                      |
+| `focusPageHeading` (фокус на `h1`, ожидание заголовка ленивой страницы)                                                                 | `src/components/ScrollToTop/model/lib.test.ts`                         |
 | `SkillBackground`                                                                                                                       | `src/components/SkillBackground/SkillBackground.test.tsx`              |
 | параллакс, снег и покачивание                                                                                                           | `src/components/SkillBackground/model/lib.test.ts`                     |
 | константы `SkillBackground`                                                                                                             | `src/components/SkillBackground/model/constants.test.ts`               |
@@ -642,7 +652,10 @@ npm run test:run
 
 `e2e/routes.e2e.ts` — smoke-тесты на собранном сайте: страница открывается, роутинг работает,
 deep link открывается без SPA-навигации, неизвестные маршруты и id проекта дают 404,
-тёмная тема применяется при загрузке и сохраняется после перезагрузки. Uncaught
+тёмная тема применяется при загрузке и сохраняется после перезагрузки. Отдельно
+проверяется управление фокусом: при первой загрузке фокус не перехватывается, а после
+SPA-перехода по ссылке навбара, открытия карточки проекта и кнопки «назад» фокус
+переходит на `h1` новой страницы. Uncaught
 ошибки в консоли браузера считаются падением теста. Отдельные сценарии проверяют
 inline-скрипт темы до первой отрисовки (невалидное значение в `localStorage` даёт тёмную
 тему, сохранённая светлая — не добавляет класс `dark`, то есть нет FOUC), метаданные
