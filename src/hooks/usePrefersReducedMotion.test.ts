@@ -1,4 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { setMatchMedia } from '@/test/matchMedia';
@@ -41,5 +43,24 @@ describe('usePrefersReducedMotion', () => {
 
     act(() => setMatchMedia(false));
     expect(result.current).toBe(false);
+  });
+
+  /**
+   * Проверяет, что при серверном рендере используется безопасное значение `false`,
+   * даже если системная настройка включена.
+   */
+  it('returns false during server rendering', () => {
+    setMatchMedia(true);
+
+    /**
+     * Тестовый компонент, выводящий значение хука.
+     *
+     * @returns {ReturnType<typeof createElement>} Элемент со строковым значением настройки.
+     */
+    function ReducedMotionProbe() {
+      return createElement('span', null, String(usePrefersReducedMotion()));
+    }
+
+    expect(renderToString(createElement(ReducedMotionProbe))).toContain('false');
   });
 });
