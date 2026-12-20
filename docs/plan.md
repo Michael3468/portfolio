@@ -4,7 +4,6 @@
 
 ## 6. SEO
 
-- **`SITE_URL = 'https://example.com'`** ([`seo.ts`](src/shared/constants/seo.ts:5), TODO на строке 3) «протекает» в canonical, `og:url`, `sitemap.xml`, `robots.txt`, [`useDocumentMeta`](src/hooks/useDocumentMeta.ts:70) и тесты. _(Critical)_ → задавать через env (`VITE_SITE_URL`) с валидацией в CI.
 - **Нет `og:image` и Twitter Cards** ([`renderHead()`](vite-plugins/seo.ts:126), [`useDocumentMeta`](src/hooks/useDocumentMeta.ts:80)) — превью без картинки. _(High)_
 - **Нет JSON-LD** (`Person`/`WebSite`, `BreadcrumbList`/`CreativeWork`). _(Medium)_
 - **`sitemap.xml` без `lastmod`** ([`renderSitemap()`](vite-plugins/seo.ts:164)); **`og:type` всегда `website`**, для проектов логичнее `article` ([`useDocumentMeta.ts`](src/hooks/useDocumentMeta.ts:83)). _(Low)_
@@ -30,14 +29,10 @@
 
 ## 9. Приоритизированный план действий
 
-**Critical**
+**High** 1. Добавить `coverage.include` и не «геймить» покрытие ([`vite.config.ts`](vite.config.ts:22)). 2. `<h1>` на `/projects`; reduced-motion + пауза для автоплея слайдера. 3. `og:image` + Twitter Cards. 4. Убрать `@import` Google Fonts; задействовать `bigImgSmall` через `srcset` (или удалить поле). 5. Устранить мёртвый `AnimationText` и дублирование nbsp; унифицировать конвенцию компонентов. 6. Добавить `.prettierignore`; создать/убрать ссылку на `agents/plan.md`.
 
-1. Заменить `example.com` на реальный домен через env-переменную с валидацией ([`seo.ts`](src/shared/constants/seo.ts:5)).
+**Medium** 7. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 8. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 9. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 10. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 11. Оптимизировать pre-commit (lint-staged + быстрые юниты). 12. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), ~~`alt=""` для декоративных изображений~~ (сделано), ~~фокус на `h1` при SPA-навигации~~ (сделано), reduced-motion для CSS-анимаций, route-announcer. 13. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
 
-**High** 2. Добавить `coverage.include` и не «геймить» покрытие ([`vite.config.ts`](vite.config.ts:22)). 3. `<h1>` на `/projects`; reduced-motion + пауза для автоплея слайдера. 4. `og:image` + Twitter Cards. 5. Убрать `@import` Google Fonts; задействовать `bigImgSmall` через `srcset` (или удалить поле). 6. Устранить мёртвый `AnimationText` и дублирование nbsp; унифицировать конвенцию компонентов. 7. Добавить `.prettierignore`; создать/убрать ссылку на `agents/plan.md`.
+**Low** 14. JSON-LD, `lastmod` в sitemap, `og:type=article`, `engines`, метаданные `manifest.json`, вынос GitHub-URL в константы, расширение barrel-теста.
 
-**Medium** 8. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 9. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 10. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 11. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 12. Оптимизировать pre-commit (lint-staged + быстрые юниты). 13. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), ~~`alt=""` для декоративных изображений~~ (сделано), ~~фокус на `h1` при SPA-навигации~~ (сделано), reduced-motion для CSS-анимаций, route-announcer. 14. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
-
-**Low** 15. JSON-LD, `lastmod` в sitemap, `og:type=article`, `engines`, метаданные `manifest.json`, вынос GitHub-URL в константы, расширение barrel-теста.
-
-Полный, детализированный разбор с путями к файлам и строками содержится в двух отчётах подэтапов (архитектура/требования и качество/тесты/a11y/SEO/производительность), синтезированных выше. Наиболее весомые направления: устранить Critical-плейсхолдер домена, закрыть пробелы в typecheck/CI, унифицировать структуру и убрать дублирование, актуализировать документацию и `agents/`, усилить безопасность и доступность.
+Полный, детализированный разбор с путями к файлам и строками содержится в двух отчётах подэтапов (архитектура/требования и качество/тесты/a11y/SEO/производительность), синтезированных выше. Наиболее весомые направления: закрыть пробелы в typecheck/CI, унифицировать структуру и убрать дублирование, актуализировать документацию и `agents/`, усилить безопасность и доступность.
