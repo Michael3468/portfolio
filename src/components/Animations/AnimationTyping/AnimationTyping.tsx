@@ -10,6 +10,21 @@ export interface AnimationTypingProps {
   readonly cursorBlinkSpeed?: number;
   readonly pauseBeforeDelete?: number;
   readonly pauseBeforeType?: number;
+  /**
+   * Запускать ли набор текста. При `false` визуальный текст остаётся пустым,
+   * а доступная копия уже присутствует в разметке — это позволяет запускать
+   * набор нескольких текстов по очереди.
+   */
+  readonly start?: boolean;
+  /**
+   * Повторять ли цикл «набор → пауза → удаление». При `false` набранный текст
+   * остаётся на экране после завершения.
+   */
+  readonly loop?: boolean;
+  /** Показывать ли мигающий курсор. */
+  readonly showCursor?: boolean;
+  /** Вызывается, когда текст полностью набран. */
+  readonly onComplete?: () => void;
   readonly className?: string;
   readonly style?: CSSProperties;
 }
@@ -31,8 +46,11 @@ interface TypedText {
 /**
  * Компонент анимации «печатной машинки».
  *
- * Посимвольно печатает `text`, делает паузу, удаляет текст и повторяет цикл.
- * Рядом с текстом мигает блок-курсор.
+ * Посимвольно печатает `text`. В режиме по умолчанию (`loop`) после паузы
+ * удаляет текст и повторяет цикл; с `loop={false}` текст остаётся на экране.
+ * Рядом с текстом мигает блок-курсор (его можно скрыть через `showCursor`).
+ * Набор можно отложить пропом `start`, а о завершении сообщает `onComplete` —
+ * так текст набирается по очереди с другими экземплярами компонента.
  *
  * Доступность: визуальная анимация и курсор скрыты от скринридеров
  * (`aria-hidden="true"`), а стабильный `text` выводится один раз в визуально
@@ -46,6 +64,10 @@ interface TypedText {
  * @param props.cursorBlinkSpeed - период мигания курсора, с.
  * @param props.pauseBeforeDelete - пауза перед удалением набранного текста, мс.
  * @param props.pauseBeforeType - пауза перед новым набором, мс.
+ * @param props.start - запускать ли набор текста (по умолчанию `true`).
+ * @param props.loop - повторять ли цикл набора и удаления (по умолчанию `true`).
+ * @param props.showCursor - показывать ли мигающий курсор (по умолчанию `true`).
+ * @param props.onComplete - колбэк, вызываемый после набора полного текста.
  * @param props.className - дополнительный CSS-класс обёртки.
  * @param props.style - инлайн-стили обёртки.
  * @returns {JSX.Element} Обёртка с набранным текстом и курсором.
@@ -57,6 +79,10 @@ export default function AnimationTyping({
   cursorBlinkSpeed = 0.6,
   pauseBeforeDelete = 2000,
   pauseBeforeType = 800,
+  start = true,
+  loop = true,
+  showCursor = true,
+  onComplete,
   className,
   style,
 }: AnimationTypingProps) {
@@ -68,6 +94,14 @@ export default function AnimationTyping({
 
   const displayedRef = useRef('');
   const textRef = useRef(text);
+  const completedRef = useRef<string | null>(null);
+  const onCompleteRef = useRef(onComplete);
+
+  // Актуальный колбэк храним в ref, чтобы его смена (например, инлайн-стрелка
+  // из родителя) не перезапускала эффект набора и не сбрасывала прогресс.
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   // Cursor blink
   useEffect(() => {
@@ -85,60 +119,110 @@ export default function AnimationTyping({
     if (textRef.current !== text) {
       textRef.current = text;
       displayedRef.current = '';
+      completedRef.current = null;
     }
+
+    // Набор ещё не запущен: доступная копия уже в разметке, а таймеры не идут.
+    if (!start) {
+      return undefined;
+    }
+
+    const complete = () => {
+      if (completedRef.current === textRef.current) {
+        return;
+      }
+
+      completedRef.current = textRef.current;
+      onCompleteRef.current?.();
+    };
+
+    /** Планирует шаг цикла и запоминает таймер для очистки при размонтировании. */
+    const schedule = (callback: () => void, delay: number) => {
+      const id = setTimeout(callback, delay);
+      timers.push(id);
+    };
+
+    const runTyping = () => {
+      const currentLength = displayedRef.current.length;
+      const fullLength = textRef.current.length;
+
+      if (currentLength < fullLength) {
+        displayedRef.current = textRef.current.slice(0, currentLength + 1);
+        setTyped({ text: textRef.current, value: displayedRef.current });
+
+        if (displayedRef.current.length === fullLength) {
+          complete();
+
+          // В режиме без цикла останавливаемся: текст остаётся на экране.
+          if (!loop) {
+            return;
+          }
+        }
+
+        schedule(() => run('typing'), typingSpeed);
+        return;
+      }
+
+      if (!loop) {
+        // Пустой текст или повторный запуск эффекта после завершения набора.
+        complete();
+        return;
+      }
+
+      schedule(() => run('pausing'), pauseBeforeDelete);
+    };
+
+    const runDeleting = () => {
+      if (displayedRef.current.length === 0) {
+        schedule(() => run('pause'), pauseBeforeType);
+        return;
+      }
+
+      displayedRef.current = textRef.current.slice(0, displayedRef.current.length - 1);
+      setTyped({ text: textRef.current, value: displayedRef.current });
+      completedRef.current = null;
+      schedule(() => run('deleting'), deletingSpeed);
+    };
 
     const run = (phase: Phase) => {
       if (cancelled) return;
 
-      if (phase === 'typing') {
-        if (displayedRef.current.length < textRef.current.length) {
-          displayedRef.current = textRef.current.slice(0, displayedRef.current.length + 1);
-          setTyped({ text: textRef.current, value: displayedRef.current });
-          const id = setTimeout(() => run('typing'), typingSpeed);
-          timers.push(id);
-        } else {
-          const id = setTimeout(() => run('pausing'), pauseBeforeDelete);
-          timers.push(id);
-        }
-      } else if (phase === 'pausing') {
-        const id = setTimeout(() => run('deleting'), 0);
-        timers.push(id);
-      } else if (phase === 'deleting') {
-        if (displayedRef.current.length > 0) {
-          displayedRef.current = textRef.current.slice(0, displayedRef.current.length - 1);
-          setTyped({ text: textRef.current, value: displayedRef.current });
-          const id = setTimeout(() => run('deleting'), deletingSpeed);
-          timers.push(id);
-        } else {
-          const id = setTimeout(() => run('pause'), pauseBeforeType);
-          timers.push(id);
-        }
-      } else {
-        const id = setTimeout(() => run('typing'), 0);
-        timers.push(id);
+      switch (phase) {
+        case 'typing':
+          runTyping();
+          break;
+        case 'pausing':
+          schedule(() => run('deleting'), 0);
+          break;
+        case 'deleting':
+          runDeleting();
+          break;
+        default:
+          schedule(() => run('typing'), 0);
       }
     };
 
-    const id = setTimeout(() => run('typing'), typingSpeed);
-    timers.push(id);
+    schedule(() => run('typing'), typingSpeed);
 
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
     };
-  }, [text, typingSpeed, deletingSpeed, pauseBeforeDelete, pauseBeforeType]);
+  }, [text, typingSpeed, deletingSpeed, pauseBeforeDelete, pauseBeforeType, start, loop]);
 
   return (
     <span className={className} style={style}>
       <span className="animation-typing__text" aria-hidden="true">
         {displayed}
-        <span
-          className="typing-cursor"
-          style={{
-            opacity: cursorVisible ? 1 : 0,
-            transition: `opacity ${cursorBlinkSpeed / 2}s`,
-          }}
-        />
+        {showCursor && (
+          <span
+            className="typing-cursor"
+            style={{
+              opacity: cursorVisible ? 1 : 0,
+              transition: `opacity ${cursorBlinkSpeed / 2}s`,
+            }}
+          />
+        )}
       </span>
       <span className="animation-typing__sr-only">{text}</span>
     </span>

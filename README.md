@@ -72,6 +72,7 @@ portfolio/
 │   ├── navbar-active-link.e2e.ts # e2e: активная ссылка навбара и hover у краёв
 │   ├── reduced-motion-css.e2e.ts # e2e: CSS-анимации (neon-text, pulse) + reduced motion
 │   ├── a11y.e2e.ts              # e2e: axe-скан WCAG A/AA + имена карточек проектов
+│   ├── contacts-typing.e2e.ts   # e2e: поочерёдный набор контактов без удаления
 │   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
@@ -183,8 +184,9 @@ portfolio/
     │   │   │       └── lib.test.ts
     │   │   └── AnimationTyping/
     │   │       ├── AnimationTyping.tsx  # анимация «печатной машинки» с мигающим курсором;
+    │   │       │                          # режимы loop/start/showCursor/onComplete;
     │   │       │                          # визуальная часть aria-hidden, доступный текст — sr-only
-    │   │       ├── AnimationTyping.css  # визуально скрытая доступная копия текста
+    │   │       ├── AnimationTyping.css  # визуально скрытая доступная копия текста и курсор
     │   │       ├── AnimationTyping.test.tsx
     │   │       ├── index.ts             # реэкспорт AnimationTyping
     │   │       └── index.test.ts        # barrel-тест реэкспорта
@@ -231,14 +233,14 @@ portfolio/
     │   ├── Contacts/
     │   │   ├── index.ts         # реэкспорт страницы
     │   │   ├── index.test.ts    # barrel-тест реэкспорта
-    │   │   ├── Contacts.tsx     # страница контактов
+    │   │   ├── Contacts.tsx     # страница контактов (поочерёдный набор значений)
     │   │   ├── Contacts.types.ts  # типы ContactItem, ContactLink
     │   │   ├── Contacts.test.tsx
     │   │   ├── model/
     │   │   │   ├── constants.ts   # локальные константы (CONTACTS_LIST)
     │   │   │   └── constants.test.ts
     │   │   └── UI/
-    │   │       ├── ContactItem.tsx    # элемент списка контактов
+    │   │       ├── ContactItem.tsx    # элемент списка контактов с «печатной машинкой»
     │   │       ├── ContactItem.test.tsx
     │   │       ├── EmailIcon.tsx      # иконка email
     │   │       ├── EmailIcon.test.tsx
@@ -522,6 +524,22 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 > направление волны и работоспособность hover после волн) проверяют e2e-тесты
 > `e2e/title-wave.e2e.ts`.
 
+## Анимация набора контактов
+
+Значения контактов на странице `/contacts` набираются той же «печатной машинкой»
+(`AnimationTyping`), что и подзаголовок «Full-Stack Developer» на главной, но без
+удаления: после полного набора текст остаётся на экране. Страница хранит индекс
+активного контакта (`activeIndex`) и запускает следующий элемент через колбэк
+`onComplete` предыдущего. Пока контакт ещё не начался, его `AnimationTyping`
+рендерит только доступную копию текста (`start={false}`), поэтому заголовки и
+ссылки имеют корректные accessible name с самого начала; мигающий курсор
+(`showCursor`) виден только у активного контакта и остаётся у последнего после
+завершения всей последовательности. Для этого у `AnimationTyping` появились
+пропсы `start`, `loop`, `showCursor` и `onComplete`; стили курсора перенесены в
+`AnimationTyping.css`, чтобы он был доступен на любой странице. Поведение
+проверяют `AnimationTyping.test.tsx`, `ContactItem.test.tsx`,
+`Contacts.test.tsx` и `e2e/contacts-typing.e2e.ts`.
+
 ## Доступность (a11y)
 
 Правила разметки (обязательны для нового кода и того что уже написан, см. также
@@ -607,7 +625,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `ButtonIconWithLink`                                                                                                                    | `src/components/ButtonIconWithLink/ButtonIconWithLink.test.tsx`        |
 | `AnimationScale3d`                                                                                                                      | `src/components/Animations/AnimationScale3d/AnimationScale3d.test.tsx` |
 | константы `AnimationScale3d` (keyframes и тайминги)                                                                                     | `src/components/Animations/AnimationScale3d/model/constants.test.ts`   |
-| `AnimationTyping` (печатная машинка и мигающий курсор)                                                                                  | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
+| `AnimationTyping` (печатная машинка, мигающий курсор, режимы `start`/`loop`/`showCursor`/`onComplete`)                                  | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
 | `Home`                                                                                                                                  | `src/pages/Home.test.tsx`                                              |
 | баррель страницы `Contacts`                                                                                                             | `src/pages/Contacts/index.test.ts`                                     |
 | `Contacts`                                                                                                                              | `src/pages/Contacts/Contacts.test.tsx`                                 |
@@ -684,6 +702,10 @@ inline-скрипт темы до первой отрисовки (невали�
 `e2e/reduced-motion-css.e2e.ts` — бесконечные CSS-анимации: `glow` у `.neon-text`
 в шапке и `pulse-animation` у карточки проекта при наведении запускаются по умолчанию
 и отключаются (`animation-name: none`) при `prefers-reduced-motion: reduce`.
+
+`e2e/contacts-typing.e2e.ts` — поочерёдный набор контактов на `/contacts`:
+все три значения (`Location`, `Telegram`, `Email`) набираются полностью и
+остаются на экране спустя время (без удаления, как на главной).
 
 `e2e/a11y.e2e.ts` — доступность: axe-core сканирует `/`, `/projects`, `/contacts`
 и две страницы проектов по правилам WCAG 2.0–2.2 уровней A/AA (best-practice правила

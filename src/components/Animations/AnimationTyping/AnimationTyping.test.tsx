@@ -219,6 +219,88 @@ describe('AnimationTyping', () => {
   });
 
   /**
+   * Проверяет режим без зацикливания: после полного набора текст остаётся
+   * на экране, а колбэк `onComplete` вызывается ровно один раз.
+   */
+  it('keeps the typed text and calls onComplete once when loop is disabled', () => {
+    const onComplete = vi.fn();
+    const { container, rerender } = render(
+      <AnimationTyping text="ab" typingSpeed={50} loop={false} onComplete={onComplete} />,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(getTypedText(container)).toBe('ab');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Даже спустя время удаления текст не стирается и колбэк не повторяется.
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(getTypedText(container)).toBe('ab');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+
+    // Перезапуск эффекта (смена скорости) не дублирует onComplete.
+    rerender(<AnimationTyping text="ab" typingSpeed={40} loop={false} onComplete={onComplete} />);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(getTypedText(container)).toBe('ab');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * Проверяет, что до `start={true}` набор не начинается: визуальный текст
+   * пуст, таймеры не двигают его, а после запуска набор идёт как обычно.
+   */
+  it('waits for start before typing begins', () => {
+    const { container, rerender } = render(<AnimationTyping text="ab" start={false} />);
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(getTypedText(container)).toBe('');
+
+    rerender(<AnimationTyping text="ab" start />);
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(getTypedText(container)).toBe('a');
+
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+    expect(getTypedText(container)).toBe('ab');
+  });
+
+  /**
+   * Проверяет скрытие курсора пропом `showCursor={false}`.
+   */
+  it('hides the cursor when showCursor is false', () => {
+    const { container } = render(<AnimationTyping text="x" showCursor={false} />);
+
+    expect(container.querySelector('.typing-cursor')).not.toBeInTheDocument();
+  });
+
+  /**
+   * Проверяет пустой текст в режиме без зацикливания: набор завершается
+   * сразу после первого тика и вызывает `onComplete`.
+   */
+  it('completes immediately for empty text when loop is disabled', () => {
+    const onComplete = vi.fn();
+    const { container } = render(<AnimationTyping text="" loop={false} onComplete={onComplete} />);
+
+    act(() => {
+      vi.advanceTimersByTime(80);
+    });
+
+    expect(getTypedText(container)).toBe('');
+    expect(container.querySelector('.typing-cursor')).toBeInTheDocument();
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  /**
    * Проверяет кастомную скорость мигания курсора: интервал и transition
    * вычисляются из `cursorBlinkSpeed`.
    */

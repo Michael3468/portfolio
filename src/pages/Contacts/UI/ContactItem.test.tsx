@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ContactItem as ContactItemData } from '@/pages/Contacts/Contacts.types';
 
@@ -185,5 +185,54 @@ describe('ContactItem', () => {
     expect(screen.getByRole('heading', { name: 'Location:' })).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(container.querySelector('a')).toBeNull();
+  });
+
+  /**
+   * Проверяет пропсы последовательной анимации: до старта курсора нет,
+   * после старта значение набирается и остаётся, а по завершении вызывается
+   * `onTypingComplete`.
+   */
+  it('types the value after start and reports completion', () => {
+    vi.useFakeTimers();
+    const onTypingComplete = vi.fn();
+    const item = createItem({
+      id: 'telegram',
+      title: 'Telegram',
+      icon: 'telegram',
+      link: { href: 'https://t.me/mikhail3468', label: '@mikhail3468' },
+    });
+
+    const { container, rerender, unmount } = render(
+      <ContactItem
+        item={item}
+        isStarted={false}
+        isActive={false}
+        onTypingComplete={onTypingComplete}
+      />,
+    );
+
+    try {
+      const visualText = () => container.querySelector('.animation-typing__text');
+      expect(visualText()?.textContent).toBe('');
+      expect(container.querySelector('.typing-cursor')).not.toBeInTheDocument();
+
+      rerender(<ContactItem item={item} isStarted isActive onTypingComplete={onTypingComplete} />);
+      expect(container.querySelector('.typing-cursor')).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime('@mikhail3468'.length * 80);
+      });
+
+      expect(visualText()?.textContent).toBe('@mikhail3468');
+      expect(onTypingComplete).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(visualText()?.textContent).toBe('@mikhail3468');
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
   });
 });
