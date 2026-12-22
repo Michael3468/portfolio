@@ -9,7 +9,8 @@
     "bigImgSmall": "projects/15-big-sm.webp",
     "background": "rgb(0, 219, 255)",
     "gitHubLink": "https://github.com/Michael3468/bank-modern",
-    "liveDemo": "https://bank-modern-rhccoder.vercel.app/"
+    "liveDemo": "https://bank-modern-rhccoder.vercel.app/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 14,
@@ -21,7 +22,8 @@
     "bigImgSmall": "projects/14-big-sm.webp",
     "background": "rgb(76, 230, 7)",
     "gitHubLink": "https://github.com/Michael3468/mern-blog",
-    "liveDemo": "https://mern-blog-fipk.onrender.com/"
+    "liveDemo": "https://mern-blog-fipk.onrender.com/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 13,
@@ -33,7 +35,8 @@
     "bigImgSmall": "projects/13-big-sm.webp",
     "background": "rgb(98, 0, 153)",
     "gitHubLink": "https://github.com/Michael3468/twitter-clone",
-    "liveDemo": "https://twitter-clone-rhccoder.vercel.app/"
+    "liveDemo": "https://twitter-clone-rhccoder.vercel.app/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 12,
@@ -45,7 +48,8 @@
     "bigImgSmall": "projects/12-big-sm.webp",
     "background": "rgb(54, 54, 255)",
     "gitHubLink": "https://github.com/Michael3468/RangeSlider",
-    "liveDemo": "https://Michael3468.github.io/RangeSlider/"
+    "liveDemo": "https://Michael3468.github.io/RangeSlider/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 11,
@@ -57,7 +61,8 @@
     "bigImgSmall": "projects/11-big-sm.webp",
     "background": "rgb(0, 255, 143)",
     "gitHubLink": "https://github.com/Michael3468/BookingService",
-    "liveDemo": "https://Michael3468.github.io/BookingService/"
+    "liveDemo": "https://Michael3468.github.io/BookingService/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 10,
@@ -69,7 +74,8 @@
     "bigImgSmall": "projects/10-big-sm.webp",
     "background": "rgb(236, 213, 13)",
     "gitHubLink": "https://github.com/Michael3468/LuxRest",
-    "liveDemo": "https://Michael3468.github.io/LuxRest/"
+    "liveDemo": "https://Michael3468.github.io/LuxRest/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 29,
@@ -81,7 +87,8 @@
     "bigImgSmall": "testProjects/29-big-sm.webp",
     "background": "rgb(255, 178, 32)",
     "gitHubLink": "https://github.com/Michael3468/astrum-entertainment-test",
-    "liveDemo": "https://astrum-entertainment-test.vercel.app/"
+    "liveDemo": "https://astrum-entertainment-test.vercel.app/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 23,
@@ -93,7 +100,8 @@
     "bigImgSmall": "testProjects/23-big-sm.webp",
     "background": "rgb(187, 7, 167)",
     "gitHubLink": "https://github.com/Michael3468/react-test-task",
-    "liveDemo": "https://react-test-task-rhccoder.vercel.app/"
+    "liveDemo": "https://react-test-task-rhccoder.vercel.app/",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 22,
@@ -105,7 +113,8 @@
     "bigImgSmall": "testProjects/22-big-sm.webp",
     "background": "rgb(63, 251, 11)",
     "gitHubLink": "https://github.com/Michael3468/vue3-test-task-2",
-    "liveDemo": "https://vue3-test-task-2.vercel.app"
+    "liveDemo": "https://vue3-test-task-2.vercel.app",
+    "updatedAt": "2026-11-01"
   },
   {
     "id": 21,
@@ -117,6 +126,7 @@
     "bigImgSmall": "testProjects/21-big-sm.webp",
     "background": "rgb(94, 69, 185)",
     "gitHubLink": "https://github.com/Michael3468/vue-test-task",
-    "liveDemo": "https://vue-test-task-rhccoder.vercel.app/"
+    "liveDemo": "https://vue-test-task-rhccoder.vercel.app/",
+    "updatedAt": "2026-11-01"
   }
 ]

@@ -28,6 +28,8 @@ export interface ProjectMetaSource {
   readonly skills: string;
   readonly gitHubLink?: string;
   readonly liveDemo?: string;
+  /** Дата последнего изменения данных проекта (`YYYY-MM-DD`) для `lastmod` в sitemap. */
+  readonly updatedAt?: string;
 }
 
 /**
@@ -58,20 +60,22 @@ export const buildProjectPages = (projects: readonly ProjectMetaSource[]): reado
     path: `/project/${project.id}`,
     title: `${project.title} — ${SITE_NAME}`,
     description: `Skills: ${project.skills}`,
+    ogType: 'article',
+    ...(project.updatedAt === undefined ? {} : { lastmod: project.updatedAt }),
   }));
 
 /**
  * Читает необязательное строковое поле проекта из JSON.
  *
  * @param project - Проверенный объект проекта.
- * @param key - Имя поля (`gitHubLink` или `liveDemo`).
+ * @param key - Имя поля (`gitHubLink`, `liveDemo` или `updatedAt`).
  * @param index - Индекс записи в массиве (для текста ошибки).
  * @returns Значение поля или `undefined`, если поля нет.
- * @throws {TypeError} Если поле есть, но не является строкой.
+ * @throws {TypeError} Если поле есть, но не является строкой или дата в неверном формате.
  */
 const readOptionalProjectString = (
   project: object,
-  key: 'gitHubLink' | 'liveDemo',
+  key: 'gitHubLink' | 'liveDemo' | 'updatedAt',
   index: number,
 ): string | undefined => {
   if (!(key in project)) {
@@ -80,6 +84,9 @@ const readOptionalProjectString = (
 
   const value = (project as Record<string, unknown>)[key];
   if (typeof value !== 'string') {
+    throw new TypeError(`${PROJECTS_DATA_PATH}: invalid ${key} at index ${index}`);
+  }
+  if (key === 'updatedAt' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new TypeError(`${PROJECTS_DATA_PATH}: invalid ${key} at index ${index}`);
   }
 
@@ -118,6 +125,7 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
 
     const gitHubLink = readOptionalProjectString(project, 'gitHubLink', index);
     const liveDemo = readOptionalProjectString(project, 'liveDemo', index);
+    const updatedAt = readOptionalProjectString(project, 'updatedAt', index);
 
     return {
       id: project.id,
@@ -125,6 +133,7 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
       skills: project.skills,
       ...(gitHubLink === undefined ? {} : { gitHubLink }),
       ...(liveDemo === undefined ? {} : { liveDemo }),
+      ...(updatedAt === undefined ? {} : { updatedAt }),
     };
   });
 };
@@ -174,7 +183,7 @@ export const renderHead = (
     `<meta property="og:title" content="${escapeAttr(page.title)}" />`,
     `<meta property="og:description" content="${escapeAttr(page.description)}" />`,
     `<meta property="og:url" content="${escapeAttr(url)}" />`,
-    '<meta property="og:type" content="website" />',
+    `<meta property="og:type" content="${page.ogType ?? 'website'}" />`,
     `<meta property="og:site_name" content="${escapeAttr(SITE_NAME)}" />`,
     `<meta property="og:image" content="${imageUrl}" />`,
     `<meta property="og:image:width" content="${OG_IMAGE.width}" />`,
@@ -217,6 +226,9 @@ export const renderRedirects = (): string => '/* /404.html 404\n';
  * статические страницы проектов. Страницы с `noindex` (например, `/contacts`)
  * намеренно не попадают в карту сайта.
  *
+ * `lastmod` выводится только для страниц с явно заданной датой `page.lastmod`:
+ * так в карту не попадают недостоверные даты сборки.
+ *
  * @param pages - Страницы для карты сайта.
  * @param siteUrl - Базовый адрес сайта (по умолчанию `SITE_URL`).
  * @returns Содержимое `sitemap.xml`.
@@ -226,7 +238,10 @@ export const renderSitemap = (
   siteUrl: string = SITE_URL,
 ): string => {
   const urls = pages
-    .map((page) => `  <url>\n    <loc>${escapeAttr(buildUrl(page.path, siteUrl))}</loc>\n  </url>`)
+    .map((page) => {
+      const lastmod = page.lastmod ? `\n    <lastmod>${escapeAttr(page.lastmod)}</lastmod>` : '';
+      return `  <url>\n    <loc>${escapeAttr(buildUrl(page.path, siteUrl))}</loc>${lastmod}\n  </url>`;
+    })
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 };

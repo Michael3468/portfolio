@@ -114,6 +114,7 @@ export default function Project() {
           title: `${project.title} — ${SITE_NAME}`,
           description: `Skills: ${project.skills}`,
           path: `/project/${project.id}`,
+          ogType: 'article',
           jsonLd: buildProjectJsonLd(project),
         }
       : {

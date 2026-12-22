@@ -30,10 +30,24 @@ export const THEME_COLORS = {
   dark: '#252526',
 } as const;
 
+/** Тип страницы для Open Graph: обычная страница сайта или статья/проект. */
+export type OpenGraphType = 'website' | 'article';
+
 export interface PageMeta {
   readonly path: string;
   readonly title: string;
   readonly description: string;
+  /**
+   * Тип Open Graph (`og:type`). По умолчанию `website`;
+   * для страниц проектов используется `article`.
+   */
+  readonly ogType?: OpenGraphType;
+  /**
+   * Дата последнего изменения содержимого страницы в формате `YYYY-MM-DD`.
+   * Выводится в `sitemap.xml` как `<lastmod>`. Если дата неизвестна,
+   * тег не добавляется: недостоверный `lastmod` поисковики игнорируют.
+   */
+  readonly lastmod?: string;
   /**
    * Запретить индексацию страницы поисковыми системами.
    *
@@ -84,11 +98,13 @@ export const PAGES = {
     path: '/',
     title: 'Portfolio — Mikhail, Full-Stack Developer',
     description: 'Portfolio of Mikhail — Full-Stack Developer: skills, projects and contacts.',
+    lastmod: '2026-12-23',
   },
   projects: {
     path: '/projects',
     title: 'Projects — Portfolio',
     description: 'Projects and test tasks built with React, TypeScript and Vite.',
+    lastmod: '2026-12-23',
   },
   contacts: {
     path: '/contacts',

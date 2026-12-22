@@ -336,9 +336,10 @@ portfolio/
 - пишет `dist/404.html` — статическую 404-страницу с `noindex` и без canonical,
   а также `dist/_redirects` (`/* /404.html 404`) для Netlify и Cloudflare Pages;
 - пишет `dist/robots.txt` (со ссылкой на sitemap) и `dist/sitemap.xml`, куда входят
-  как индексируемые статические страницы, так и все страницы проектов; у каждого URL
-  есть `<lastmod>` с датой сборки в формате `YYYY-MM-DD` (её можно переопределить
-  параметром `renderSitemap`).
+  как индексируемые статические страницы, так и все страницы проектов. `<lastmod>`
+  выводится только при явно заданной дате изменения контента (`lastmod` у страниц
+  в `PAGES` и `updatedAt` у проектов в `projects.json`, формат `YYYY-MM-DD`): дата
+  сборки не используется, чтобы не давать поисковикам недостоверный сигнал.
 
 Для Nginx в репозитории лежит пример [`deploy/nginx.conf.example`](./deploy/nginx.conf.example)
 с `try_files $uri $uri/ =404` и `error_page 404 /404.html`. На GitHub Pages
@@ -377,7 +378,8 @@ portfolio/
 
 ## Контент: данные и изображения
 
-- Проекты и тестовые задания хранятся в `src/shared/data/projects.json`.
+- Проекты и тестовые задания хранятся в `src/shared/data/projects.json`
+  (поле `updatedAt` задаёт дату последнего изменения для `<lastmod>` в `sitemap.xml`).
   `src/shared/constants/projects.ts` мапит его в `ProjectItem`, а URL картинок
   разрешает через экспортируемую функцию `resolveImage` (по `import.meta.glob`
   из `src/shared/assets/img/**/*.webp`) — опечатка в имени файла ломает сборку

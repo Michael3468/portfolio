@@ -66,6 +66,7 @@ describe('renderHead', () => {
     expect(html).toContain('<meta name="robots" content="index, follow" />');
     expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/projects" />`);
     expect(html).toContain(`<meta property="og:url" content="${SITE_URL}/projects" />`);
+    expect(html).toContain('<meta property="og:type" content="website" />');
     expect(html).toContain(`<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`);
     expect(html).toContain(`<meta property="og:image:width" content="${OG_IMAGE.width}" />`);
     expect(html).toContain(`<meta property="og:image:height" content="${OG_IMAGE.height}" />`);
@@ -171,12 +172,14 @@ describe('renderHead', () => {
       path: '/project/15',
       title: 'React Landing — Portfolio',
       description: 'Skills: React',
+      ogType: 'article',
       jsonLd: {
         '@context': 'https://schema.org',
         '@graph': [{ '@type': 'CreativeWork', name: 'React Landing' }],
       },
     });
 
+    expect(projectHtml).toContain('<meta property="og:type" content="article" />');
     expect(projectHtml).toContain(
       '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"React Landing"}]}</script>',
     );
@@ -210,7 +213,12 @@ describe('buildProjectPages', () => {
    */
   it('builds a page for every project', () => {
     const pages = buildProjectPages([
-      { id: 15, title: 'React Landing', skills: 'React, Vite' },
+      {
+        id: 15,
+        title: 'React Landing',
+        skills: 'React, Vite',
+        updatedAt: '2026-11-01',
+      },
       { id: 29, title: 'Another Project', skills: 'TypeScript' },
     ]);
 
@@ -219,11 +227,14 @@ describe('buildProjectPages', () => {
         path: '/project/15',
         title: 'React Landing — Portfolio',
         description: 'Skills: React, Vite',
+        ogType: 'article',
+        lastmod: '2026-11-01',
       },
       {
         path: '/project/29',
         title: 'Another Project — Portfolio',
         description: 'Skills: TypeScript',
+        ogType: 'article',
       },
     ]);
   });
@@ -290,7 +301,7 @@ describe('readProjects', () => {
   /**
    * Проверяет, что ссылки GitHub и Live Demo читаются, если они заданы в JSON.
    */
-  it('reads optional project links when present', () => {
+  it('reads optional project links and updatedAt when present', () => {
     const root = writeProjects([
       {
         id: 15,
@@ -298,6 +309,7 @@ describe('readProjects', () => {
         skills: 'React',
         gitHubLink: 'https://github.com/Michael3468/bank-modern',
         liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
+        updatedAt: '2026-11-01',
       },
     ]);
 
@@ -308,6 +320,7 @@ describe('readProjects', () => {
         skills: 'React',
         gitHubLink: 'https://github.com/Michael3468/bank-modern',
         liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
+        updatedAt: '2026-11-01',
       },
     ]);
   });
@@ -335,6 +348,29 @@ describe('readProjects', () => {
     ]);
 
     expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid liveDemo at index 0`);
+  });
+
+  /**
+   * Проверяет, что неверный формат даты обновления проекта вызывает `TypeError`.
+   */
+  it('throws a TypeError when updatedAt is not an ISO date', () => {
+    const root = writeProjects([
+      { id: 15, title: 'React Landing', skills: 'React', updatedAt: '01.11.2026' },
+    ]);
+
+    expect(() => readProjects(root)).toThrow(TypeError);
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid updatedAt at index 0`);
+  });
+
+  /**
+   * Проверяет, что нестроковое значение даты обновления также вызывает `TypeError`.
+   */
+  it('throws a TypeError when updatedAt is not a string', () => {
+    const root = writeProjects([
+      { id: 15, title: 'React Landing', skills: 'React', updatedAt: 20261101 },
+    ]);
+
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid updatedAt at index 0`);
   });
 
   /**
@@ -390,13 +426,33 @@ describe('renderSitemap', () => {
   });
 
   /**
-   * Проверяет, что в sitemap можно добавить страницы проектов.
+   * Проверяет, что для страниц с явной датой выводится `<lastmod>`,
+   * а для страниц без даты тег не добавляется.
    */
-  it('includes project pages passed by the plugin', () => {
-    const projectPages = buildProjectPages([{ id: 15, title: 'React Landing', skills: 'React' }]);
+  it('renders lastmod only for pages with an explicit date', () => {
+    const sitemap = renderSitemap([
+      { path: '/', title: 'Home', description: 'Home', lastmod: '2026-12-23' },
+      { path: '/projects', title: 'Projects', description: 'Projects' },
+    ]);
+
+    expect(sitemap).toContain(`<loc>${SITE_URL}/</loc>\n    <lastmod>2026-12-23</lastmod>`);
+    expect(sitemap).toContain(`<loc>${SITE_URL}/projects</loc>\n  </url>`);
+    expect(sitemap).not.toContain(`<loc>${SITE_URL}/projects</loc>\n    <lastmod>`);
+    expect(sitemap.match(/<lastmod>/g)).toHaveLength(1);
+  });
+
+  /**
+   * Проверяет, что в sitemap можно добавить страницы проектов с их датами обновления.
+   */
+  it('includes project pages passed by the plugin with their lastmod', () => {
+    const projectPages = buildProjectPages([
+      { id: 15, title: 'React Landing', skills: 'React', updatedAt: '2026-11-01' },
+    ]);
     const sitemap = renderSitemap([...INDEXABLE_PAGES, ...projectPages]);
 
-    expect(sitemap).toContain(`<loc>${SITE_URL}/project/15</loc>`);
+    expect(sitemap).toContain(
+      `<loc>${SITE_URL}/project/15</loc>\n    <lastmod>2026-11-01</lastmod>`,
+    );
   });
 
   /**
@@ -440,7 +496,9 @@ describe('seoPlugin closeBundle', () => {
     fs.mkdirSync(projectsDir, { recursive: true });
     fs.writeFileSync(
       path.join(tempRoot, PROJECTS_DATA_PATH),
-      JSON.stringify([{ id: 15, title: 'React Landing', skills: 'React, Vite' }]),
+      JSON.stringify([
+        { id: 15, title: 'React Landing', skills: 'React, Vite', updatedAt: '2026-11-01' },
+      ]),
     );
 
     const plugin = seoPlugin();
@@ -458,6 +516,7 @@ describe('seoPlugin closeBundle', () => {
       expect(html).not.toContain(SEO_HEAD_MARKER);
       expect(html).toContain(`<title>${page.title}</title>`);
       expect(html).toContain(`<link rel="canonical" href="${SITE_URL}${page.path}" />`);
+      expect(html).toContain('<meta property="og:type" content="website" />');
     }
 
     // Главная и список проектов содержат JSON-LD, контакты — нет.
@@ -477,6 +536,7 @@ describe('seoPlugin closeBundle', () => {
     const projectHtml = fs.readFileSync(path.join(outDir, 'project', '15', 'index.html'), 'utf8');
     expect(projectHtml).toContain('<title>React Landing — Portfolio</title>');
     expect(projectHtml).toContain(`<link rel="canonical" href="${SITE_URL}/project/15" />`);
+    expect(projectHtml).toContain('<meta property="og:type" content="article" />');
     expect(projectHtml).toContain(
       `<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`,
     );
@@ -493,10 +553,13 @@ describe('seoPlugin closeBundle', () => {
     expect(fs.readFileSync(path.join(outDir, 'robots.txt'), 'utf8')).toBe(renderRobots());
     const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
     expect(sitemap).toContain(`<loc>${SITE_URL}/project/15</loc>`);
+    expect(sitemap).toContain('<lastmod>2026-11-01</lastmod>');
     expect(sitemap).toBe(
       renderSitemap([
         ...INDEXABLE_PAGES,
-        ...buildProjectPages([{ id: 15, title: 'React Landing', skills: 'React, Vite' }]),
+        ...buildProjectPages([
+          { id: 15, title: 'React Landing', skills: 'React, Vite', updatedAt: '2026-11-01' },
+        ]),
       ]),
     );
   });
