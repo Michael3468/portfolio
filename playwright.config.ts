@@ -14,6 +14,9 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.e2e.ts',
   fullyParallel: true,
+  // Ограничиваем параллельность: при запуске 8 Chromium одновременно браузеры
+  // периодически падали с «Target crashed» / таймаутом запуска на машинах разработчиков.
+  workers: 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',

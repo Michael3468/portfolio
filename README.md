@@ -577,7 +577,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 ## Тесты
 
 Юнит-тесты запускаются через Vitest (`environment: jsdom`, `setupFiles: ./src/setupTests.ts`,
-`pool: vmThreads` на один воркер-поток для всех файлов). `src/setupTests.ts` подключает матчеры
+`pool: forks` — каждый тестовый файл в отдельном процессе; это стабильнее `vmThreads`,
+который периодически падал с segfault на Node 24). `src/setupTests.ts` подключает матчеры
 `@testing-library/jest-dom/vitest` и устанавливает управляемый мок `window.matchMedia`
 (`src/test/matchMedia.ts`), необходимый для компонентов, читающих `prefers-reduced-motion`
 в jsdom. Мок хранит `matches` по каждому медиазапросу, поддерживает подписки на событие
@@ -738,7 +739,8 @@ npm run test:a11y  # сборка + playwright test --grep @a11y
 двойного запуска a11y-тестов.
 
 Playwright запускает `scripts/serve-static.mjs` на порту 4174 (см. `playwright.config.ts`)
-и гоняет тесты в chromium. Сервер не делает SPA-fallback: если `/project/15` открылся,
+и гоняет тесты в chromium (`workers: 4`, чтобы одновременный запуск браузеров не приводил
+к падениям «Target crashed» и таймаутам запуска). Сервер не делает SPA-fallback: если `/project/15` открылся,
 значит `dist/project/15/index.html` действительно был сгенерирован. Поэтому e2e проверяют
 поведение, близкое к GitHub Pages / Nginx, а не возможности `vite preview`.
 

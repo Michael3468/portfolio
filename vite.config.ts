@@ -22,8 +22,10 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/setupTests.ts'],
       css: false,
-      // Один воркер-поток на несколько файлов: jsdom не создаётся заново для каждого файла
-      pool: 'vmThreads',
+      // Пул forks запускает каждый тестовый файл в отдельном процессе: стабильнее
+      // vmThreads (который периодически падал с segfault на Node 24) и не делит
+      // jsdom-окружение между файлами.
+      pool: 'forks',
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html'],
