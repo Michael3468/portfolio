@@ -17,7 +17,7 @@ export const OG_IMAGE = {
   width: 1200,
   height: 630,
   type: 'image/png',
-  alt: 'Portfolio — Mikhail, frontend developer',
+  alt: 'Portfolio — Mikhail, Full-Stack Developer',
 } as const;
 
 /** Тип карточки Twitter с крупным превью-изображением. */
@@ -73,8 +73,8 @@ export const PROJECT_NOT_FOUND_PAGE: PageMeta = {
 export const PAGES = {
   home: {
     path: '/',
-    title: 'Portfolio — Mikhail, frontend developer',
-    description: 'Portfolio of Mikhail — frontend developer: skills, projects and contacts.',
+    title: 'Portfolio — Mikhail, Full-Stack Developer',
+    description: 'Portfolio of Mikhail — Full-Stack Developer: skills, projects and contacts.',
   },
   projects: {
     path: '/projects',
