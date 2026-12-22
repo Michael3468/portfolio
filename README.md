@@ -93,7 +93,7 @@ portfolio/
 ├── .prettierrc                  # конфиг Prettier
 ├── .gitignore
 ├── .nvmrc                       # v24.16.0
-├── public/                      # favicon.ico, logo192/512.png, manifest.json
+├── public/                      # favicon.ico, logo192/512.png, og-image.png (1200×630), manifest.json
 │                                # (robots.txt и sitemap.xml в public/ нет: их генерирует seo-плагин
 │                                #  при сборке прямо в dist/, см. раздел «SEO и мета-теги»)
 └── src/
@@ -324,8 +324,8 @@ portfolio/
 
 - для каждой страницы из `STATIC_PAGES` (`src/shared/constants/seo.ts`) создаёт
   `dist/<path>/index.html`, подставляя на место маркера `<!--seo-head-->` из шаблона
-  `title`, `description`, `robots`, `canonical` и Open Graph — чтобы краулеры, не
-  выполняющие JavaScript, видели правильные метаданные;
+  `title`, `description`, `robots`, `canonical`, Open Graph и Twitter Cards — чтобы
+  краулеры, не выполняющие JavaScript, видели правильные метаданные;
 - для каждого проекта и тестового задания из `src/shared/data/projects.json` создаёт
   `dist/project/<id>/index.html` с заголовком `<title>{title} — Portfolio</title>`,
   описанием `Skills: …` и canonical на `/project/<id>`. Поэтому прямой заход
@@ -343,13 +343,17 @@ portfolio/
 Клиентские метаданные (для SPA-переходов и цветных страниц) обновляет
 `src/hooks/useDocumentMeta.ts`: `upsertMeta`/`upsertCanonical` управляют `<meta>` и
 `<link>` в `<head>`, а `App.tsx` выставляет `theme-color` под выбранную тему
-(`THEME_COLORS` в `src/shared/constants/seo.ts`).
+(`THEME_COLORS` в `src/shared/constants/seo.ts`). Для превью ссылок в Telegram и
+соцсетях выводятся `og:image` и Twitter Cards (`twitter:card=summary_large_image`,
+`twitter:title`, `twitter:description`, `twitter:image`) с абсолютным URL
+`${SITE_URL}/og-image.png`; параметры изображения (`OG_IMAGE` — путь, 1200×630, тип и alt)
+заданы в `src/shared/constants/seo.ts`, а сам файл лежит в `public/og-image.png`.
 
 > В `src/shared/constants/siteUrl.ts` задан продовый адрес сайта по умолчанию —
 > `https://portfolio-react.layero.app` (`DEFAULT_SITE_URL`). Его можно переопределить
 > переменной окружения `VITE_SITE_URL` (например, в настройках Vercel): адрес
 > нормализуется без завершающего слэша и проверяется при сборке, а canonical,
-> `og:url`, `robots.txt` и `sitemap.xml` используют один и тот же `SITE_URL`.
+> `og:url`, `og:image`, `twitter:image`, `robots.txt` и `sitemap.xml` используют один и тот же `SITE_URL`.
 
 ## Контент: данные и изображения
 

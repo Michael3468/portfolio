@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   INDEXABLE_PAGES,
   NOT_FOUND_PAGE,
+  OG_IMAGE,
   SITE_URL,
   STATIC_PAGES,
+  TWITTER_CARD,
 } from '../src/shared/constants/seo.js';
 import seoPlugin, {
   buildProjectPages,
@@ -48,7 +50,8 @@ const callPluginHook = (
  */
 describe('renderHead', () => {
   /**
-   * Проверяет, что маркер заменяется на title, description, canonical и Open Graph страницы.
+   * Проверяет, что маркер заменяется на title, description, canonical, Open Graph
+   * и Twitter Cards страницы, включая абсолютный URL картинки-превью.
    */
   it('replaces the marker with the page meta tags', () => {
     const html = renderHead(template, {
@@ -63,10 +66,21 @@ describe('renderHead', () => {
     expect(html).toContain('<meta name="robots" content="index, follow" />');
     expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/projects" />`);
     expect(html).toContain(`<meta property="og:url" content="${SITE_URL}/projects" />`);
+    expect(html).toContain(`<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`);
+    expect(html).toContain(`<meta property="og:image:width" content="${OG_IMAGE.width}" />`);
+    expect(html).toContain(`<meta property="og:image:height" content="${OG_IMAGE.height}" />`);
+    expect(html).toContain(`<meta property="og:image:type" content="${OG_IMAGE.type}" />`);
+    expect(html).toContain(`<meta property="og:image:alt" content="${OG_IMAGE.alt}" />`);
+    expect(html).toContain(`<meta name="twitter:card" content="${TWITTER_CARD}" />`);
+    expect(html).toContain('<meta name="twitter:title" content="Projects — Portfolio" />');
+    expect(html).toContain('<meta name="twitter:description" content="List of projects" />');
+    expect(html).toContain(`<meta name="twitter:image" content="${SITE_URL}${OG_IMAGE.path}" />`);
+    expect(html).toContain(`<meta name="twitter:image:alt" content="${OG_IMAGE.alt}" />`);
   });
 
   /**
-   * Проверяет, что переданный адрес сайта используется для canonical и og:url.
+   * Проверяет, что переданный адрес сайта используется для canonical, og:url
+   * и абсолютных URL картинки-превью.
    */
   it('uses the provided site URL for canonical and og:url', () => {
     const html = renderHead(
@@ -78,6 +92,12 @@ describe('renderHead', () => {
     expect(html).toContain('<link rel="canonical" href="https://staging.example.test/projects" />');
     expect(html).toContain(
       '<meta property="og:url" content="https://staging.example.test/projects" />',
+    );
+    expect(html).toContain(
+      `<meta property="og:image" content="https://staging.example.test${OG_IMAGE.path}" />`,
+    );
+    expect(html).toContain(
+      `<meta name="twitter:image" content="https://staging.example.test${OG_IMAGE.path}" />`,
     );
   });
 
@@ -347,6 +367,9 @@ describe('seoPlugin closeBundle', () => {
     const projectHtml = fs.readFileSync(path.join(outDir, 'project', '15', 'index.html'), 'utf8');
     expect(projectHtml).toContain('<title>React Landing — Portfolio</title>');
     expect(projectHtml).toContain(`<link rel="canonical" href="${SITE_URL}/project/15" />`);
+    expect(projectHtml).toContain(
+      `<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`,
+    );
 
     // 404.html и fallback для Netlify / Cloudflare Pages
     const notFoundHtml = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');

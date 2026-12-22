@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   INDEXABLE_PAGES,
+  OG_IMAGE,
   PAGES,
   SITE_NAME,
   SITE_URL,
   STATIC_PAGES,
   THEME_COLORS,
+  TWITTER_CARD,
   buildUrl,
 } from './seo';
 
@@ -38,6 +40,18 @@ describe('SEO constants', () => {
     expect(THEME_COLORS.light).toMatch(/^#[0-9a-f]{6}$/i);
     expect(THEME_COLORS.dark).toMatch(/^#[0-9a-f]{6}$/i);
     expect(THEME_COLORS.light).not.toBe(THEME_COLORS.dark);
+  });
+
+  /**
+   * Проверяет параметры изображения для превью ссылок и тип карточки Twitter.
+   */
+  it('defines the social preview image and Twitter card type', () => {
+    expect(OG_IMAGE.path).toBe('/og-image.png');
+    expect(OG_IMAGE.width).toBe(1200);
+    expect(OG_IMAGE.height).toBe(630);
+    expect(OG_IMAGE.type).toBe('image/png');
+    expect(OG_IMAGE.alt.length).toBeGreaterThan(0);
+    expect(TWITTER_CARD).toBe('summary_large_image');
   });
 });
 

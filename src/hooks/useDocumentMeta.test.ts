@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { SITE_NAME, SITE_URL } from '@/shared/constants/seo';
+import { OG_IMAGE, SITE_NAME, SITE_URL, TWITTER_CARD } from '@/shared/constants/seo';
 
 import { useDocumentMeta } from './useDocumentMeta';
 
 /**
  * Тесты хука useDocumentMeta: проверяют title, description, robots,
- * canonical и Open Graph-теги, а также обновление при смене параметров.
+ * canonical, Open Graph и Twitter Cards, а также обновление при смене параметров.
  */
 describe('useDocumentMeta', () => {
   afterEach(() => {
@@ -92,6 +92,57 @@ describe('useDocumentMeta', () => {
     expect(document.querySelector('meta[property="og:site_name"]')).toHaveAttribute(
       'content',
       SITE_NAME,
+    );
+  });
+
+  /**
+   * Проверяет Open Graph и Twitter Cards для изображения-превью.
+   */
+  it('sets Open Graph image and Twitter Cards tags', () => {
+    renderHook(() =>
+      useDocumentMeta({ title: 'Projects — Portfolio', description: 'List', path: '/projects' }),
+    );
+
+    const imageUrl = `${SITE_URL}${OG_IMAGE.path}`;
+    expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      imageUrl,
+    );
+    expect(document.querySelector('meta[property="og:image:width"]')).toHaveAttribute(
+      'content',
+      String(OG_IMAGE.width),
+    );
+    expect(document.querySelector('meta[property="og:image:height"]')).toHaveAttribute(
+      'content',
+      String(OG_IMAGE.height),
+    );
+    expect(document.querySelector('meta[property="og:image:type"]')).toHaveAttribute(
+      'content',
+      OG_IMAGE.type,
+    );
+    expect(document.querySelector('meta[property="og:image:alt"]')).toHaveAttribute(
+      'content',
+      OG_IMAGE.alt,
+    );
+    expect(document.querySelector('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      TWITTER_CARD,
+    );
+    expect(document.querySelector('meta[name="twitter:title"]')).toHaveAttribute(
+      'content',
+      'Projects — Portfolio',
+    );
+    expect(document.querySelector('meta[name="twitter:description"]')).toHaveAttribute(
+      'content',
+      'List',
+    );
+    expect(document.querySelector('meta[name="twitter:image"]')).toHaveAttribute(
+      'content',
+      imageUrl,
+    );
+    expect(document.querySelector('meta[name="twitter:image:alt"]')).toHaveAttribute(
+      'content',
+      OG_IMAGE.alt,
     );
   });
 

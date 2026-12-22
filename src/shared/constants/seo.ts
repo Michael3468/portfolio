@@ -11,6 +11,18 @@ export const SITE_URL = getSiteUrlFromEnv(viteEnv);
 
 export const SITE_NAME = 'Portfolio';
 
+/** Изображение для превью ссылок в соцсетях и мессенджерах (лежит в `public/`). */
+export const OG_IMAGE = {
+  path: '/og-image.png',
+  width: 1200,
+  height: 630,
+  type: 'image/png',
+  alt: 'Portfolio — Mikhail, frontend developer',
+} as const;
+
+/** Тип карточки Twitter с крупным превью-изображением. */
+export const TWITTER_CARD = 'summary_large_image';
+
 /** Цвета адресной строки / шапки браузера под каждую тему (совпадают с фоном страницы). */
 export const THEME_COLORS = {
   light: '#c1c1c1',

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { buildUrl, SITE_NAME } from '@/shared/constants/seo';
+import { buildUrl, OG_IMAGE, SITE_NAME, TWITTER_CARD } from '@/shared/constants/seo';
 
 export interface DocumentMeta {
   readonly title: string;
@@ -53,7 +53,7 @@ const removeCanonical = (): void => {
 };
 
 /**
- * Выставляет title, description, robots, canonical и основные Open Graph-теги
+ * Выставляет title, description, robots, canonical, Open Graph и Twitter Cards
  * для текущей страницы. Работает на клиенте: для краулеров, которые не выполняют
  * JavaScript, теги дополнительно прописываются при сборке (см. vite-plugins/seo.ts).
  *
@@ -68,6 +68,7 @@ export const useDocumentMeta = ({
 }: DocumentMeta): void => {
   useEffect(() => {
     const url = buildUrl(path);
+    const imageUrl = buildUrl(OG_IMAGE.path);
 
     document.title = title;
     upsertMeta('name', 'description', description);
@@ -82,5 +83,15 @@ export const useDocumentMeta = ({
     upsertMeta('property', 'og:url', url);
     upsertMeta('property', 'og:type', 'website');
     upsertMeta('property', 'og:site_name', SITE_NAME);
+    upsertMeta('property', 'og:image', imageUrl);
+    upsertMeta('property', 'og:image:width', String(OG_IMAGE.width));
+    upsertMeta('property', 'og:image:height', String(OG_IMAGE.height));
+    upsertMeta('property', 'og:image:type', OG_IMAGE.type);
+    upsertMeta('property', 'og:image:alt', OG_IMAGE.alt);
+    upsertMeta('name', 'twitter:card', TWITTER_CARD);
+    upsertMeta('name', 'twitter:title', title);
+    upsertMeta('name', 'twitter:description', description);
+    upsertMeta('name', 'twitter:image', imageUrl);
+    upsertMeta('name', 'twitter:image:alt', OG_IMAGE.alt);
   }, [title, description, path, noindex, canonical]);
 };

@@ -6,10 +6,12 @@ import {
   buildUrl,
   INDEXABLE_PAGES,
   NOT_FOUND_PAGE,
+  OG_IMAGE,
   type PageMeta,
   SITE_NAME,
   SITE_URL,
   STATIC_PAGES,
+  TWITTER_CARD,
 } from '../src/shared/constants/seo.js';
 
 /** Маркер в index.html, на место которого плагин вставляет мета-теги страницы. */
@@ -90,8 +92,9 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
 };
 
 /**
- * Подставляет на место маркера в шаблоне title, description, robots, canonical
- * и Open Graph для конкретной страницы. Нужно для краулеров, которые не выполняют JavaScript.
+ * Подставляет на место маркера в шаблоне title, description, robots, canonical,
+ * Open Graph и Twitter Cards для конкретной страницы. Нужно для краулеров,
+ * которые не выполняют JavaScript.
  *
  * Значение `robots` зависит от флага `page.noindex`: для страницы контактов
  * в собранный HTML попадает `noindex, nofollow`, поэтому поисковые системы
@@ -118,6 +121,7 @@ export const renderHead = (
   // Для 404 canonical не выводится: страница не должна указывать на другой URL.
   const canonical =
     page.canonical === false ? [] : [`<link rel="canonical" href="${escapeAttr(url)}" />`];
+  const imageUrl = escapeAttr(buildUrl(OG_IMAGE.path, siteUrl));
   const tags = [
     `<title>${escapeAttr(page.title)}</title>`,
     `<meta name="description" content="${escapeAttr(page.description)}" />`,
@@ -128,6 +132,16 @@ export const renderHead = (
     `<meta property="og:url" content="${escapeAttr(url)}" />`,
     '<meta property="og:type" content="website" />',
     `<meta property="og:site_name" content="${escapeAttr(SITE_NAME)}" />`,
+    `<meta property="og:image" content="${imageUrl}" />`,
+    `<meta property="og:image:width" content="${OG_IMAGE.width}" />`,
+    `<meta property="og:image:height" content="${OG_IMAGE.height}" />`,
+    `<meta property="og:image:type" content="${OG_IMAGE.type}" />`,
+    `<meta property="og:image:alt" content="${escapeAttr(OG_IMAGE.alt)}" />`,
+    `<meta name="twitter:card" content="${TWITTER_CARD}" />`,
+    `<meta name="twitter:title" content="${escapeAttr(page.title)}" />`,
+    `<meta name="twitter:description" content="${escapeAttr(page.description)}" />`,
+    `<meta name="twitter:image" content="${imageUrl}" />`,
+    `<meta name="twitter:image:alt" content="${escapeAttr(OG_IMAGE.alt)}" />`,
   ].join('\n    ');
 
   return template.replace(SEO_HEAD_MARKER, () => tags);

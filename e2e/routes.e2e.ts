@@ -4,9 +4,11 @@ import { loadEnv } from 'vite';
 
 import {
   NOT_FOUND_PAGE,
+  OG_IMAGE,
   PAGES,
   PROJECT_NOT_FOUND_PAGE,
   SITE_NAME,
+  TWITTER_CARD,
 } from '../src/shared/constants/seo';
 import { resolveSiteUrl } from '../src/shared/constants/siteUrl';
 
@@ -395,7 +397,17 @@ test('project pages are prerendered as static HTML without JavaScript', async ({
   expect(html).toContain(`<title>${sampleProject.title} — ${SITE_NAME}</title>`);
   expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/project/${sampleProject.id}" />`);
   expect(html).toContain('<meta name="robots" content="index, follow" />');
+  expect(html).toContain(`<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`);
+  expect(html).toContain(`<meta name="twitter:card" content="${TWITTER_CARD}" />`);
   expect(html).toContain('id="root"');
+});
+
+test('social preview image is served as PNG', async ({ request }) => {
+  const response = await request.get(OG_IMAGE.path);
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toBe('image/png');
+  expect((await response.body()).byteLength).toBeGreaterThan(0);
 });
 
 test('unknown routes return the static 404 page with status 404', async ({ request }) => {
@@ -532,6 +544,15 @@ test('project page exposes its own title, canonical, description and Open Graph'
   );
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', SITE_NAME);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    `${SITE_URL}${OG_IMAGE.path}`,
+  );
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', TWITTER_CARD);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+    'content',
+    `${SITE_URL}${OG_IMAGE.path}`,
+  );
 });
 
 test('unknown project id is closed from indexing with its own title', async ({ page }) => {
