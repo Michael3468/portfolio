@@ -245,6 +245,10 @@ describe('Project page', () => {
       'content',
       'Skills: React, TailwindCSS, Vite',
     );
+    expect(document.querySelector('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'article',
+    );
 
     const jsonLd = JSON.parse(
       document.querySelector('script[type="application/ld+json"]')?.textContent ?? '',

@@ -336,7 +336,9 @@ portfolio/
 - пишет `dist/404.html` — статическую 404-страницу с `noindex` и без canonical,
   а также `dist/_redirects` (`/* /404.html 404`) для Netlify и Cloudflare Pages;
 - пишет `dist/robots.txt` (со ссылкой на sitemap) и `dist/sitemap.xml`, куда входят
-  как индексируемые статические страницы, так и все страницы проектов.
+  как индексируемые статические страницы, так и все страницы проектов; у каждого URL
+  есть `<lastmod>` с датой сборки в формате `YYYY-MM-DD` (её можно переопределить
+  параметром `renderSitemap`).
 
 Для Nginx в репозитории лежит пример [`deploy/nginx.conf.example`](./deploy/nginx.conf.example)
 с `try_files $uri $uri/ =404` и `error_page 404 /404.html`. На GitHub Pages
@@ -346,7 +348,9 @@ portfolio/
 Клиентские метаданные (для SPA-переходов и цветных страниц) обновляет
 `src/hooks/useDocumentMeta.ts`: `upsertMeta`/`upsertCanonical` управляют `<meta>` и
 `<link>` в `<head>`, а `App.tsx` выставляет `theme-color` под выбранную тему
-(`THEME_COLORS` в `src/shared/constants/seo.ts`). Для превью ссылок в Telegram и
+(`THEME_COLORS` в `src/shared/constants/seo.ts`). В `og:type` для обычных страниц
+выводится `website`, а для страниц проектов — `article` (поле `ogType` в `PageMeta`
+и `DocumentMeta`). Для превью ссылок в Telegram и
 соцсетях выводятся `og:image` и Twitter Cards (`twitter:card=summary_large_image`,
 `twitter:title`, `twitter:description`, `twitter:image`) с абсолютным URL
 `${SITE_URL}/og-image.png`; параметры изображения (`OG_IMAGE` — путь, 1200×630, тип и alt)

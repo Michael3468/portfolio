@@ -1,6 +1,12 @@
 import { useEffect } from 'react';
 
-import { buildUrl, OG_IMAGE, SITE_NAME, TWITTER_CARD } from '@/shared/constants/seo';
+import {
+  buildUrl,
+  OG_IMAGE,
+  type OpenGraphType,
+  SITE_NAME,
+  TWITTER_CARD,
+} from '@/shared/constants/seo';
 import { buildPageJsonLd, serializeJsonLd } from '@/shared/lib';
 import type { JsonLdDocument } from '@/shared/types';
 
@@ -9,6 +15,11 @@ export interface DocumentMeta {
   readonly description: string;
   /** Путь страницы, например `/projects`. */
   readonly path: string;
+  /**
+   * Тип Open Graph (`og:type`). По умолчанию `website`;
+   * для страниц проектов используется `article`.
+   */
+  readonly ogType?: OpenGraphType;
   /**
    * Если `true`, страница закрывается от индексации:
    * выставляется `<meta name="robots" content="noindex, nofollow" />`.
@@ -94,6 +105,7 @@ export const useDocumentMeta = ({
   title,
   description,
   path,
+  ogType = 'website',
   noindex = false,
   canonical = true,
   jsonLd,
@@ -121,7 +133,7 @@ export const useDocumentMeta = ({
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', url);
-    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:type', ogType);
     upsertMeta('property', 'og:site_name', SITE_NAME);
     upsertMeta('property', 'og:image', imageUrl);
     upsertMeta('property', 'og:image:width', String(OG_IMAGE.width));
@@ -133,5 +145,5 @@ export const useDocumentMeta = ({
     upsertMeta('name', 'twitter:description', description);
     upsertMeta('name', 'twitter:image', imageUrl);
     upsertMeta('name', 'twitter:image:alt', OG_IMAGE.alt);
-  }, [title, description, path, noindex, canonical, jsonLdText]);
+  }, [title, description, path, ogType, noindex, canonical, jsonLdText]);
 };

@@ -96,6 +96,25 @@ describe('useDocumentMeta', () => {
   });
 
   /**
+   * Проверяет, что для проекта можно задать тип Open Graph `article`.
+   */
+  it('sets og:type to article for project pages', () => {
+    renderHook(() =>
+      useDocumentMeta({
+        title: 'React Landing — Portfolio',
+        description: 'Skills: React',
+        path: '/project/15',
+        ogType: 'article',
+      }),
+    );
+
+    expect(document.querySelector('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'article',
+    );
+  });
+
+  /**
    * Проверяет Open Graph и Twitter Cards для изображения-превью.
    */
   it('sets Open Graph image and Twitter Cards tags', () => {

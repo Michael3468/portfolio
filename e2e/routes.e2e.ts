@@ -571,7 +571,7 @@ test('project page exposes its own title, canonical, description and Open Graph'
     'content',
     `${SITE_URL}/project/${sampleProject.id}`,
   );
-  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', SITE_NAME);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
