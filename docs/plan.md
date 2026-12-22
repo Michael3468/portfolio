@@ -4,7 +4,6 @@
 
 ## 6. SEO
 
-- **Нет `og:image` и Twitter Cards** ([`renderHead()`](vite-plugins/seo.ts:126), [`useDocumentMeta`](src/hooks/useDocumentMeta.ts:80)) — превью без картинки. _(High)_
 - **Нет JSON-LD** (`Person`/`WebSite`, `BreadcrumbList`/`CreativeWork`). _(Medium)_
 - **`sitemap.xml` без `lastmod`** ([`renderSitemap()`](vite-plugins/seo.ts:164)); **`og:type` всегда `website`**, для проектов логичнее `article` ([`useDocumentMeta.ts`](src/hooks/useDocumentMeta.ts:83)). _(Low)_
 
