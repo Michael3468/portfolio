@@ -18,7 +18,8 @@ export default defineConfig({
   // периодически падали с «Target crashed» / таймаутом запуска на машинах разработчиков.
   workers: 4,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // Локально один повтор на случай редкого падения браузера («Target crashed»).
+  retries: process.env.CI ? 2 : 1,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

@@ -22,10 +22,11 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/setupTests.ts'],
       css: false,
-      // Пул forks запускает каждый тестовый файл в отдельном процессе: стабильнее
-      // vmThreads (который периодически падал с segfault на Node 24) и не делит
-      // jsdom-окружение между файлами.
+      // Пул forks запускает каждый тестовый файл в отдельном процессе. Два воркера
+      // одновременно — компромисс скорости и стабильности: при большем числе
+      // параллельно стартующих Node-процессов они периодически падали с SIGSEGV.
       pool: 'forks',
+      maxWorkers: 2,
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html'],
