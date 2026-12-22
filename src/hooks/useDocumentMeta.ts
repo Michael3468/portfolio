@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 
 import { buildUrl, OG_IMAGE, SITE_NAME, TWITTER_CARD } from '@/shared/constants/seo';
+import { buildPageJsonLd, serializeJsonLd } from '@/shared/lib';
+import type { JsonLdDocument } from '@/shared/types';
 
 export interface DocumentMeta {
   readonly title: string;
@@ -18,6 +20,11 @@ export interface DocumentMeta {
    * Для 404 canonical не нужен: страница не должна указывать на другой URL.
    */
   readonly canonical?: boolean;
+  /**
+   * JSON-LD для страницы. Если не передан, для `/` и `/projects`
+   * документ подбирается по пути, а для noindex-страниц удаляется.
+   */
+  readonly jsonLd?: JsonLdDocument;
 }
 
 /**
@@ -52,10 +59,34 @@ const removeCanonical = (): void => {
   document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.remove();
 };
 
+/** Селектор тега JSON-LD в `<head>`. */
+const JSON_LD_SELECTOR = 'script[type="application/ld+json"]';
+
 /**
- * Выставляет title, description, robots, canonical, Open Graph и Twitter Cards
- * для текущей страницы. Работает на клиенте: для краулеров, которые не выполняют
- * JavaScript, теги дополнительно прописываются при сборке (см. vite-plugins/seo.ts).
+ * Создаёт или обновляет `<script type="application/ld+json">` в `<head>`.
+ *
+ * @param content - Сериализованный JSON-LD.
+ */
+const upsertJsonLd = (content: string): void => {
+  let element = document.head.querySelector<HTMLScriptElement>(JSON_LD_SELECTOR);
+  if (!element) {
+    element = document.createElement('script');
+    element.type = 'application/ld+json';
+    document.head.appendChild(element);
+  }
+  element.textContent = content;
+};
+
+/** Удаляет JSON-LD, чтобы после SPA-перехода не остались данные прошлой страницы. */
+const removeJsonLd = (): void => {
+  document.head.querySelectorAll(JSON_LD_SELECTOR).forEach((element) => element.remove());
+};
+
+/**
+ * Выставляет title, description, robots, canonical, Open Graph, Twitter Cards
+ * и JSON-LD для текущей страницы. Работает на клиенте: для краулеров, которые
+ * не выполняют JavaScript, теги дополнительно прописываются при сборке
+ * (см. vite-plugins/seo.ts).
  *
  * @param meta - Метаданные страницы.
  */
@@ -65,7 +96,11 @@ export const useDocumentMeta = ({
   path,
   noindex = false,
   canonical = true,
+  jsonLd,
 }: DocumentMeta): void => {
+  const resolvedJsonLd = jsonLd ?? (noindex || !canonical ? undefined : buildPageJsonLd(path));
+  const jsonLdText = resolvedJsonLd ? serializeJsonLd(resolvedJsonLd) : '';
+
   useEffect(() => {
     const url = buildUrl(path);
     const imageUrl = buildUrl(OG_IMAGE.path);
@@ -77,6 +112,11 @@ export const useDocumentMeta = ({
       upsertCanonical(url);
     } else {
       removeCanonical();
+    }
+    if (jsonLdText) {
+      upsertJsonLd(jsonLdText);
+    } else {
+      removeJsonLd();
     }
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
@@ -93,5 +133,5 @@ export const useDocumentMeta = ({
     upsertMeta('name', 'twitter:description', description);
     upsertMeta('name', 'twitter:image', imageUrl);
     upsertMeta('name', 'twitter:image:alt', OG_IMAGE.alt);
-  }, [title, description, path, noindex, canonical]);
+  }, [title, description, path, noindex, canonical, jsonLdText]);
 };

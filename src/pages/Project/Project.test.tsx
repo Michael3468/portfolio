@@ -225,7 +225,7 @@ describe('Project page', () => {
 
   /**
    * Проверяет клиентские метаданные существующего проекта: заголовок документа,
-   * canonical-ссылку и описание с навыками проекта.
+   * canonical-ссылку, описание с навыками проекта и JSON-LD CreativeWork/BreadcrumbList.
    */
   it('sets the document metadata for an existing project', () => {
     render(
@@ -244,6 +244,13 @@ describe('Project page', () => {
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
       'Skills: React, TailwindCSS, Vite',
+    );
+
+    const jsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')?.textContent ?? '',
+    ) as { readonly '@graph': readonly { readonly '@type': string }[] };
+    expect(jsonLd['@graph'].map((node) => node['@type'])).toEqual(
+      expect.arrayContaining(['CreativeWork', 'BreadcrumbList']),
     );
   });
 

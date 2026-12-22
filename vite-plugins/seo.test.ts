@@ -76,6 +76,13 @@ describe('renderHead', () => {
     expect(html).toContain('<meta name="twitter:description" content="List of projects" />');
     expect(html).toContain(`<meta name="twitter:image" content="${SITE_URL}${OG_IMAGE.path}" />`);
     expect(html).toContain(`<meta name="twitter:image:alt" content="${OG_IMAGE.alt}" />`);
+    expect(html).toContain('<script type="application/ld+json">');
+    const jsonLd = JSON.parse(
+      html.match(/<script type="application\/ld\+json">(.+)<\/script>/)?.[1] ?? '',
+    ) as { readonly '@graph': readonly { readonly '@type': string }[] };
+    expect(jsonLd['@graph'].map((node) => node['@type'])).toEqual(
+      expect.arrayContaining(['Person', 'WebSite', 'CollectionPage', 'BreadcrumbList']),
+    );
   });
 
   /**
@@ -137,6 +144,50 @@ describe('renderHead', () => {
 
     expect(html).not.toContain('rel="canonical"');
     expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(html).not.toContain('application/ld+json');
+  });
+
+  /**
+   * Проверяет, что без `noindex` и при `canonical: false` JSON-LD тоже не выводится.
+   */
+  it('omits JSON-LD when canonical is disabled', () => {
+    const html = renderHead(template, {
+      path: '/',
+      title: 'Title',
+      description: 'Description',
+      canonical: false,
+    });
+
+    expect(html).not.toContain('rel="canonical"');
+    expect(html).not.toContain('application/ld+json');
+  });
+
+  /**
+   * Проверяет, что для страницы с явным JSON-LD (проект) выводится её разметка,
+   * а для пути без структурированных данных тег не добавляется.
+   */
+  it('renders explicit JSON-LD and skips it for pages without structured data', () => {
+    const projectHtml = renderHead(template, {
+      path: '/project/15',
+      title: 'React Landing — Portfolio',
+      description: 'Skills: React',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [{ '@type': 'CreativeWork', name: 'React Landing' }],
+      },
+    });
+
+    expect(projectHtml).toContain(
+      '<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"React Landing"}]}</script>',
+    );
+
+    const plainHtml = renderHead(template, {
+      path: '/unknown',
+      title: 'Unknown',
+      description: 'No structured data',
+    });
+
+    expect(plainHtml).not.toContain('application/ld+json');
   });
 
   /**
@@ -234,6 +285,56 @@ describe('readProjects', () => {
     const root = writeProjects([{ id: 15, title: 'React Landing', skills: 'React', extra: true }]);
 
     expect(readProjects(root)).toEqual([{ id: 15, title: 'React Landing', skills: 'React' }]);
+  });
+
+  /**
+   * Проверяет, что ссылки GitHub и Live Demo читаются, если они заданы в JSON.
+   */
+  it('reads optional project links when present', () => {
+    const root = writeProjects([
+      {
+        id: 15,
+        title: 'React Landing',
+        skills: 'React',
+        gitHubLink: 'https://github.com/Michael3468/bank-modern',
+        liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
+      },
+    ]);
+
+    expect(readProjects(root)).toEqual([
+      {
+        id: 15,
+        title: 'React Landing',
+        skills: 'React',
+        gitHubLink: 'https://github.com/Michael3468/bank-modern',
+        liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
+      },
+    ]);
+  });
+
+  /**
+   * Проверяет, что нестроковая ссылка проекта вызывает `TypeError`.
+   */
+  it('throws a TypeError when an optional project link is invalid', () => {
+    const root = writeProjects([
+      { id: 15, title: 'React Landing', skills: 'React', gitHubLink: 42 },
+    ]);
+
+    expect(() => readProjects(root)).toThrow(TypeError);
+    expect(() => readProjects(root)).toThrow(
+      `${PROJECTS_DATA_PATH}: invalid gitHubLink at index 0`,
+    );
+  });
+
+  /**
+   * Проверяет, что нестроковое Live Demo также вызывает `TypeError`.
+   */
+  it('throws a TypeError when liveDemo is invalid', () => {
+    const root = writeProjects([
+      { id: 15, title: 'React Landing', skills: 'React', liveDemo: false },
+    ]);
+
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid liveDemo at index 0`);
   });
 
   /**
@@ -359,9 +460,18 @@ describe('seoPlugin closeBundle', () => {
       expect(html).toContain(`<link rel="canonical" href="${SITE_URL}${page.path}" />`);
     }
 
+    // Главная и список проектов содержат JSON-LD, контакты — нет.
+    const homeHtml = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+    expect(homeHtml).toContain('"@type":"Person"');
+    expect(homeHtml).toContain('"@type":"WebSite"');
+    const projectsHtml = fs.readFileSync(path.join(outDir, 'projects', 'index.html'), 'utf8');
+    expect(projectsHtml).toContain('"@type":"CollectionPage"');
+    expect(projectsHtml).toContain('"@type":"BreadcrumbList"');
+
     // Страница контактов закрыта от индексации
     const contactsHtml = fs.readFileSync(path.join(outDir, 'contacts', 'index.html'), 'utf8');
     expect(contactsHtml).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(contactsHtml).not.toContain('application/ld+json');
 
     // Страница проекта сгенерирована как отдельный статический HTML
     const projectHtml = fs.readFileSync(path.join(outDir, 'project', '15', 'index.html'), 'utf8');
@@ -370,6 +480,9 @@ describe('seoPlugin closeBundle', () => {
     expect(projectHtml).toContain(
       `<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`,
     );
+    expect(projectHtml).toContain('"@type":"CreativeWork"');
+    expect(projectHtml).toContain('"@type":"BreadcrumbList"');
+    expect(projectHtml).toContain('"name":"React Landing"');
 
     // 404.html и fallback для Netlify / Cloudflare Pages
     const notFoundHtml = fs.readFileSync(path.join(outDir, '404.html'), 'utf8');

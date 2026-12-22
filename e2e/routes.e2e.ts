@@ -399,7 +399,36 @@ test('project pages are prerendered as static HTML without JavaScript', async ({
   expect(html).toContain('<meta name="robots" content="index, follow" />');
   expect(html).toContain(`<meta property="og:image" content="${SITE_URL}${OG_IMAGE.path}" />`);
   expect(html).toContain(`<meta name="twitter:card" content="${TWITTER_CARD}" />`);
+  expect(html).toContain('<script type="application/ld+json">');
+  expect(html).toContain('"@type":"CreativeWork"');
+  expect(html).toContain('"@type":"BreadcrumbList"');
   expect(html).toContain('id="root"');
+});
+
+test('home page exposes Person and WebSite JSON-LD in static HTML', async ({ request }) => {
+  const response = await request.get('/');
+  expect(response.status()).toBe(200);
+
+  const html = await response.text();
+  expect(html).toContain('<script type="application/ld+json">');
+  expect(html).toContain('"@type":"Person"');
+  expect(html).toContain('"@type":"WebSite"');
+});
+
+test('JSON-LD updates on SPA navigation and is removed on noindex pages', async ({ page }) => {
+  await page.goto('/projects');
+
+  await page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`).click();
+  await expect(page).toHaveURL(`/project/${sampleProject.id}`);
+
+  const jsonLd = page.locator('script[type="application/ld+json"]');
+  await expect(jsonLd).toHaveCount(1);
+  await expect.poll(() => jsonLd.textContent()).toContain('"@type":"CreativeWork"');
+  await expect.poll(() => jsonLd.textContent()).toContain('"@type":"BreadcrumbList"');
+
+  await page.getByRole('link', { name: 'Contacts' }).click();
+  await expect(page).toHaveURL(PAGES.contacts.path);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
 });
 
 test('social preview image is served as PNG', async ({ request }) => {

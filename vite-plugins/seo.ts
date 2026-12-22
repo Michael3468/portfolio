@@ -13,6 +13,7 @@ import {
   STATIC_PAGES,
   TWITTER_CARD,
 } from '../src/shared/constants/seo.js';
+import { buildPageJsonLd, buildProjectJsonLd, serializeJsonLd } from '../src/shared/lib/jsonLd.js';
 
 /** Маркер в index.html, на место которого плагин вставляет мета-теги страницы. */
 export const SEO_HEAD_MARKER = '<!--seo-head-->';
@@ -25,6 +26,8 @@ export interface ProjectMetaSource {
   readonly id: number;
   readonly title: string;
   readonly skills: string;
+  readonly gitHubLink?: string;
+  readonly liveDemo?: string;
 }
 
 /**
@@ -58,6 +61,32 @@ export const buildProjectPages = (projects: readonly ProjectMetaSource[]): reado
   }));
 
 /**
+ * Читает необязательное строковое поле проекта из JSON.
+ *
+ * @param project - Проверенный объект проекта.
+ * @param key - Имя поля (`gitHubLink` или `liveDemo`).
+ * @param index - Индекс записи в массиве (для текста ошибки).
+ * @returns Значение поля или `undefined`, если поля нет.
+ * @throws {TypeError} Если поле есть, но не является строкой.
+ */
+const readOptionalProjectString = (
+  project: object,
+  key: 'gitHubLink' | 'liveDemo',
+  index: number,
+): string | undefined => {
+  if (!(key in project)) {
+    return undefined;
+  }
+
+  const value = (project as Record<string, unknown>)[key];
+  if (typeof value !== 'string') {
+    throw new TypeError(`${PROJECTS_DATA_PATH}: invalid ${key} at index ${index}`);
+  }
+
+  return value;
+};
+
+/**
  * Читает данные проектов из JSON. Плагин работает в Node, поэтому читает файл
  * напрямую, а не импортирует `src/shared/constants/projects.ts` с `import.meta.glob`.
  *
@@ -87,7 +116,16 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
       throw new TypeError(`${PROJECTS_DATA_PATH}: invalid project at index ${index}`);
     }
 
-    return { id: project.id, title: project.title, skills: project.skills };
+    const gitHubLink = readOptionalProjectString(project, 'gitHubLink', index);
+    const liveDemo = readOptionalProjectString(project, 'liveDemo', index);
+
+    return {
+      id: project.id,
+      title: project.title,
+      skills: project.skills,
+      ...(gitHubLink === undefined ? {} : { gitHubLink }),
+      ...(liveDemo === undefined ? {} : { liveDemo }),
+    };
   });
 };
 
@@ -122,6 +160,12 @@ export const renderHead = (
   const canonical =
     page.canonical === false ? [] : [`<link rel="canonical" href="${escapeAttr(url)}" />`];
   const imageUrl = escapeAttr(buildUrl(OG_IMAGE.path, siteUrl));
+  const jsonLd =
+    page.jsonLd ??
+    (page.noindex || page.canonical === false ? undefined : buildPageJsonLd(page.path, siteUrl));
+  const jsonLdTag = jsonLd
+    ? [`<script type="application/ld+json">${serializeJsonLd(jsonLd)}</script>`]
+    : [];
   const tags = [
     `<title>${escapeAttr(page.title)}</title>`,
     `<meta name="description" content="${escapeAttr(page.description)}" />`,
@@ -142,6 +186,7 @@ export const renderHead = (
     `<meta name="twitter:description" content="${escapeAttr(page.description)}" />`,
     `<meta name="twitter:image" content="${imageUrl}" />`,
     `<meta name="twitter:image:alt" content="${escapeAttr(OG_IMAGE.alt)}" />`,
+    ...jsonLdTag,
   ].join('\n    ');
 
   return template.replace(SEO_HEAD_MARKER, () => tags);
@@ -214,7 +259,11 @@ export default function seoPlugin(siteUrl: string = SITE_URL): Plugin {
     },
     closeBundle() {
       const template = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
-      const projectPages = buildProjectPages(readProjects(rootDir));
+      const projects = readProjects(rootDir);
+      const projectPages = buildProjectPages(projects).map((page, index) => ({
+        ...page,
+        jsonLd: buildProjectJsonLd(projects[index], siteUrl),
+      }));
 
       // Для каждой статической страницы — свой index.html с мета-тегами.
       for (const page of [...STATIC_PAGES, ...projectPages]) {

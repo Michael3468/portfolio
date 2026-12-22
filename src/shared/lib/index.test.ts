@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  buildHomeJsonLd,
+  buildPageJsonLd,
+  buildProjectJsonLd,
+  buildProjectsJsonLd,
+  serializeJsonLd,
+} from './jsonLd';
 import { getLetters, replaceSpaceWithNbsp } from './text';
 
 /**
@@ -22,5 +29,18 @@ describe('shared/lib index exports', () => {
     expect(typeof replaceSpaceWithNbsp).toBe('function');
     expect(replaceSpaceWithNbsp(' ')).toBe('\u00A0');
     expect(replaceSpaceWithNbsp('a')).toBe('a');
+  });
+
+  /**
+   * Проверяет, что утилиты JSON-LD экспортированы и вызываются.
+   */
+  it('exports JSON-LD builders and serializer', () => {
+    expect(buildHomeJsonLd()['@graph'].length).toBeGreaterThan(0);
+    expect(buildProjectsJsonLd()['@graph'].length).toBeGreaterThan(0);
+    expect(
+      buildProjectJsonLd({ id: 15, title: 'React Landing', skills: 'React' })['@graph'].length,
+    ).toBeGreaterThan(0);
+    expect(buildPageJsonLd('/')).toBeDefined();
+    expect(serializeJsonLd(buildHomeJsonLd())).toContain('schema.org');
   });
 });

@@ -28,6 +28,25 @@ describe('Home page', () => {
   });
 
   /**
+   * Проверяет, что главная страница добавляет в head JSON-LD Person и WebSite.
+   */
+  it('adds Person and WebSite JSON-LD to the document head', () => {
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+
+    const jsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')?.textContent ?? '',
+    ) as { readonly '@graph': readonly { readonly '@type': string }[] };
+
+    expect(jsonLd['@graph'].map((node) => node['@type'])).toEqual(
+      expect.arrayContaining(['Person', 'WebSite']),
+    );
+  });
+
+  /**
    * Проверяет, что на странице отображаются списки технологий
    * фронтенда (TypeScript) и бэкенда (NodeJS).
    */

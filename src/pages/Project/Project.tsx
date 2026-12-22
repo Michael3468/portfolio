@@ -7,6 +7,7 @@ import { ButtonIconWithLink } from '@/components';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { NotFound } from '@/pages/NotFound';
 import { PROJECT_NOT_FOUND_PAGE, SITE_NAME } from '@/shared/constants/seo';
+import { buildProjectJsonLd } from '@/shared/lib';
 
 import { BUTTON_GRADIENT } from './model/constants';
 import { findProjectById, getParallaxTransform } from './model/lib';
@@ -113,6 +114,7 @@ export default function Project() {
           title: `${project.title} — ${SITE_NAME}`,
           description: `Skills: ${project.skills}`,
           path: `/project/${project.id}`,
+          jsonLd: buildProjectJsonLd(project),
         }
       : {
           title: PROJECT_NOT_FOUND_PAGE.title,

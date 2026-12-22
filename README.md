@@ -309,6 +309,9 @@ portfolio/
         ├── lib/
         │   ├── index.ts         # реэкспорт утилит
         │   ├── index.test.ts    # barrel-тест реэкспортов
+        │   ├── jsonLd.ts        # JSON-LD: Person/WebSite, CollectionPage, CreativeWork,
+        │   │                    # BreadcrumbList и сериализация для script-тега
+        │   ├── jsonLd.test.ts
         │   ├── text.ts          # getLetters, replaceSpaceWithNbsp
         │   └── text.test.ts
         └── types/
@@ -348,6 +351,19 @@ portfolio/
 `twitter:title`, `twitter:description`, `twitter:image`) с абсолютным URL
 `${SITE_URL}/og-image.png`; параметры изображения (`OG_IMAGE` — путь, 1200×630, тип и alt)
 заданы в `src/shared/constants/seo.ts`, а сам файл лежит в `public/og-image.png`.
+
+Структурированные данные JSON-LD (`<script type="application/ld+json">`) строят утилиты
+из `src/shared/lib/jsonLd.ts`; их одинаково используют SEO-плагин при сборке и
+`useDocumentMeta` на клиенте:
+
+- главная — `Person` и `WebSite`;
+- `/projects` — `CollectionPage` и `BreadcrumbList` (`Home → Projects`);
+- `/project/:id` — `CreativeWork` (название, навыки, ссылки GitHub/Live Demo) и
+  `BreadcrumbList` (`Home → Projects → проект`);
+- noindex-страницы (`/contacts`, 404) JSON-LD не выводят, а при SPA-переходе на них
+  разметка прошлой страницы удаляется; при переходе между индексируемыми страницами
+  тег обновляется без дубликатов. Символ `<` при сериализации экранируется (`\u003c`),
+  чтобы JSON не мог закрыть `</script>`.
 
 > В `src/shared/constants/siteUrl.ts` задан продовый адрес сайта по умолчанию —
 > `https://portfolio-react.layero.app` (`DEFAULT_SITE_URL`). Его можно переопределить

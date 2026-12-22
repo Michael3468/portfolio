@@ -215,4 +215,94 @@ describe('useDocumentMeta', () => {
       'index, follow',
     );
   });
+
+  /**
+   * Проверяет, что для главной и страницы проектов JSON-LD подставляется
+   * автоматически по пути страницы.
+   */
+  it('adds default JSON-LD for the home and projects pages', () => {
+    const { rerender } = renderHook(
+      ({ path }: { readonly path: string }) =>
+        useDocumentMeta({ title: 'Title', description: 'd', path }),
+      { initialProps: { path: '/' } },
+    );
+
+    const homeJsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')?.textContent ?? '',
+    ) as { readonly '@graph': readonly { readonly '@type': string }[] };
+    expect(homeJsonLd['@graph'].map((node) => node['@type'])).toEqual(
+      expect.arrayContaining(['Person', 'WebSite']),
+    );
+
+    rerender({ path: '/projects' });
+
+    const projectsScripts = document.querySelectorAll('script[type="application/ld+json"]');
+    expect(projectsScripts).toHaveLength(1);
+    const projectsJsonLd = JSON.parse(projectsScripts[0].textContent ?? '') as {
+      readonly '@graph': readonly { readonly '@type': string }[];
+    };
+    expect(projectsJsonLd['@graph'].map((node) => node['@type'])).toEqual(
+      expect.arrayContaining(['CollectionPage', 'BreadcrumbList']),
+    );
+  });
+
+  /**
+   * Проверяет, что переданный JSON-LD (например, для страницы проекта)
+   * выводится и обновляется без дубликатов.
+   */
+  it('sets and updates explicit JSON-LD without duplicating the script', () => {
+    const { rerender } = renderHook(
+      ({ title }: { readonly title: string }) =>
+        useDocumentMeta({
+          title,
+          description: 'd',
+          path: '/project/15',
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@graph': [{ '@type': 'CreativeWork', name: title }],
+          },
+        }),
+      { initialProps: { title: 'First' } },
+    );
+
+    expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1);
+    expect(document.querySelector('script[type="application/ld+json"]')).toHaveTextContent(
+      '"name":"First"',
+    );
+
+    rerender({ title: 'Second' });
+
+    const scripts = document.querySelectorAll('script[type="application/ld+json"]');
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0]).toHaveTextContent('"name":"Second"');
+  });
+
+  /**
+   * Проверяет, что на noindex-странице (контакты, 404) JSON-LD удаляется,
+   * а на следующей индексируемой странице создаётся заново.
+   */
+  it('removes JSON-LD on noindex pages and restores it on navigation back', () => {
+    interface PageState {
+      readonly path: string;
+      readonly noindex?: boolean;
+      readonly canonical?: boolean;
+    }
+
+    const { rerender } = renderHook(
+      ({ path, noindex, canonical }: PageState) =>
+        useDocumentMeta({ title: 'Title', description: 'd', path, noindex, canonical }),
+      { initialProps: { path: '/' } as PageState },
+    );
+
+    expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1);
+
+    rerender({ path: '/contacts', noindex: true });
+    expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);
+
+    rerender({ path: '/', noindex: false });
+    expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1);
+
+    rerender({ path: '/', noindex: false, canonical: false });
+    expect(document.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);
+  });
 });

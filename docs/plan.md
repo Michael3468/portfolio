@@ -4,7 +4,6 @@
 
 ## 6. SEO
 
-- **Нет JSON-LD** (`Person`/`WebSite`, `BreadcrumbList`/`CreativeWork`). _(Medium)_
 - **`sitemap.xml` без `lastmod`** ([`renderSitemap()`](vite-plugins/seo.ts:164)); **`og:type` всегда `website`**, для проектов логичнее `article` ([`useDocumentMeta.ts`](src/hooks/useDocumentMeta.ts:83)). _(Low)_
 
 ## 7. Производительность
@@ -32,6 +31,6 @@
 
 **Medium** 7. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 8. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 9. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 10. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 11. Оптимизировать pre-commit (lint-staged + быстрые юниты). 12. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), ~~`alt=""` для декоративных изображений~~ (сделано), ~~фокус на `h1` при SPA-навигации~~ (сделано), reduced-motion для CSS-анимаций, route-announcer. 13. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
 
-**Low** 14. JSON-LD, `lastmod` в sitemap, `og:type=article`, `engines`, метаданные `manifest.json`, вынос GitHub-URL в константы, расширение barrel-теста.
+**Low** 14. ~~JSON-LD~~ (сделано), `lastmod` в sitemap, `og:type=article`, `engines`, метаданные `manifest.json`, вынос GitHub-URL в константы, расширение barrel-теста.
 
 Полный, детализированный разбор с путями к файлам и строками содержится в двух отчётах подэтапов (архитектура/требования и качество/тесты/a11y/SEO/производительность), синтезированных выше. Наиболее весомые направления: закрыть пробелы в typecheck/CI, унифицировать структуру и убрать дублирование, актуализировать документацию и `agents/`, усилить безопасность и доступность.

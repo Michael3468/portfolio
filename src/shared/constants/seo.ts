@@ -1,3 +1,4 @@
+import type { JsonLdDocument } from '../types/types.js';
 import { getSiteUrlFromEnv, type SiteUrlEnv } from './siteUrl.js';
 
 const viteEnv = (import.meta as unknown as { readonly env?: SiteUrlEnv }).env;
@@ -49,6 +50,14 @@ export interface PageMeta {
    * страницей сайта и не должна указывать поисковику на какой-либо URL.
    */
   readonly canonical?: boolean;
+  /**
+   * Структурированные данные schema.org для страницы.
+   *
+   * Для главной и списка проектов SEO-плагин и хук `useDocumentMeta` строят
+   * JSON-LD автоматически по пути; поле нужно для страниц, которым нужны
+   * данные из контекста (например, `/project/:id` с CreativeWork и хлебными крошками).
+   */
+  readonly jsonLd?: JsonLdDocument;
 }
 
 /** Метаданные страницы 404 для неизвестных маршрутов. */
