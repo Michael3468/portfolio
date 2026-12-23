@@ -4,7 +4,6 @@
 
 ## 7. Производительность
 
-- **Google Fonts через CSS `@import`** ([`main.css`](src/assets/styles/main.css:3)) — render-blocking, нет `preconnect`. → перенести в `index.html` или самохостить. _(High)_
 - **`bigImgSmall` не используется** ([`types.ts`](src/shared/types/types.ts:16), [`projects.ts`](src/shared/constants/projects.ts:54)): нет `srcset`, предзагрузка [`Project.tsx`](src/pages/Project/Project.tsx:92) всегда тянет полный `bigImg`. _(High)_
 - **Шрифт `Raleway` не загружается** ([`OrbsTitle.css`](src/components/Header/OrbsTitle.css:2)) — фолбэк на системный. _(Medium)_
 - **`header-bg.png` не оптимизирован** ([`Header/styles.css`](src/components/Header/styles.css:10)) — остальные изображения уже WebP. _(Medium)_
@@ -23,7 +22,7 @@
 
 ## 9. Приоритизированный план действий
 
-**High** 1. Добавить `coverage.include` и не «геймить» покрытие ([`vite.config.ts`](vite.config.ts:22)). 2. `<h1>` на `/projects`; reduced-motion + пауза для автоплея слайдера. 3. `og:image` + Twitter Cards. 4. Убрать `@import` Google Fonts; задействовать `bigImgSmall` через `srcset` (или удалить поле). 5. Устранить мёртвый `AnimationText` и дублирование nbsp; унифицировать конвенцию компонентов. 6. Добавить `.prettierignore`; создать/убрать ссылку на `agents/plan.md`.
+**High** 1. Добавить `coverage.include` и не «геймить» покрытие ([`vite.config.ts`](vite.config.ts:22)). 2. `<h1>` на `/projects`; reduced-motion + пауза для автоплея слайдера. 3. `og:image` + Twitter Cards. 4. ~~Убрать `@import` Google Fonts~~ (сделано); задействовать `bigImgSmall` через `srcset` (или удалить поле). 5. Устранить мёртвый `AnimationText` и дублирование nbsp; унифицировать конвенцию компонентов. 6. Добавить `.prettierignore`; создать/убрать ссылку на `agents/plan.md`.
 
 **Medium** 7. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 8. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 9. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 10. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 11. Оптимизировать pre-commit (lint-staged + быстрые юниты). 12. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), ~~`alt=""` для декоративных изображений~~ (сделано), ~~фокус на `h1` при SPA-навигации~~ (сделано), reduced-motion для CSS-анимаций, route-announcer. 13. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
 

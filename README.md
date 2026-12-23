@@ -58,7 +58,8 @@
 
 ```
 portfolio/
-├── index.html                   # точка входа Vite (в корне); маркер <!--seo-head--> для мета-тегов
+├── index.html                   # точка входа Vite (в корне): preconnect и Google Fonts,
+│                                # маркер <!--seo-head--> для мета-тегов
 ├── vite.config.ts               # react-плагин + seo-плагин + alias @ + конфиг Vitest
 ├── vite-plugins/
 │   ├── seo.ts                   # плагин предрендера: мета-теги страниц и проектов,
@@ -73,7 +74,8 @@ portfolio/
 │   ├── reduced-motion-css.e2e.ts # e2e: CSS-анимации (neon-text, pulse) + reduced motion
 │   ├── a11y.e2e.ts              # e2e: axe-скан WCAG A/AA + имена карточек проектов
 │   ├── contacts-typing.e2e.ts   # e2e: поочерёдный набор контактов без удаления
-│   └── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
+│   ├── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
+│   └── fonts-loading.e2e.ts     # e2e: Google Fonts через <link> + preconnect, без CSS @import
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
 │   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
@@ -734,6 +736,11 @@ inline-скрипт темы до первой отрисовки (невали�
 `e2e/contacts-typing.e2e.ts` — поочерёдный набор контактов на `/contacts`:
 все три значения (`Location`, `Telegram`, `Email`) набираются полностью и
 остаются на экране спустя время (без удаления, как на главной).
+
+`e2e/fonts-loading.e2e.ts` — подключение шрифтов: в HTML есть `preconnect` к
+`fonts.googleapis.com` и `fonts.gstatic.com` (`crossorigin`) и `<link rel="stylesheet">`
+Google Fonts (`DM Sans`, `Poppins`, `display=swap`), а в собранном CSS приложения нет
+внешнего `@import` — запросы к шрифтам не образуют render-blocking цепочку.
 
 `e2e/a11y.e2e.ts` — доступность: axe-core сканирует `/`, `/projects`, `/contacts`
 и две страницы проектов по правилам WCAG 2.0–2.2 уровней A/AA (best-practice правила

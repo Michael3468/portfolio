@@ -1,6 +1,5 @@
 /* TODO: move classes to their components styles.scss */
 @import './reset.css';
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Poppins:wght@400;500;700&display=swap');
 
 :root {
   /* Основная тень текста и графики (заголовки, навигация, футер) */
