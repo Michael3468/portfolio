@@ -4,7 +4,6 @@
 
 ## 7. Производительность
 
-- **`header-bg.png` не оптимизирован** ([`Header/styles.css`](src/components/Header/styles.css:10)) — остальные изображения уже WebP. _(Medium)_
 - **Тройное дублирование карточек** `COPIES = 3` ([`ProjectsSlider.tsx`](src/pages/Projects/UI/ProjectsSlider.tsx:19)); **постоянный rAF-цикл** [`SkillBackground/index.tsx`](src/components/SkillBackground/index.tsx:146) без `will-change`/троттлинга. _(Medium)_
 
 ## 8. Процессы и инфраструктура

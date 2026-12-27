@@ -214,7 +214,7 @@ portfolio/
     │   │   ├── OrbsTitle.test.tsx
     │   │   ├── OrbsTitle.nullRef.test.tsx  # защитная ветка без привязанного ref
     │   │   ├── styles.css
-    │   │   └── header-bg.png
+    │   │   └── header-bg.webp
     │   └── Navbar/
     │       ├── index.ts         # реэкспорт Navbar и UI/ButtonToggleDarkMode
     │       ├── index.test.ts    # barrel-тест реэкспортов Navbar

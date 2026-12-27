@@ -439,6 +439,25 @@ test('social preview image is served as PNG', async ({ request }) => {
   expect((await response.body()).byteLength).toBeGreaterThan(0);
 });
 
+test('header background image is served as WebP', async ({ page, request }) => {
+  await page.goto('/');
+
+  const backgroundImage = await page
+    .locator('.header')
+    .evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(backgroundImage).toContain('.webp');
+
+  const assetUrl = /url\("?(.+?)"?\)/.exec(backgroundImage)?.[1];
+  if (!assetUrl) {
+    throw new Error(`Header background URL not found in ${backgroundImage}`);
+  }
+
+  const response = await request.get(assetUrl);
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toBe('image/webp');
+  expect((await response.body()).byteLength).toBeGreaterThan(0);
+});
+
 test('unknown routes return the static 404 page with status 404', async ({ request }) => {
   const response = await request.get('/this-page-does-not-exist');
 
