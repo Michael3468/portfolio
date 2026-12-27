@@ -64,14 +64,16 @@ describe('ProjectsSlider', () => {
   });
 
   /**
-   * Проверяет, что в tab-порядке и дереве доступности остаются только три
-   * видимые карточки, а скрытые копии получают inert и tabindex="-1".
+   * Проверяет, что в DOM рендерится только окно из пяти карточек (три видимых
+   * и две скрытые для плавного въезда), а не список проектов, повторённый трижды.
+   * В tab-порядке и дереве доступности остаются только три видимые карточки,
+   * скрытые карточки окна получают inert и tabindex="-1".
    */
-  it('keeps only the three visible cards in the tab order', () => {
+  it('renders a window of five cards and keeps only the three visible ones in the tab order', () => {
     const { container } = renderSlider();
 
-    expect(container.querySelectorAll('.project')).toHaveLength(projects.length * 3);
-    expect(container.querySelectorAll('.project[aria-hidden="true"]')).toHaveLength(6);
+    expect(container.querySelectorAll('.project')).toHaveLength(5);
+    expect(container.querySelectorAll('.project[aria-hidden="true"]')).toHaveLength(2);
 
     const visibleCards = container.querySelectorAll('.project:not([aria-hidden="true"])');
     expect(visibleCards).toHaveLength(3);
@@ -108,6 +110,7 @@ describe('ProjectsSlider', () => {
     });
 
     expect(visibleHrefs()).toEqual(['/project/1', '/project/2', '/project/3']);
+    expect(container.querySelectorAll('.project')).toHaveLength(5);
   });
 
   /**
@@ -407,6 +410,39 @@ describe('ProjectsSlider', () => {
 
     const dots = screen.getAllByRole('button', { name: /^Project \d/ });
     expect(dots[2]).toHaveAttribute('aria-current', 'true');
+  });
+
+  /**
+   * Проверяет, что переход по далёкой точке не анимируется (в DOM нет промежуточных
+   * карточек), а следующий соседний переход снова включает плавный сдвиг.
+   */
+  it('jumps to a far dot instantly and animates the next adjacent move', () => {
+    const fourProjects = [...projects, makeProject(4, 'Delta', 'Svelte')];
+    const { container } = render(
+      <MemoryRouter>
+        <ProjectsSlider projects={fourProjects} label={SLIDER_LABEL} />
+      </MemoryRouter>,
+    );
+    const dots = () => screen.getAllByRole('button', { name: /^Project \d/ });
+    const track = () => container.querySelector('.projects-slider__track');
+
+    expect(track()).not.toHaveClass('projects-slider__track_instant');
+
+    // С первого слайда на третий: ближайшее смещение +2, для точки это мгновенный переход.
+    fireEvent.click(dots()[2]);
+
+    expect(dots()[2]).toHaveAttribute('aria-current', 'true');
+    expect(track()).toHaveClass('projects-slider__track_instant');
+    expect(container.querySelectorAll('.project')).toHaveLength(5);
+    expect(screen.getByText('Project: Gamma')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next project' }));
+    expect(track()).not.toHaveClass('projects-slider__track_instant');
+
+    act(() => {
+      vi.advanceTimersByTime(SLIDE_DURATION);
+    });
+    expect(dots()[3]).toHaveAttribute('aria-current', 'true');
   });
 
   /**

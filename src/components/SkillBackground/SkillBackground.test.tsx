@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setMatchMedia } from '@/test/matchMedia';
 
-import { SKILL_BACKGROUND_ICONS } from './model/constants';
+import { SKILL_BACKGROUND_ICONS, SNOW_MAX_FRAME_DELTA_SECONDS } from './model/constants';
 import { PARALLAX_FACTOR } from './model/lib';
 import SkillBackground from './SkillBackground';
 
@@ -154,7 +154,9 @@ describe('SkillBackground', () => {
 
     render(<SkillBackground />);
 
-    expect(() => frames.step(1000)).not.toThrow();
+    // Первый кадр только запоминает время, второй запускает обновление плиток.
+    frames.step(1000);
+    expect(() => frames.step(1100)).not.toThrow();
     expect(frames.request).toHaveBeenCalled();
   });
 
@@ -254,5 +256,23 @@ describe('SkillBackground', () => {
 
     // У первой иконки скорость падения 16 px/с: 16 * 0.05 = 0.8 px.
     expect(getTileY(tile) - startY).toBeCloseTo(16 * 0.05, 5);
+  });
+
+  it('throttles snow updates to about 30 FPS without slowing the fall', () => {
+    const frames = createFrameController();
+
+    const { container } = render(<SkillBackground />);
+    const tile = container.querySelector<HTMLElement>('.skill-background__tile') as HTMLElement;
+
+    frames.step(1000);
+    const startY = getTileY(tile);
+
+    // 20 мс меньше интервала ~33.3 мс — кадр пропущен, стили не переписываются.
+    frames.step(1020);
+    expect(getTileY(tile)).toBe(startY);
+
+    // 50 мс прошло с последнего обработанного кадра — двигаем с реальным delta.
+    frames.step(1050);
+    expect(getTileY(tile)).toBeCloseTo(startY + 16 * SNOW_MAX_FRAME_DELTA_SECONDS, 5);
   });
 });

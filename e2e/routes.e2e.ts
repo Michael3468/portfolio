@@ -106,8 +106,8 @@ test('projects page lists projects and test tasks', async ({ page }) => {
 
   await expect(page).toHaveTitle(PAGES.projects.title);
   await expect(page.getByRole('heading', { level: 1, name: 'Projects' })).toBeAttached();
-  // В слайдере три копии ленты, и ссылки в крайних копиях помечены aria-hidden.
-  // Берём карточку из основной (видимой) копии.
+  // В DOM слайдера только окно карточек: ближайшие видимые и скрытые (aria-hidden).
+  // Берём карточку из видимой части окна.
   await expect(
     page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`),
   ).toBeVisible();
@@ -119,7 +119,7 @@ test('projects page lists projects and test tasks', async ({ page }) => {
 test('hidden slider copies are inert and cannot take focus', async ({ page }) => {
   await page.goto('/projects');
 
-  // Крайние копии ленты скрыты от скринридеров и должны быть inert,
+  // Скрытые карточки окна ленты помечены aria-hidden и не должны быть доступны с клавиатуры,
   // иначе их ссылки остаются в tab-порядке.
   const hiddenCopy = page.locator('li[aria-hidden="true"]').first();
   await expect(hiddenCopy).toHaveAttribute('inert');
@@ -379,8 +379,8 @@ test('direct visit to a deep link works without client-side navigation', async (
   await page.goto(PAGES.projects.path);
 
   await expect(page).toHaveTitle(PAGES.projects.title);
-  // В слайдере три копии ленты, и ссылки в крайних копиях помечены aria-hidden.
-  // Берём карточку из основной (видимой) копии.
+  // В DOM слайдера только окно карточек: ближайшие видимые и скрытые (aria-hidden).
+  // Берём карточку из видимой части окна.
   await expect(
     page.locator(`li:not([aria-hidden="true"]) a[href="/project/${sampleProject.id}"]`),
   ).toBeVisible();

@@ -2,10 +2,6 @@
 
 Анализ выполнен в два подэтапа (архитектура/требования и качество/тесты/a11y/SEO/производительность), только read-only, без изменений кода. Ниже — сводный отчёт с приоритизированными рекомендациями.
 
-## 7. Производительность
-
-- **Тройное дублирование карточек** `COPIES = 3` ([`ProjectsSlider.tsx`](src/pages/Projects/UI/ProjectsSlider.tsx:19)); **постоянный rAF-цикл** [`SkillBackground/index.tsx`](src/components/SkillBackground/index.tsx:146) без `will-change`/троттлинга. _(Medium)_
-
 ## 8. Процессы и инфраструктура
 
 - **Нет `.prettierignore`** — `format`/`format:check` ([`package.json`](package.json:17)) пойдут по `dist/`, `coverage/`, `test-results/`. _(High)_

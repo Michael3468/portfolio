@@ -17,8 +17,10 @@ export interface ProjectProps {
   readonly img: string;
   readonly id: number;
   readonly background: string;
-  /** Скрыть карточку от вспомогательных технологий (используется для повторов в слайдере). */
+  /** Скрыть карточку от вспомогательных технологий (для скрытых карточек окна слайдера). */
   readonly ariaHidden?: boolean;
+  /** Дополнительные инлайн-стили карточки (например, сдвиг в окне слайдера). */
+  readonly style?: CSSProperties;
 }
 
 /**
@@ -34,9 +36,10 @@ export interface ProjectProps {
  * @param props.img - URL изображения проекта.
  * @param props.id - Идентификатор проекта.
  * @param props.background - Цвет фона контейнера в тёмной теме.
+ * @param props.style - Дополнительные инлайн-стили карточки.
  * @returns Элемент списка с карточкой проекта.
  */
-export default function Project({ title, img, id, background, ariaHidden }: ProjectProps) {
+export default function Project({ title, img, id, background, ariaHidden, style }: ProjectProps) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const darkModeLocalStorageValue = useDarkModeStore((state) => state.darkMode);
 
@@ -53,29 +56,32 @@ export default function Project({ title, img, id, background, ariaHidden }: Proj
     setImgLoaded(true);
   };
 
+  const cardStyle = {
+    ...(img
+      ? {
+          boxShadow: `0 0 0.6875rem ${projectShadowColor}`,
+          // CSS-переменная с цветом рамки проекта: её используют hover/focus-анимации в Project.css
+          '--project-border-color': background,
+        }
+      : {
+          display: 'flex',
+          alignItems: 'center',
+          boxShadow: `0 0 0.6875rem ${projectShadowColor}`,
+          // CSS-переменная с цветом рамки проекта: её используют hover/focus-анимации в Project.css
+          '--project-border-color': background,
+        }),
+    ...style,
+  } as CSSProperties & Record<'--project-border-color', string>;
+
   return (
     <li
       className="project pulse-animation"
       aria-hidden={ariaHidden || undefined}
-      // Крайние копии ленты скрыты от скринридеров, но aria-hidden не убирает
-      // их ссылки из tab-порядка. inert запрещает фокус, клики и выделение,
-      // поэтому скрытые копии не мешают клавиатурной навигации.
+      // Скрытые карточки окна ленты не убираем из DOM, но aria-hidden не
+      // убирает их ссылки из tab-порядка. inert запрещает фокус, клики
+      // и выделение, поэтому скрытые карточки не мешают клавиатурной навигации.
       inert={ariaHidden ? true : undefined}
-      style={
-        (!img
-          ? {
-              display: 'flex',
-              alignItems: 'center',
-              boxShadow: `0 0 0.6875rem ${projectShadowColor}`,
-              // CSS-переменная с цветом рамки проекта: её используют hover/focus-анимации в Project.css
-              '--project-border-color': background,
-            }
-          : {
-              boxShadow: `0 0 0.6875rem ${projectShadowColor}`,
-              // CSS-переменная с цветом рамки проекта: её используют hover/focus-анимации в Project.css
-              '--project-border-color': background,
-            }) as CSSProperties & Record<'--project-border-color', string>
-      }
+      style={cardStyle}
     >
       <NavLink
         to={`/project/${id}`}

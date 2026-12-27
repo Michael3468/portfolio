@@ -84,6 +84,22 @@ describe('Project card', () => {
   });
 
   /**
+   * Проверяет, что переданные извне инлайн-стили (сдвиг карточки в окне слайдера)
+   * объединяются с собственными стилями тени и цвета рамки.
+   */
+  it('merges custom inline styles with card styles', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Project {...projectProps} style={{ translate: 'calc(2 * (var(--slide-w))) 0' }} />
+      </MemoryRouter>,
+    );
+
+    const item = container.querySelector<HTMLElement>('.project');
+    expect(item?.style.translate).toBe('calc(2 * (var(--slide-w))) 0');
+    expect(item?.style.boxShadow).toContain(projectProps.background);
+  });
+
+  /**
    * Проверяет, что карточка рендерит декоративное изображение: `alt=""`,
    * корректный `src`, и картинка не попадает в дерево доступности.
    */

@@ -15,10 +15,18 @@ const SLIDE_DURATION = 500;
 const AUTOPLAY_INTERVAL = 5000;
 
 /**
- * Количество копий списка в ленте. Средняя копия — основная, крайние нужны,
- * чтобы при переходе за границу слева или справа было что показать.
+ * Радиус окна карточек вокруг текущего слайда. Видимыми остаются три карточки
+ * (±1), ещё по одной с каждой стороны держим скрытыми (`inert`), чтобы соседняя
+ * карточка въезжала в кадр без монтирования в момент анимации.
  */
-const COPIES = 3;
+const WINDOW_RADIUS = 2;
+
+/**
+ * Максимальное смещение за один переход, которое анимируется сдвигом ленты.
+ * Более далёкий переход по точке выполняется мгновенно, чтобы в DOM не держать
+ * промежуточные карточки.
+ */
+const MAX_ANIMATED_DISTANCE = 1;
 
 /**
  * Пропсы слайдера проектов.
@@ -32,11 +40,13 @@ export interface ProjectsSliderProps {
 /**
  * Слайдер проектов в одну строку с бесконечной прокруткой.
  *
- * Список проектов повторяется `COPIES` раз. Слайдер всегда показывает слайды
- * основной копии; при выходе за её границу позиция мгновенно переносится на
- * эквивалентную в основной копии, поэтому после последнего проекта идут первые,
- * а перед первым — последние. Внизу находятся точки-индикаторы по числу проектов,
- * а по бокам — кнопки листания.
+ * В DOM рендерится только окно из `2 * WINDOW_RADIUS + 1` карточек вокруг
+ * текущей позиции: три видимые (текущая и соседние) и по одной скрытой
+ * (`aria-hidden` + `inert`) с каждой стороны для плавного въезда при сдвиге.
+ * Позиция хранится как целое число шагов и не ограничена длиной списка, поэтому
+ * после последнего проекта идут первые, а перед первым — последние. Соседние
+ * переходы анимируются сдвигом карточек, далёкий переход по точке — мгновенно.
+ * Внизу находятся точки-индикаторы по числу проектов, а по бокам — кнопки листания.
  *
  * Автопрокрутка учитывает системную настройку `prefers-reduced-motion`: при
  * включённом «уменьшить движение» она не запускается, а переходы между слайдами
@@ -55,7 +65,7 @@ export interface ProjectsSliderProps {
  */
 export default function ProjectsSlider({ projects, label }: ProjectsSliderProps) {
   const count = projects.length;
-  const [position, setPosition] = useState(count);
+  const [position, setPosition] = useState(0);
   const [animate, setAnimate] = useState(true);
   const [isMoving, setIsMoving] = useState(false);
   // Автопрокрутка остановлена, пока клавиатурный фокус находится на карточке:
@@ -77,8 +87,8 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
   const slideDuration = prefersReducedMotion ? 0 : SLIDE_DURATION;
 
   /**
-   * Запускает переход на `delta` слайдов. Во время анимации новые переходы игнорируются,
-   * чтобы лента не ушла за пределы скопированных слайдов.
+   * Запускает переход на `delta` слайдов. Соседний переход анимируется и
+   * блокирует новые до завершения; далёкий (по точке) применяется мгновенно.
    *
    * @param delta - Смещение в слайдах (положительное — вперёд).
    * @returns `true`, если переход запущен, и `false`, если он проигнорирован.
@@ -87,9 +97,10 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
     if (isMoving || delta === 0) {
       return false;
     }
-    setAnimate(true);
+    const shouldAnimate = Math.abs(delta) <= MAX_ANIMATED_DISTANCE;
+    setAnimate(shouldAnimate);
     setPosition((prev) => prev + delta);
-    setIsMoving(true);
+    setIsMoving(shouldAnimate);
     return true;
   };
 
@@ -131,16 +142,10 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
       return;
     }
     const timerId = setTimeout(() => {
-      const normalized = normalizePosition(position, count);
-      if (normalized !== position) {
-        // Мгновенный перенос на эквивалентный слайд без анимации
-        setAnimate(false);
-        setPosition(normalized);
-      }
       setIsMoving(false);
     }, slideDuration);
     return () => clearTimeout(timerId);
-  }, [isMoving, position, count, slideDuration]);
+  }, [isMoving, slideDuration]);
 
   // Автопрокрутка: таймер взводится, когда она включена, слайдер неподвижен
   // и фокус не на карточке. После ухода фокуса с карточек на стрелку (или за
@@ -187,14 +192,16 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
     return null;
   }
 
-  const slides = Array.from({ length: COPIES }, (_, copy) =>
-    projects.map((project) => ({ copy, project })),
-  ).flat();
+  const slides = Array.from({ length: WINDOW_RADIUS * 2 + 1 }, (_, offsetIndex) => {
+    const slideIndex = position - WINDOW_RADIUS + offsetIndex;
+    const projectIndex = normalizePosition(slideIndex, count) - count;
 
-  const trackStyle = {
-    transform: `translateX(calc(var(--slide-w) * -0.5 - ${position} * (var(--slide-w) + var(--slide-gap))))`,
-    transition: animate ? undefined : 'none',
-  };
+    return {
+      slideIndex,
+      project: projects[projectIndex],
+      offset: slideIndex - position,
+    };
+  });
 
   return (
     <section
@@ -215,21 +222,26 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
         </button>
 
         <div className="projects-slider__viewport">
-          <ul className="projects-slider__track" style={trackStyle}>
-            {slides.map(({ copy, project }, index) => {
+          <ul
+            className={`projects-slider__track${animate ? '' : ' projects-slider__track_instant'}`}
+          >
+            {slides.map(({ slideIndex, project, offset }) => {
               // В tab-порядке и дереве доступности оставляем только карточки,
               // которые сейчас видны: центральную и двух соседних. Остальные
               // получают inert в компоненте Project и пропускаются Tab'ом.
-              const isVisible = Math.abs(index - position) <= 1;
+              const isVisible = Math.abs(offset) <= 1;
 
               return (
                 <Project
-                  key={`${copy}-${project.id}`}
+                  key={slideIndex}
                   title={project.title}
                   img={project.img}
                   id={project.id}
                   background={project.background}
                   ariaHidden={!isVisible}
+                  style={{
+                    translate: `calc(${offset} * (var(--slide-w) + var(--slide-gap))) 0`,
+                  }}
                 />
               );
             })}

@@ -37,20 +37,28 @@
   );
 }
 
-/* Лента: центр первого слайда совпадает с центром видимой области,
-   сдвиг задаётся в инлайн-стиле через позицию */
+/* Лента: все карточки окна лежат в одной ячейке сетки, а их положение
+   задаётся инлайновым `translate` по смещению относительно текущего слайда. */
 .projects-slider__track {
   position: relative;
-  left: 50%;
-  display: flex;
-  gap: var(--slide-gap);
-  width: max-content;
-  transition: transform 0.5s ease-in-out;
+  display: grid;
+  grid-template-columns: var(--slide-w);
+  width: var(--slide-w);
+  margin-inline: auto;
 }
 
 .projects-slider__track > .project {
-  flex: 0 0 var(--slide-w);
+  grid-area: 1 / 1;
   width: var(--slide-w);
+  transition:
+    translate 0.5s ease-in-out,
+    background-color 1s ease-in-out;
+}
+
+/* Далёкий переход по точке применяется без анимации сдвига, но фон карточек
+   продолжает переключаться плавно (например, при смене темы). */
+.projects-slider__track_instant > .project {
+  transition: background-color 1s ease-in-out;
 }
 
 .projects-slider__arrow {
@@ -190,7 +198,7 @@
 /* Уважаем системную настройку «уменьшить движение»: слайды переключаются
    мгновенно, без плавного сдвига ленты и hover-анимаций. */
 @media (prefers-reduced-motion: reduce) {
-  .projects-slider__track,
+  .projects-slider__track > .project,
   .projects-slider__arrow,
   .projects-slider__autoplay,
   .projects-slider__dot {

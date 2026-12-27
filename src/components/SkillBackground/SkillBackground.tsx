@@ -1,7 +1,12 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 
 import './styles.css';
-import { SKILL_BACKGROUND_ICONS, type SkillBackgroundIcon } from './model/constants';
+import {
+  SKILL_BACKGROUND_ICONS,
+  SNOW_FRAME_INTERVAL_MS,
+  SNOW_MAX_FRAME_DELTA_SECONDS,
+  type SkillBackgroundIcon,
+} from './model/constants';
 import {
   getNextSnowflakeY,
   getParallaxOffset,
@@ -63,6 +68,8 @@ const createSnowflakeMotion = (
  * или вправо — в 20 раз медленнее и без вертикального сдвига. Уйдя целиком
  * за нижнюю границу, иконка возвращается сверху в новом месте по горизонтали
  * и снова появляется только после того, как полностью выйдет из-за верхнего края.
+ * Кадры анимации троттлятся до ~30 FPS, а `will-change: transform` для слоя
+ * и плиток задан в CSS (сбрасывается при `prefers-reduced-motion`).
  *
  * Слой декоративный: он не перехватывает клики, скрыт от скринридеров
  * и не реагирует на касания.
@@ -146,11 +153,22 @@ export default function SkillBackground() {
     const animateSnow = (timestamp: number) => {
       snowFrame = window.requestAnimationFrame(animateSnow);
 
-      const deltaSeconds = hasPreviousFrame
-        ? Math.min((timestamp - lastTimestamp) / 1000, 0.05)
-        : 0;
-      hasPreviousFrame = true;
+      // Первый кадр только запоминает время: до него анимация ещё не двигалась.
+      if (!hasPreviousFrame) {
+        hasPreviousFrame = true;
+        lastTimestamp = timestamp;
+        return;
+      }
+
+      const frameDelta = timestamp - lastTimestamp;
+      // Троттлинг: на 120/144 Гц не пересчитываем и не пишем стили чаще ~30 FPS.
+      // Время последнего кадра не сдвигаем, чтобы скорость падения не менялась.
+      if (frameDelta < SNOW_FRAME_INTERVAL_MS) {
+        return;
+      }
+
       lastTimestamp = timestamp;
+      const deltaSeconds = Math.min(frameDelta / 1000, SNOW_MAX_FRAME_DELTA_SECONDS);
 
       elapsed += deltaSeconds;
 

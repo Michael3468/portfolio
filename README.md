@@ -416,6 +416,14 @@ portfolio/
   иначе новый проект читался бы каждые 5 секунд. Видимый блок «Project/Skills»
   и live-регион обновляются из одного состояния активного слайда.
 
+Поведение слайдера: в DOM одновременно живёт только окно из пяти карточек
+вокруг текущего слайда (видимые текущая и две соседние, плюс по одной скрытой
+`inert`-карточке с каждой стороны для плавного въезда), а не список проектов,
+повторённый трижды. Позиция — целое число шагов без нормализации в середину:
+соседние переходы анимируются CSS-свойством `translate` каждой карточки, а
+далёкий переход по точке применяется мгновенно без промежуточных карточек.
+Положение карточек в окне задаёт `WINDOW_RADIUS` (`ProjectsSlider.tsx`).
+
 Поведение проверяют `src/pages/Projects/UI/ProjectsSlider.test.tsx`,
 `src/pages/Projects/model/lib.test.ts`, `src/hooks/usePrefersReducedMotion.test.ts`
 и e2e-тесты в `e2e/routes.e2e.ts`.
@@ -432,6 +440,9 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 и в 20 раз медленнее курсора (`getParallaxOffset`, коэффициент `1 / 20`). На тач-экранах
 и при `prefers-reduced-motion: reduce` анимация отключается. Слой имеет
 `pointer-events: none` и `aria-hidden`, поэтому не мешает кликам и скринридерам.
+Кадры анимации снега троттлятся до ~30 FPS (`SNOW_FRAME_INTERVAL_MS`), а для слоя и
+плиток задан `will-change: transform` (сбрасывается при `prefers-reduced-motion`),
+поэтому на 120/144 Гц стили не пересчитываются на каждом кадре.
 
 ## Mouse-parallax на странице проекта
 
@@ -674,7 +685,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `Projects`                                                                                                                              | `src/pages/Projects/Projects.test.tsx`                                 |
 | `Project` (карточка)                                                                                                                    | `src/pages/Projects/UI/Project.test.tsx`                               |
 | `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                      | `src/pages/Projects/UI/model/constants.test.ts`                        |
-| `normalizePosition` (нормализация позиции ленты слайдера)                                                                               | `src/pages/Projects/UI/model/lib.test.ts`                              |
+| `normalizePosition` (нормализация позиции ленты слайдера)                                                                               | `src/pages/Projects/model/lib.test.ts`                                 |
 | баррель страницы `Project`                                                                                                              | `src/pages/Project/index.test.ts`                                      |
 | `Project` (страница)                                                                                                                    | `src/pages/Project/Project.test.tsx`                                   |
 | `findProjectById` / `getParallaxTransform`                                                                                              | `src/pages/Project/model/lib.test.ts`                                  |
