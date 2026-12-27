@@ -13,7 +13,7 @@ import Home from './Home';
 describe('Home page', () => {
   /**
    * Проверяет, что на странице отображаются заголовок первого уровня
-   * и секции навыков Frontend и Backend.
+   * и секции навыков Frontend, Backend и Testing.
    */
   it('renders the header and the skills sections', () => {
     render(
@@ -25,6 +25,7 @@ describe('Home page', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Frontend' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Backend' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Testing' })).toBeInTheDocument();
   });
 
   /**
@@ -48,9 +49,9 @@ describe('Home page', () => {
 
   /**
    * Проверяет, что на странице отображаются списки технологий
-   * фронтенда (TypeScript) и бэкенда (NodeJS).
+   * фронтенда (TypeScript), бэкенда (NodeJS) и тестирования (Vitest).
    */
-  it('renders the frontend and backend tech lists', () => {
+  it('renders the frontend, backend and testing tech lists', () => {
     render(
       <MemoryRouter>
         <Home />
@@ -59,5 +60,7 @@ describe('Home page', () => {
 
     expect(screen.getByText(/TypeScript/i)).toBeInTheDocument();
     expect(screen.getByText(/NodeJS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Vitest/i)).toBeInTheDocument();
+    expect(screen.getByText(/Playwright/i)).toBeInTheDocument();
   });
 });
