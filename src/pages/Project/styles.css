@@ -37,20 +37,21 @@
 }
 
 /*
- * Фоновый слой секции mouse-parallax: большая картинка проекта.
+ * Слой-обложка секции mouse-parallax: большая картинка проекта.
  * Слой на 10% больше секции, чтобы при сдвиге против курсора
  * (до 3.125rem по каждой оси) не было пустых полос по краям.
+ * max-width: none снимает ограничение `img` из reset.css.
  */
 .mouse-parallax-bg {
   position: absolute;
   top: 0;
   left: 0;
 
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-size: cover;
   width: 110%;
   height: 110%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center center;
   transition: all 0.5s ease-out;
   will-change: transform;
 }

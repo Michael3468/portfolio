@@ -604,9 +604,14 @@ test('direct deep link to a project renders the page and loads the cover', async
 
   const cover = page.locator('.mouse-parallax-bg');
   // Обложка декоративна: название уже озвучено в <h1>, роль img не нужна.
+  await expect(cover).toHaveAttribute('alt', '');
   await expect(cover).toHaveAttribute('aria-hidden', 'true');
   await expect(cover).not.toHaveAttribute('role', 'img');
   await expect(cover).not.toHaveAttribute('aria-label');
+  // В собранном сайте обложка отдаётся через srcset с двумя ширинами.
+  const coverSrcset = (await cover.getAttribute('srcset')) ?? '';
+  expect(coverSrcset).toMatch(/800w/);
+  expect(coverSrcset).toMatch(/1200w/);
   await expect(page.locator('.project-details__container')).toHaveClass(
     /project-details__container__loaded/,
   );

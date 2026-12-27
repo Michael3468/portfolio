@@ -9,7 +9,12 @@ import { NotFound } from '@/pages/NotFound';
 import { PROJECT_NOT_FOUND_PAGE, SITE_NAME } from '@/shared/constants/seo';
 import { buildProjectJsonLd } from '@/shared/lib';
 
-import { BUTTON_GRADIENT } from './model/constants';
+import {
+  BUTTON_GRADIENT,
+  COVER_IMAGE_LARGE_WIDTH,
+  COVER_IMAGE_SIZES,
+  COVER_IMAGE_SMALL_WIDTH,
+} from './model/constants';
 import { findProjectById, getParallaxTransform } from './model/lib';
 
 import './styles.css';
@@ -21,8 +26,9 @@ import './styles.css';
  * находит проект по идентификатору и отображает его детали:
  * название, навыки, обложку и ссылки на GitHub и Live Demo.
  *
- * Обложка проекта — секция mouse-parallax: её фоновый слой (`mouse-parallax-bg`)
- * сдвигается против движения курсора мыши на величину до 3.125rem.
+ * Обложка проекта — секция mouse-parallax: слой-изображение (`mouse-parallax-bg`)
+ * с `srcset` из уменьшенной и полной версий сдвигается против движения курсора
+ * мыши на величину до 3.125rem. После загрузки обложки контейнер проявляется.
  *
  * @returns {JSX.Element} Разметка страницы с деталями проекта.
  */
@@ -39,12 +45,12 @@ export default function Project() {
   const [loadedProjectId, setLoadedProjectId] = useState<number | null>(null);
 
   /**
-   * Ссылки на фоновые слои всех секций mouse-parallax на странице.
+   * Ссылки на слои-обложки всех секций mouse-parallax на странице.
    *
    * Индексы массива позволяют поддерживать несколько секций параллакса:
    * каждая секция сохраняет свой DOM-узел через callback ref.
    */
-  const parallaxBgRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const parallaxBgRefs = useRef<Array<HTMLImageElement | null>>([]);
 
   /**
    * Подписка на движение мыши для параллакса фоновых слоёв.
@@ -59,7 +65,7 @@ export default function Project() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const layers = parallaxBgRefs.current.filter(
-      (layer): layer is HTMLDivElement => layer !== null,
+      (layer): layer is HTMLImageElement => layer !== null,
     );
     if (layers.length === 0) return;
 
@@ -82,29 +88,6 @@ export default function Project() {
       window.removeEventListener('mousemove', handleMouseMove);
     };
   }, []);
-
-  /**
-   * Предзагрузка большого изображения обложки.
-   *
-   * Обложка — фоновый слой параллакса, поэтому загрузка отслеживается через
-   * `new Image()` без вывода `<img>`. Успешная загрузка запоминает id проекта
-   * в `loadedProjectId`: при смене маршрута он перестаёт совпадать с id текущего
-   * проекта, класс анимации появления снимается, и новая обложка проявляется
-   * заново. Обработчик `onload` снимается при смене проекта и размонтировании,
-   * чтобы запоздавшая загрузка не обновила состояние.
-   */
-  useEffect(() => {
-    const project = findProjectById(id);
-    if (!project) return;
-
-    const image = new Image();
-    image.onload = () => setLoadedProjectId(project.id);
-    image.src = project.bigImg;
-
-    return () => {
-      image.onload = null;
-    };
-  }, [id]);
 
   const project = findProjectById(id);
 
@@ -152,17 +135,22 @@ export default function Project() {
               background: `${project.background}`,
             }}
           >
-            {/* Секция mouse-parallax: фоновый слой с большой картинкой проекта.
-                Обложка декоративна — название уже озвучено в <h1>, поэтому слой
-                скрыт от вспомогательных технологий. */}
+            {/* Секция mouse-parallax: слой-обложка с `srcset` из уменьшенной и
+                полной версий — браузер сам выбирает подходящий по ширине файл.
+                Обложка декоративна: название уже озвучено в <h1>, поэтому изображение
+                скрыто от вспомогательных технологий. */}
             <div className="mouse-parallax">
-              <div
+              <img
                 ref={(element) => {
                   parallaxBgRefs.current[0] = element;
                 }}
                 className="mouse-parallax-bg"
-                style={{ backgroundImage: `url("${project.bigImg}")` }}
+                srcSet={`${project.bigImgSmall} ${COVER_IMAGE_SMALL_WIDTH}w, ${project.bigImg} ${COVER_IMAGE_LARGE_WIDTH}w`}
+                sizes={COVER_IMAGE_SIZES}
+                src={project.bigImg}
+                alt=""
                 aria-hidden="true"
+                onLoad={() => setLoadedProjectId(project.id)}
               />
             </div>
           </div>

@@ -1,32 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SITE_URL } from '@/shared/constants/seo';
 import { setMatchMedia } from '@/test/matchMedia';
 
+import { COVER_IMAGE_SIZES } from './model/constants';
 import ProjectPage from './Project';
-
-/**
- * Подмена конструктора Image для проверки предзагрузки обложки.
- *
- * Обложка проекта выводится как фоновый слой mouse-parallax (без `<img>`),
- * поэтому компонент отслеживает загрузку через `new Image()`.
- */
-class FakeImage {
-  /** Все экземпляры, созданные в текущем тесте (очищается в afterEach). */
-  static readonly instances: FakeImage[] = [];
-
-  /** Обработчик загрузки изображения. */
-  onload: (() => void) | null = null;
-
-  /** URL изображения. */
-  src = '';
-
-  constructor() {
-    FakeImage.instances.push(this);
-  }
-}
 
 /**
  * Кнопка навигации для проверки смены проекта без размонтирования страницы.
@@ -50,13 +30,11 @@ function NavigateButton({ to, label }: { readonly to: string; readonly label: st
  * Тесты страницы проекта.
  *
  * Проверяют рендер деталей проекта для существующего id, ссылки на GitHub
- * и живое демо, предзагрузку обложки с анимацией появления и mouse-parallax
- * фонового слоя обложки.
+ * и живое демо, отзывчивую обложку с анимацией появления и mouse-parallax
+ * слоя-обложки.
  */
 describe('Project page', () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
-    FakeImage.instances.splice(0, FakeImage.instances.length);
     vi.restoreAllMocks();
     document.head.innerHTML = '';
     document.title = '';
@@ -105,14 +83,12 @@ describe('Project page', () => {
   });
 
   /**
-   * Проверяет, что обложка — декоративный фоновый слой mouse-parallax
-   * (скрыт от вспомогательных технологий, без `role="img"`), и что после
-   * предзагрузки большого изображения к контейнеру добавляется класс
-   * анимации появления.
+   * Проверяет, что обложка — декоративное изображение-слой mouse-parallax
+   * (скрыто от вспомогательных технологий, без `role="img"`), которое через
+   * `srcset` предлагает уменьшенную (800w) и полную (1200w) версии обложки,
+   * чтобы браузер выбрал подходящий файл по ширине экрана.
    */
-  it('adds the loaded class to the cover container after the big image is preloaded', () => {
-    vi.stubGlobal('Image', FakeImage);
-
+  it('renders the cover as a decorative responsive image with srcset', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/project/15']}>
         <Routes>
@@ -121,19 +97,43 @@ describe('Project page', () => {
       </MemoryRouter>,
     );
 
-    const parallaxBg = container.querySelector('.mouse-parallax-bg');
-    expect(parallaxBg).not.toBeNull();
-    expect(parallaxBg).toHaveAttribute('aria-hidden', 'true');
-    expect(parallaxBg).not.toHaveAttribute('role');
-    expect(parallaxBg).not.toHaveAttribute('aria-label');
+    const cover = container.querySelector('.mouse-parallax-bg');
+    expect(cover).toBeInstanceOf(HTMLImageElement);
+    expect(cover).toHaveAttribute('alt', '');
+    expect(cover).toHaveAttribute('aria-hidden', 'true');
+    expect(cover).not.toHaveAttribute('role');
+    expect(cover).not.toHaveAttribute('aria-label');
+    expect(cover).toHaveAttribute('sizes', COVER_IMAGE_SIZES);
+    expect(cover?.getAttribute('src')).toContain('15-big.webp');
 
-    // Компонент начинает предзагрузку большой картинки проекта.
-    const image = FakeImage.instances[FakeImage.instances.length - 1];
-    expect(image?.src).toContain('15-big');
+    const srcset = cover?.getAttribute('srcset') ?? '';
+    expect(srcset).toContain('15-big-sm.webp 800w');
+    expect(srcset).toContain('15-big.webp 1200w');
 
-    act(() => {
-      image?.onload?.();
-    });
+    // Декоративная обложка не появляется в дереве доступности как image.
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  /**
+   * Проверяет, что после загрузки изображения-обложки контейнеру добавляется
+   * класс анимации появления `project-details__container__loaded`.
+   */
+  it('adds the loaded class to the cover container after the cover image loads', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/project/15']}>
+        <Routes>
+          <Route path="/project/:id" element={<ProjectPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const cover = container.querySelector('.mouse-parallax-bg');
+    expect(cover).not.toBeNull();
+    expect(container.querySelector('.project-details__container')).not.toHaveClass(
+      'project-details__container__loaded',
+    );
+
+    fireEvent.load(cover as HTMLImageElement);
 
     expect(container.querySelector('.project-details__container')).toHaveClass(
       'project-details__container__loaded',
@@ -279,13 +279,11 @@ describe('Project page', () => {
   });
 
   /**
-   * Проверяет смену id проекта без размонтирования страницы: флаг загрузки
-   * обложки сбрасывается, класс появления снимается, а затем новая обложка
-   * предзагружается и класс появляется снова.
+   * Проверяет смену id проекта без размонтирования страницы: состояние загрузки
+   * обложки сбрасывается, класс появления снимается, `src`/`srcset` обновляются
+   * на изображения нового проекта, а после его загрузки класс возвращается.
    */
-  it('resets imgLoaded and preloads the new cover when the project id changes', () => {
-    vi.stubGlobal('Image', FakeImage);
-
+  it('resets the loaded state and updates the responsive cover when the project id changes', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/project/15']}>
         <NavigateButton to="/project/14" label="next project" />
@@ -295,10 +293,8 @@ describe('Project page', () => {
       </MemoryRouter>,
     );
 
-    const firstImage = FakeImage.instances[FakeImage.instances.length - 1];
-    act(() => {
-      firstImage.onload?.();
-    });
+    const cover = container.querySelector('.mouse-parallax-bg') as HTMLImageElement;
+    fireEvent.load(cover);
     expect(container.querySelector('.project-details__container')).toHaveClass(
       'project-details__container__loaded',
     );
@@ -309,44 +305,14 @@ describe('Project page', () => {
       'project-details__container__loaded',
     );
 
-    const secondImage = FakeImage.instances[FakeImage.instances.length - 1];
-    expect(secondImage).not.toBe(firstImage);
-    expect(secondImage.src).toContain('14-big');
+    const updatedCover = container.querySelector('.mouse-parallax-bg') as HTMLImageElement;
+    expect(updatedCover.getAttribute('src')).toContain('14-big.webp');
+    expect(updatedCover.getAttribute('srcset')).toContain('14-big-sm.webp 800w');
+    expect(updatedCover.getAttribute('srcset')).toContain('14-big.webp 1200w');
 
-    act(() => {
-      secondImage.onload?.();
-    });
+    fireEvent.load(updatedCover);
     expect(container.querySelector('.project-details__container')).toHaveClass(
       'project-details__container__loaded',
     );
-  });
-
-  /**
-   * Проверяет очистку обработчика `image.onload`: при смене id старый обработчик
-   * снимается, а при размонтировании снимается обработчик актуального изображения.
-   */
-  it('clears the image onload handler when the project changes and on unmount', () => {
-    vi.stubGlobal('Image', FakeImage);
-
-    const { unmount } = render(
-      <MemoryRouter initialEntries={['/project/15']}>
-        <NavigateButton to="/project/14" label="next project" />
-        <Routes>
-          <Route path="/project/:id" element={<ProjectPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    const firstImage = FakeImage.instances[FakeImage.instances.length - 1];
-    expect(firstImage.onload).not.toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'next project' }));
-    expect(firstImage.onload).toBeNull();
-
-    const secondImage = FakeImage.instances[FakeImage.instances.length - 1];
-    expect(secondImage.onload).not.toBeNull();
-
-    unmount();
-    expect(secondImage.onload).toBeNull();
   });
 });
