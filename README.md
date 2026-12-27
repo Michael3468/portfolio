@@ -743,7 +743,7 @@ inline-скрипт темы до первой отрисовки (невали�
 
 `e2e/fonts-loading.e2e.ts` — подключение шрифтов: в HTML есть `preconnect` к
 `fonts.googleapis.com` и `fonts.gstatic.com` (`crossorigin`) и `<link rel="stylesheet">`
-Google Fonts (`DM Sans`, `Poppins`, `display=swap`), а в собранном CSS приложения нет
+Google Fonts (`DM Sans`, `Poppins`, `Raleway`, `display=swap`), а в собранном CSS приложения нет
 внешнего `@import` — запросы к шрифтам не образуют render-blocking цепочку.
 
 `e2e/a11y.e2e.ts` — доступность: axe-core сканирует `/`, `/projects`, `/contacts`

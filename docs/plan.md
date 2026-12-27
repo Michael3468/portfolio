@@ -4,7 +4,6 @@
 
 ## 7. Производительность
 
-- **Шрифт `Raleway` не загружается** ([`OrbsTitle.css`](src/components/Header/OrbsTitle.css:2)) — фолбэк на системный. _(Medium)_
 - **`header-bg.png` не оптимизирован** ([`Header/styles.css`](src/components/Header/styles.css:10)) — остальные изображения уже WebP. _(Medium)_
 - **Тройное дублирование карточек** `COPIES = 3` ([`ProjectsSlider.tsx`](src/pages/Projects/UI/ProjectsSlider.tsx:19)); **постоянный rAF-цикл** [`SkillBackground/index.tsx`](src/components/SkillBackground/index.tsx:146) без `will-change`/троттлинга. _(Medium)_
 
@@ -20,8 +19,6 @@
 - **Захардкоженный GitHub-URL** в [`Navbar.tsx`](src/components/Navbar/Navbar.tsx:21) без `rel="noopener noreferrer"`. _(Low)_
 
 ## 9. Приоритизированный план действий
-
-**Medium** 7. Закрыть пробелы `typecheck` (vite-plugins/e2e/playwright.config/scripts) и добавить `format:check` в CI. 8. Security-заголовки в Nginx + CSP с hash для inline-скрипта. 9. Актуализировать README и style-guide (устаревшие пути/цифры); решить вопрос русских UI-текстов и `lang`. 10. `import type` + правило `consistent-type-imports`; JSDoc на русском с `@param`/`@returns`. 11. Оптимизировать pre-commit (lint-staged + быстрые юниты). 12. a11y: ~~`aria-live`/`role="region"` слайдера~~ (сделано), ~~`alt=""` для декоративных изображений~~ (сделано), ~~фокус на `h1` при SPA-навигации~~ (сделано), reduced-motion для CSS-анимаций, route-announcer. 13. Оптимизации производительности: `Raleway`, `header-bg.png` → WebP, виртуализация слайдера, троттлинг rAF `SkillBackground`.
 
 **Low** 14. ~~JSON-LD~~ (сделано), ~~`lastmod` в sitemap~~ (сделано), ~~`og:type=article`~~ (сделано), `engines`, метаданные `manifest.json`, вынос GitHub-URL в константы, расширение barrel-теста.
 

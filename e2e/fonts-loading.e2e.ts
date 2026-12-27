@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const GOOGLE_FONTS_CSS_URL =
-  'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Poppins:wght@400;500;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Poppins:wght@400;500;700&family=Raleway:wght@100&display=swap';
 
 /**
  * E2E: Google Fonts подключены через `<link>` в `index.html` с `preconnect`,
