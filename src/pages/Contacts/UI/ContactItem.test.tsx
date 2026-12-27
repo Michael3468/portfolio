@@ -12,8 +12,8 @@ import ContactItem from './ContactItem';
  * @returns Объект типа `ContactItem` для рендера компонента.
  */
 const createItem = (overrides: Partial<ContactItemData>): ContactItemData => ({
-  id: 'location',
-  title: 'Location',
+  id: 'telegram',
+  title: 'Telegram',
   ...overrides,
 });
 
@@ -26,50 +26,22 @@ describe('ContactItem', () => {
    * Проверяет, что компонент рендерит заголовок секции.
    */
   it('renders the section title', () => {
-    render(<ContactItem item={createItem({ title: 'Location' })} />);
+    render(<ContactItem item={createItem({ title: 'Telegram' })} />);
 
-    expect(screen.getByRole('heading', { name: 'Location:' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Telegram:' })).toBeInTheDocument();
   });
 
   /**
-   * Проверяет, что заголовок и текст контакта рендерятся в одной строке
-   * (используется, например, для местоположения).
+   * Проверяет, что заголовок и текст контакта рендерятся в одной строке.
    */
   it('renders the title and text in one heading', () => {
     render(
       <ContactItem
-        item={createItem({ id: 'location', title: 'Location', text: 'St. Petersburg, Russia' })}
+        item={createItem({ id: 'telegram', title: 'Telegram', text: '@mikhail3468' })}
       />,
     );
 
-    expect(
-      screen.getByRole('heading', { name: 'Location: St. Petersburg, Russia' }),
-    ).toBeInTheDocument();
-  });
-
-  /**
-   * Проверяет, что при заданной иконке вместо текстового заголовка
-   * рендерится SVG-геометка, а `title` становится её доступной подписью.
-   */
-  it('renders the location icon instead of the title when icon is set', () => {
-    render(
-      <ContactItem
-        item={createItem({
-          id: 'location',
-          title: 'Location',
-          icon: 'location',
-          text: 'St. Petersburg, Russia',
-        })}
-      />,
-    );
-
-    const icon = screen.getByRole('img', { name: 'Location' });
-    expect(icon).toBeInTheDocument();
-    expect(icon.tagName.toLowerCase()).toBe('svg');
-    expect(screen.queryByText(/Location:/)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Location St. Petersburg, Russia' }),
-    ).toContainElement(icon);
+    expect(screen.getByRole('heading', { name: 'Telegram: @mikhail3468' })).toBeInTheDocument();
   });
 
   /**
@@ -179,10 +151,10 @@ describe('ContactItem', () => {
    */
   it('renders only the title when neither text nor link is provided', () => {
     const { container } = render(
-      <ContactItem item={createItem({ id: 'location', title: 'Location' })} />,
+      <ContactItem item={createItem({ id: 'telegram', title: 'Telegram' })} />,
     );
 
-    expect(screen.getByRole('heading', { name: 'Location:' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Telegram:' })).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(container.querySelector('a')).toBeNull();
   });

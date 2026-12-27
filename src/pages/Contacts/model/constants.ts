@@ -34,11 +34,6 @@ export const EMAIL_ADDRESS = 'mikhail3468@yandex.ru';
 export const EMAIL_URL = `mailto:${EMAIL_ADDRESS}`;
 
 /**
- * Текст местоположения.
- */
-export const LOCATION_TEXT = 'St. Petersburg, Russia';
-
-/**
  * Список контактов, отображаемых на странице «Контакты».
  *
  * У каждого элемента `title` и значение рендерятся в одной строке компонентом
@@ -49,12 +44,6 @@ export const LOCATION_TEXT = 'St. Petersburg, Russia';
  * поэтому контактные данные не попадают в поисковую выдачу.
  */
 export const CONTACTS_LIST: readonly ContactItem[] = [
-  {
-    id: 'location',
-    title: 'Location',
-    icon: 'location',
-    text: LOCATION_TEXT,
-  },
   {
     id: 'telegram',
     title: 'Telegram',

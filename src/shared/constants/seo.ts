@@ -111,7 +111,7 @@ export const PAGES = {
     title: 'Contacts — Portfolio',
     description: 'Contact Mikhail: Telegram and email.',
     /*
-     * Контактные данные (местоположение, Telegram и email) не должны попадать
+     * Контактные данные (Telegram и email) не должны попадать
      * в поисковую выдачу. Отдельного «noindex» для строки текста не существует,
      * поэтому закрываем от индексации всю страницу контактов.
      */

@@ -26,7 +26,7 @@ const getWebsiteId = (siteUrl: string): string => `${siteUrl}/#website`;
 /**
  * Создаёт узел Person с данными автора портфолио.
  *
- * Контакты (Telegram, email, местоположение) в разметку не попадают:
+ * Контакты (Telegram и email) в разметку не попадают:
  * страница `/contacts` закрыта от индексации через `noindex`.
  *
  * @param siteUrl - Базовый адрес сайта.

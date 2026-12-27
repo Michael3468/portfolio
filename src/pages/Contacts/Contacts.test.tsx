@@ -8,7 +8,7 @@ import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import Contacts from './Contacts';
-import { EMAIL_ADDRESS, LOCATION_TEXT, TELEGRAM_LABEL } from './model/constants';
+import { EMAIL_ADDRESS, TELEGRAM_LABEL } from './model/constants';
 
 /**
  * Набор тестов для страницы «Контакты».
@@ -41,18 +41,13 @@ describe('Contacts page', () => {
   });
 
   /**
-   * Проверяет, что вместо заголовка «Location» отображается иконка геометки,
-   * а местоположение рендерится в одной строке с ней.
+   * Проверяет, что контакт с местоположением не отображается на странице.
    */
-  it('renders the location icon instead of the Location title', () => {
+  it('does not render the location contact', () => {
     render(<Contacts />);
 
-    const icon = screen.getByRole('img', { name: 'Location' });
-    expect(icon.tagName.toLowerCase()).toBe('svg');
-    expect(screen.queryByText(/Location:/)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Location St. Petersburg, Russia' }),
-    ).toContainElement(icon);
+    expect(screen.queryByText(/St\. Petersburg/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Location/ })).not.toBeInTheDocument();
   });
 
   /**
@@ -89,9 +84,6 @@ describe('Contacts page', () => {
   it('renders every contact title and value in one heading', () => {
     render(<Contacts />);
 
-    expect(
-      screen.getByRole('heading', { name: 'Location St. Petersburg, Russia' }),
-    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Telegram / })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Email / })).toBeInTheDocument();
   });
@@ -147,34 +139,28 @@ describe('Contacts page', () => {
       );
 
     try {
-      expect(getVisualTexts()).toEqual(['', '', '']);
+      expect(getVisualTexts()).toEqual(['', '']);
       expect(container.querySelectorAll('.typing-cursor')).toHaveLength(1);
 
-      // Первый контакт (Location) набирается полностью.
-      act(() => {
-        vi.advanceTimersByTime(LOCATION_TEXT.length * 80);
-      });
-      expect(getVisualTexts()).toEqual([LOCATION_TEXT, '', '']);
-      expect(container.querySelectorAll('.typing-cursor')).toHaveLength(1);
-
-      // Затем по очереди набирается Telegram, первый контакт остаётся на экране.
+      // Первый контакт (Telegram) набирается полностью.
       act(() => {
         vi.advanceTimersByTime(TELEGRAM_LABEL.length * 80);
       });
-      expect(getVisualTexts()).toEqual([LOCATION_TEXT, TELEGRAM_LABEL, '']);
+      expect(getVisualTexts()).toEqual([TELEGRAM_LABEL, '']);
+      expect(container.querySelectorAll('.typing-cursor')).toHaveLength(1);
 
-      // Последним набирается Email.
+      // Затем набирается Email, Telegram остаётся на экране.
       act(() => {
         vi.advanceTimersByTime(EMAIL_ADDRESS.length * 80);
       });
-      expect(getVisualTexts()).toEqual([LOCATION_TEXT, TELEGRAM_LABEL, EMAIL_ADDRESS]);
+      expect(getVisualTexts()).toEqual([TELEGRAM_LABEL, EMAIL_ADDRESS]);
       expect(container.querySelectorAll('.typing-cursor')).toHaveLength(1);
 
       // Спустя время текст не стирается (в отличие от зацикленной анимации Home).
       act(() => {
         vi.advanceTimersByTime(3000);
       });
-      expect(getVisualTexts()).toEqual([LOCATION_TEXT, TELEGRAM_LABEL, EMAIL_ADDRESS]);
+      expect(getVisualTexts()).toEqual([TELEGRAM_LABEL, EMAIL_ADDRESS]);
     } finally {
       unmount();
       vi.useRealTimers();

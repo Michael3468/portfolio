@@ -16,10 +16,9 @@ export interface ContactLink {
 /**
  * Иконка, которая заменяет видимый заголовок контакта.
  *
- * `location` — геометка для местоположения, `telegram` — самолётик Telegram,
- * `email` — конверт.
+ * `telegram` — самолётик Telegram, `email` — конверт.
  */
-export type ContactIcon = 'location' | 'telegram' | 'email';
+export type ContactIcon = 'telegram' | 'email';
 
 /**
  * Элемент списка контактов страницы «Контакты».

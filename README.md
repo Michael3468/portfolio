@@ -246,8 +246,6 @@ portfolio/
     │   │       ├── ContactItem.test.tsx
     │   │       ├── EmailIcon.tsx      # иконка email
     │   │       ├── EmailIcon.test.tsx
-    │   │       ├── LocationIcon.tsx   # иконка местоположения
-    │   │       ├── LocationIcon.test.tsx
     │   │       ├── TelegramIcon.tsx   # иконка Telegram
     │   │       ├── TelegramIcon.test.tsx
     │   │       ├── index.ts
@@ -642,8 +640,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 на достигнутом уровне (100 по всем четырём метрикам): непокрытый новый код уронит
 `npm run test:coverage`.
 
-Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`,
-`LocationIcon.test.tsx` и `TelegramIcon.test.tsx` (рендер SVG и доступность).
+Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`
+и `TelegramIcon.test.tsx` (рендер SVG и доступность).
 
 | Модуль                                                                                                                                  | Файл теста                                                             |
 | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -749,8 +747,8 @@ inline-скрипт темы до первой отрисовки (невали�
 и отключаются (`animation-name: none`) при `prefers-reduced-motion: reduce`.
 
 `e2e/contacts-typing.e2e.ts` — поочерёдный набор контактов на `/contacts`:
-все три значения (`Location`, `Telegram`, `Email`) набираются полностью и
-остаются на экране спустя время (без удаления, как на главной).
+оба значения (`Telegram`, `Email`) набираются полностью и остаются на экране
+спустя время (без удаления, как на главной).
 
 `e2e/fonts-loading.e2e.ts` — подключение шрифтов: в HTML есть `preconnect` к
 `fonts.googleapis.com` и `fonts.gstatic.com` (`crossorigin`) и `<link rel="stylesheet">`

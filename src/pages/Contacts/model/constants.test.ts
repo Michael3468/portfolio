@@ -5,7 +5,6 @@ import {
   CONTACTS_TITLE,
   EMAIL_ADDRESS,
   EMAIL_URL,
-  LOCATION_TEXT,
   TELEGRAM_LABEL,
   TELEGRAM_URL,
 } from './constants';
@@ -51,27 +50,13 @@ describe('Contacts model constants', () => {
   });
 
   /**
-   * Проверяет, что текст местоположения задан корректно.
-   */
-  it('defines the location text', () => {
-    expect(LOCATION_TEXT).toBe('St. Petersburg, Russia');
-  });
-
-  /**
    * Проверяет, что список контактов содержит ожидаемые элементы
-   * в корректном порядке: location, telegram, email.
+   * в корректном порядке: telegram, email.
    */
   it('builds the contacts list with expected items', () => {
-    expect(CONTACTS_LIST).toHaveLength(3);
+    expect(CONTACTS_LIST).toHaveLength(2);
 
     expect(CONTACTS_LIST[0]).toEqual({
-      id: 'location',
-      title: 'Location',
-      icon: 'location',
-      text: LOCATION_TEXT,
-    });
-
-    expect(CONTACTS_LIST[1]).toEqual({
       id: 'telegram',
       title: 'Telegram',
       icon: 'telegram',
@@ -82,7 +67,7 @@ describe('Contacts model constants', () => {
       withTextShadow: true,
     });
 
-    expect(CONTACTS_LIST[2]).toEqual({
+    expect(CONTACTS_LIST[1]).toEqual({
       id: 'email',
       title: 'Email',
       icon: 'email',

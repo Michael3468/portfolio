@@ -4,7 +4,6 @@ import { AnimationTyping } from '@/components/Animations/AnimationTyping';
 import type { ContactIcon, ContactItem } from '@/pages/Contacts/Contacts.types';
 
 import EmailIcon from './EmailIcon';
-import LocationIcon from './LocationIcon';
 import TelegramIcon from './TelegramIcon';
 
 export interface ContactItemProps {
@@ -19,7 +18,6 @@ export interface ContactItemProps {
 
 /** Компоненты иконок, заменяющих видимые заголовки контактов. */
 const CONTACT_ICONS: Record<ContactIcon, ComponentType<{ label: string }>> = {
-  location: LocationIcon,
   telegram: TelegramIcon,
   email: EmailIcon,
 };
@@ -42,10 +40,10 @@ export const CONTACT_LINK_REL = 'nofollow';
  *
  * Особенности разметки:
  * - значение идёт сразу после заголовка в том же `<h2>`, поэтому, например,
- *   получается «Location: St. Petersburg, Russia» без переноса на новую строку;
+ *   получается «Telegram: @mikhail3468» без переноса на новую строку;
  * - если задан `icon`, вместо текстового заголовка выводится SVG-иконка,
- *   а `title` становится её доступной подписью (геометка для Location,
- *   самолётик для Telegram, конверт для Email);
+ *   а `title` становится её доступной подписью (самолётик для Telegram,
+ *   конверт для Email);
  * - для ссылки используется `link.label` — открытый адрес или URL
  *   (например, `mikhail3468@yandex.ru`), а не текст вроде «Click to send message»;
  * - ссылка помечается `rel="nofollow"`, чтобы поисковики не переходили по ней
