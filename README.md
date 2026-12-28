@@ -108,6 +108,7 @@ portfolio/
 │   └── archive/
 │       └── MIGRATION_PLAN.md    # архивный план миграции CRA → Vite
 ├── .github/workflows/ci.yml     # CI: lint → typecheck → unit-тесты → build → e2e
+├── .github/dependabot.yml       # еженедельные PR обновлений npm и GitHub Actions
 ├── .husky/pre-commit            # lint-staged + test:run + test:a11y + test:e2e
 ├── .husky/pre-push              # полный прогон lint/typecheck/format/test + a11y
 ├── .prettierrc                  # конфиг Prettier
@@ -884,6 +885,12 @@ npm run test:all
   Браузеры Playwright кэшируются (`~/.cache/ms-playwright`, ключ по
   `package-lock.json`), а `concurrency` отменяет устаревшие прогоны для той же
   ветки/PR.
+- Права токена ограничены (`permissions: contents: read`), версии действий закреплены
+  на commit SHA, зависимости ставятся через `npm ci --ignore-scripts` (husky в CI не
+  нужен), а после установки выполняются `npm audit --omit=dev --audit-level=high` и
+  `npm audit --audit-level=high` — сборка падает при high/critical уязвимостях.
+- `.github/dependabot.yml` — еженедельные PR на обновление npm-зависимостей
+  (сгруппированы prod/dev) и GitHub Actions.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
   `prettier --write`; для css/scss/json/md/html — `prettier --write`. После этого
   последовательно запускаются `npm run test:run`, `npm run test:a11y` (axe-скан по

@@ -4,23 +4,6 @@
 
 ## 3. План улучшений
 
-### P1 — важные улучшения
-
-#### 3.5. Усилить CI и контроль зависимостей
-
-В `.github/workflows/ci.yml`:
-
-1. Добавить `permissions: contents: read` на уровень workflow/job — минимальные
-   права токена `GITHUB_TOKEN`.
-2. Добавить шаг проверки зависимостей после `npm ci`, например
-   `npm audit --audit-level=high` (или `--omit=dev` для production-гейта и
-   отдельный шаг для dev). После обновления зависимостей шаг должен быть зелёным.
-3. Подключить Dependabot (`.github/dependabot.yml`) для `npm` и
-   `github-actions` с еженедельным расписанием; по возможности закрепить версии
-   GitHub Actions на commit SHA.
-4. В CI можно использовать `npm ci --ignore-scripts` (husky в CI не нужен),
-   если не требуется запуск lifecycle-скриптов зависимостей.
-
 ### P2 — дополнительная защита и гигиена
 
 #### 3.6. CSP и сторонние ресурсы
@@ -98,7 +81,7 @@
 
 - [x] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
       ограничение GitHub Pages.
-- [ ] CI: `permissions: contents: read`, `npm audit`, Dependabot.
+- [x] CI: `permissions: contents: read`, `npm audit`, Dependabot.
 - [ ] ESLint-правила против `dangerouslySetInnerHTML`/`innerHTML`/`eval`.
 - [ ] Прогнать `npm run format:check`, `npm run lint`, `npm run typecheck`,
       `npm run test:coverage`, `npm run test:e2e`, `npm run test:a11y`.
