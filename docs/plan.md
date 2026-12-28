@@ -6,25 +6,6 @@
 
 ### P2 — дополнительная защита и гигиена
 
-#### 3.6. CSP и сторонние ресурсы
-
-- Сейчас в CSP разрешены `style-src 'self' 'unsafe-inline'` и Google Fonts
-  (`fonts.googleapis.com`, `fonts.gstatic.com`). `'unsafe-inline'` нужен для
-  inline-стилей React/framer-motion; это осознанный компромисс, но он снижает
-  защиту от CSS-инъекций — поэтому валидация `background` из `projects.json`
-  обязательна.
-- Рассмотреть **self-hosting шрифтов** (WOFF2 в `public/`/`src/assets/`): это
-  убирает зависимость от внешнего CDN, уменьшает утечку IP/Referer в Google,
-  позволяет убрать `fonts.googleapis.com`/`fonts.gstatic.com` из CSP и
-  `preconnect` из `index.html`. SRI для Google Fonts CSS затруднён, так как
-  отдаваемый CSS зависит от User-Agent.
-- В CSP можно явно добавить `manifest-src 'self'`, `media-src 'none'`,
-  `worker-src 'none'`, `frame-src 'none'`, `form-action 'self'`,
-  `base-uri 'self'`; для продакшена без API `connect-src 'none'` (если
-  когда-нибудь появится API — вернуть `'self'`).
-- `require-trusted-types-for 'script'` — опционально, только после проверки
-  совместимости с React 19 и framer-motion.
-
 #### 3.7. ESLint-правила против XSS и небезопасного DOM API
 
 Добавить в `eslint.config.js`:
@@ -69,7 +50,6 @@
 - **`style-src 'unsafe-inline'`** остаётся, пока React/framer-motion используют
   inline-стили; компенсируется строгой валидацией данных и отсутствием
   пользовательского контента.
-- **Внешние Google Fonts** — приемлемо, но лучше self-hosting (см. 3.6).
 - **Статический хостинг без заголовков (GitHub Pages)** — ограничение платформы;
   требуется либо прокси/CDN, либо смена хостинга для полноценного CSP.
 - **Нет аутентификации, форм и API** — CSRF, IDOR, broken access control и

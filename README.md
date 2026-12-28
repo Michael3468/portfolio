@@ -68,8 +68,7 @@ Node-инструменты (`vite.config.ts`, `vite-plugins/`, `scripts/serve-s
 
 ```
 portfolio/
-├── index.html                   # точка входа Vite (в корне): preconnect и Google Fonts,
-│                                # маркер <!--seo-head--> для мета-тегов
+├── index.html                   # точка входа Vite (в корне): маркер <!--seo-head--> для мета-тегов
 ├── vercel.json                  # security-заголовки для деплоя на Vercel (блок headers)
 ├── vite.config.ts               # react-плагин + seo-плагин + alias @ + конфиг Vitest
 ├── vite-plugins/
@@ -89,7 +88,7 @@ portfolio/
 │   ├── a11y.e2e.ts              # e2e: axe-скан WCAG A/AA + имена карточек проектов
 │   ├── contacts-typing.e2e.ts   # e2e: поочерёдный набор контактов без удаления
 │   ├── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
-│   └── fonts-loading.e2e.ts     # e2e: Google Fonts через <link> + preconnect, без CSS @import
+│   └── fonts-loading.e2e.ts     # e2e: self-hosted WOFF2 в CSS и фактическая загрузка шрифтов
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
 │   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
@@ -138,8 +137,9 @@ portfolio/
     │   ├── usePrefersReducedMotion.ts   # подписка на prefers-reduced-motion
     │   └── usePrefersReducedMotion.test.ts
     ├── assets/
+    │   ├── fonts/               # локальные WOFF2: DM Sans, Poppins и Raleway (latin/latin-ext)
     │   ├── icons/               # иконки GitHub / Live Demo
-    │   └── styles/              # main.css, reset.css, pulse-animation.css
+    │   └── styles/              # fonts.css, main.css, reset.css, pulse-animation.css
     ├── components/
     │   ├── index.ts             # реэкспорт компонентов (баррель)
     │   ├── index.test.ts        # barrel-тест реэкспортов
@@ -377,10 +377,16 @@ portfolio/
 редиректом HTTP → HTTPS (для терминации TLS на самом Nginx), gzip-сжатием текстовых
 ресурсов и security-заголовками (`Content-Security-Policy`, `X-Content-Type-Options`,
 `X-Frame-Options`, `Referrer-Policy`, HSTS, `Permissions-Policy`,
-`Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`). В CSP разрешены собственные
-скрипты, стили и inline-стили React/framer-motion (`style-src 'unsafe-inline'`), Google Fonts
-(`fonts.googleapis.com` и `fonts.gstatic.com`), а inline-скрипт темы из `index.html` —
-по SHA-256-хешу. При изменении скрипта хеш в CSP нужно пересчитать в трёх местах:
+`Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`). Шрифты DM Sans (400/500/700),
+Poppins (400/500/700) и Raleway (100) self-hosted в `src/assets/fonts/` и подключаются
+через `src/assets/styles/fonts.css`; Google Fonts не загружается браузером и не используется
+как runtime-зависимость. Vite включает WOFF2 в `dist/assets/`. В CSP разрешены собственные
+скрипты, стили, шрифты и изображения (`style-src 'self' 'unsafe-inline'`,
+`font-src 'self'`, `img-src 'self' data:`); `connect-src 'none'` соответствует отсутствию
+API/fetch. Также явно заданы `manifest-src 'self'`, `media-src 'none'`,
+`worker-src 'none'`, `frame-src 'none'`, `object-src 'none'`, `base-uri 'self'`,
+`form-action 'self'` и `frame-ancestors 'none'`. Inline-скрипт темы из `index.html`
+разрешён по SHA-256-хешу. При изменении скрипта хеш в CSP нужно пересчитать в трёх местах:
 `deploy/nginx.conf.example`, `vercel.json` и в `_headers` (последний генерируется
 автоматически из `index.html` при сборке); совпадение CSP и хеша в Nginx и `vercel.json`
 проверяет `scripts/nginx-conf.test.mjs`.
@@ -828,10 +834,11 @@ inline-скрипт темы до первой отрисовки (невали�
 оба значения (`Telegram`, `Email`) набираются полностью и остаются на экране
 спустя время (без удаления, как на главной).
 
-`e2e/fonts-loading.e2e.ts` — подключение шрифтов: в HTML есть `preconnect` к
-`fonts.googleapis.com` и `fonts.gstatic.com` (`crossorigin`) и `<link rel="stylesheet">`
-Google Fonts (`DM Sans`, `Poppins`, `Raleway`, `display=swap`), а в собранном CSS приложения нет
-внешнего `@import` — запросы к шрифтам не образуют render-blocking цепочку.
+`e2e/fonts-loading.e2e.ts` — self-hosting шрифтов: HTML не содержит preconnect или ссылок
+на `fonts.googleapis.com`/`fonts.gstatic.com`, собранный CSS содержит `@font-face` для
+DM Sans, Poppins и Raleway, все локальные WOFF2 доступны со статусом 200 и
+`Content-Type: font/woff2`, а браузер подтверждает загрузку каждого семейства и начертания
+через `document.fonts`.
 
 `e2e/a11y.e2e.ts` — доступность: axe-core сканирует `/`, `/projects`, `/contacts`
 и две страницы проектов по правилам WCAG 2.0–2.2 уровней A/AA (best-practice правила

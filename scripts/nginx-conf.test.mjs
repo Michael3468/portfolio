@@ -57,8 +57,22 @@ describe('deploy/nginx.conf.example', () => {
   it('содержит CSP с актуальным хешем inline-скрипта темы из index.html', () => {
     expect(themeScript).not.toBe('');
     expect(nginxConfig).toContain(`'${scriptHash}'`);
-    expect(nginxConfig).toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com");
-    expect(nginxConfig).toContain("font-src 'self' https://fonts.gstatic.com");
+    const csp = getNginxHeader('Content-Security-Policy');
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("font-src 'self'");
+    expect(csp).toContain("connect-src 'none'");
+    expect(csp).toContain("manifest-src 'self'");
+    expect(csp).toContain("media-src 'none'");
+    expect(csp).toContain("worker-src 'none'");
+    expect(csp).toContain("frame-src 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("base-uri 'self'");
+    expect(csp).toContain("form-action 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('fonts.googleapis.com');
+    expect(csp).not.toContain('fonts.gstatic.com');
+    expect(indexHtml).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
+    expect(indexHtml).not.toMatch(/<link\b[^>]*rel=["']preconnect["']/i);
   });
 
   it('задаёт security-заголовки и gzip-сжатие', () => {
