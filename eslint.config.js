@@ -9,7 +9,22 @@ import importPlugin from 'eslint-plugin-import';
 import sonarjs from 'eslint-plugin-sonarjs';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules'] },
+  {
+    // Зависимости и артефакты сборки/тестов/инструментов не линтим
+    // (список синхронизирован с .prettierignore и .gitignore).
+    ignores: [
+      'node_modules',
+      'dist',
+      'coverage',
+      'test-results',
+      'playwright-report',
+      'blob-report',
+      'playwright/.cache',
+      'browser-screenshots',
+      '**/*.tsbuildinfo',
+      '.husky/_',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
