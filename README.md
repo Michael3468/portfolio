@@ -83,9 +83,11 @@ portfolio/
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
 │   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
-│   └── serve-static.test.mjs    # юнит-тесты сервера: isInsideRoot, resolveFile, GET/HEAD, traversal
+│   ├── serve-static.test.mjs    # юнит-тесты сервера: isInsideRoot, resolveFile, GET/HEAD, traversal
+│   ├── nginx-conf.test.mjs      # тест nginx.conf.example: security-заголовки, CSP-хеш, gzip
 ├── deploy/
-│   └── nginx.conf.example       # пример try_files / error_page 404 для Nginx
+│   └── nginx.conf.example       # пример try_files / error_page 404, security-заголовки,
+│                                # CSP с hash inline-скрипта темы и gzip
 ├── agents/
 │   └── style-guide.md           # правила стиля и архитектуры кода
 ├── docs/
@@ -347,7 +349,13 @@ portfolio/
   сборки не используется, чтобы не давать поисковикам недостоверный сигнал.
 
 Для Nginx в репозитории лежит пример [`deploy/nginx.conf.example`](./deploy/nginx.conf.example)
-с `try_files $uri $uri/ =404` и `error_page 404 /404.html`. На GitHub Pages
+с `try_files $uri $uri/ =404`, `error_page 404 /404.html`, gzip-сжатием текстовых ресурсов
+и security-заголовками (`Content-Security-Policy`, `X-Content-Type-Options`,
+`X-Frame-Options`, `Referrer-Policy`, HSTS). В CSP разрешены собственные скрипты,
+стили и inline-стили React/framer-motion (`style-src 'unsafe-inline'`), Google Fonts
+(`fonts.googleapis.com` и `fonts.gstatic.com`), а inline-скрипт темы из `index.html` —
+по SHA-256-хешу. При изменении скрипта хеш в CSP нужно пересчитать; соответствие
+проверяет `scripts/nginx-conf.test.mjs`. На GitHub Pages
 `dist/404.html` используется автоматически; для SPA-маршрутов, которых ещё нет
 в пререндере, он отдаётся с кодом 404, а приложение внутри показывает `NotFound`.
 
@@ -705,6 +713,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
 | seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
 | `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                             | `scripts/serve-static.test.mjs`                                        |
+| конфигурация Nginx (security-заголовки, CSP-хеш inline-скрипта темы, gzip)                                                              | `scripts/nginx-conf.test.mjs`                                          |
 
 Команда запуска (однократно):
 

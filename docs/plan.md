@@ -4,7 +4,6 @@
 
 ## 8. Процессы и инфраструктура
 
-- **`nginx.conf.example` без security-заголовков** (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS) и без сжатия ([`nginx.conf.example`](deploy/nginx.conf.example:8)). _(Medium)_ — учесть, что inline-скрипт темы в [`index.html`](index.html:16) потребует hash/nonce в CSP.
 - **Тяжёлый pre-commit:** `npm run test:all` на каждый коммит ([`.husky/pre-commit`](.husky/pre-commit:4)) — оставить lint-staged + быстрые юниты. _(Medium)_
 - **Нет `engines` в** [`package.json`](package.json:1) при наличии [`.nvmrc`](.nvmrc:1). _(Low)_
 - **Захардкоженный GitHub-URL** в [`Navbar.tsx`](src/components/Navbar/Navbar.tsx:21) без `rel="noopener noreferrer"`. _(Low)_
