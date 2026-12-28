@@ -14,7 +14,13 @@ import { upsertMeta } from './hooks/useDocumentMeta';
 import { THEME_COLORS } from './shared/constants/seo';
 import { useDarkModeStore } from './store/darkModeStore';
 
-// Наборы анимаций framer-motion подгружаются отдельным чанком, а не входят в главный бандл.
+/**
+ * Лениво подгружает набор DOM-анимаций framer-motion для `LazyMotion`.
+ *
+ * Наборы анимаций подгружаются отдельным чанком, а не входят в главный бандл.
+ *
+ * @returns Промис с набором анимаций `domAnimation`.
+ */
 const loadFeatures = () => import('framer-motion').then((res) => res.domAnimation);
 
 // Страницы подгружаются по маршруту, чтобы не тянуть весь код в главный бандл.

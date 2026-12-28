@@ -1,5 +1,12 @@
 import './styles.css';
 
+/**
+ * Подвал сайта.
+ *
+ * Показывает копирайт с текущим годом, вычисляемым при рендере.
+ *
+ * @returns {JSX.Element} Разметка подвала.
+ */
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 

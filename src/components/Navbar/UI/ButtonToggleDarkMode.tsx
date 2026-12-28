@@ -7,10 +7,24 @@ import sun from './sun.svg';
 
 import './ButtonToggleDarkMode.css';
 
+/**
+ * Кнопка переключения светлой и тёмной темы.
+ *
+ * Меняет тему в zustand-сторе и синхронизирует класс `dark` на `<html>`,
+ * чтобы CSS-переменные темы применились ко всему документу. Состояние
+ * доступности передаётся через `aria-label` и `aria-pressed`.
+ *
+ * @returns {JSX.Element} Кнопка с иконками солнца и луны.
+ */
 export default function ButtonToggleDarkMode() {
   const darkMode = useDarkModeStore((state) => state.darkMode);
   const setDarkMode = useDarkModeStore((state) => state.setDarkMode);
 
+  /**
+   * Переключает текущую тему на противоположную.
+   *
+   * @returns {void}
+   */
   const toggleDarkMode = () => {
     setDarkMode(darkMode === 'light' ? 'dark' : 'light');
   };

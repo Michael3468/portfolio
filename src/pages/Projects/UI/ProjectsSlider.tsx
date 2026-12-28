@@ -164,6 +164,8 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
 
   /**
    * Переключает явную паузу автопрокрутки.
+   *
+   * @returns {void}
    */
   const toggleAutoplay = () => {
     setIsAutoplayPaused((paused) => !paused);
@@ -172,6 +174,9 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
   /**
    * Обновляет признак «фокус на карточке» при переходе фокуса внутри слайдера.
    * События focus/blur всплывают, поэтому обработчики висят на контейнере.
+   *
+   * @param event - Событие получения фокуса элементом слайдера.
+   * @returns {void}
    */
   const handleFocus = (event: FocusEvent<HTMLElement>) => {
     setIsCardFocused(Boolean((event.target as HTMLElement).closest('.project')));
@@ -181,6 +186,9 @@ export default function ProjectsSlider({ projects, label }: ProjectsSliderProps)
    * Сбрасывает признак, когда фокус уходит за пределы слайдера.
    * При переходе между элементами внутри контейнера состояние не трогаем:
    * его обновит следующий handleFocus.
+   *
+   * @param event - Событие потери фокуса элементом слайдера.
+   * @returns {void}
    */
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {

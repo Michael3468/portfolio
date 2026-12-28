@@ -103,6 +103,12 @@ export default function SkillBackground() {
     let hasPreviousFrame = false;
     let elapsed = 0;
 
+    /**
+     * Применяет текущие позицию и наклон иконки к её DOM-элементу.
+     *
+     * @param index - Индекс иконки в списке.
+     * @returns {void}
+     */
     const applyMotion = (index: number) => {
       const tile = tiles[index];
       const motion = motions[index];
@@ -112,11 +118,25 @@ export default function SkillBackground() {
       tile.style.transform = `translate(-50%, ${motion.y}px) rotate(${motion.angle}deg)`;
     };
 
+    /**
+     * Применяет накопленное горизонтальное смещение к слою иконок.
+     *
+     * @returns {void}
+     */
     const applyOffset = () => {
       parallaxFrame = 0;
       layer.style.transform = `translate3d(${offset.x}px, ${offset.y}px, 0)`;
     };
 
+    /**
+     * Обновляет горизонтальное смещение слоя по движению мыши.
+     *
+     * Касания и перо игнорируются, а первое событие только запоминает
+     * начальную точку, чтобы слой не прыгал при входе курсора в окно.
+     *
+     * @param event - Событие перемещения указателя.
+     * @returns {void}
+     */
     const handlePointerMove = (event: PointerEvent) => {
       // Фон следует только за мышью: на тач-экранах он остаётся неподвижным.
       if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
@@ -142,14 +162,30 @@ export default function SkillBackground() {
 
     // После выхода курсора из окна следующее первое событие снова только
     // запоминает точку, иначе слой прыгнул бы на расстояние между окнами.
+    /**
+     * Сбрасывает сохранённую точку курсора при выходе из окна или потере фокуса.
+     *
+     * @returns {void}
+     */
     const resetPointer = () => {
       previousPoint = null;
     };
 
+    /**
+     * Обновляет сохранённую высоту окна для расчёта возврата иконок.
+     *
+     * @returns {void}
+     */
     const handleResize = () => {
       viewportHeight = window.innerHeight;
     };
 
+    /**
+     * Запускает кадр анимации падения иконок с троттлингом по времени.
+     *
+     * @param timestamp - Метка времени кадра от `requestAnimationFrame`, мс.
+     * @returns {void}
+     */
     const animateSnow = (timestamp: number) => {
       snowFrame = window.requestAnimationFrame(animateSnow);
 

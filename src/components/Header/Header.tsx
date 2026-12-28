@@ -5,6 +5,14 @@ import { AnimationTyping } from '@/components/Animations/AnimationTyping';
 import OrbsTitle from './OrbsTitle';
 import './styles.css';
 
+/**
+ * Шапка сайта.
+ *
+ * Выводит анимированный заголовок с именем (OrbsTitle) и подзаголовок
+ * «Full-Stack Developer» с анимацией печатной машинки.
+ *
+ * @returns {JSX.Element} Разметка шапки.
+ */
 export default function Header() {
   return (
     <header className="header">

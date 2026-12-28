@@ -12,7 +12,12 @@ const DROP_HEIGHT = -1.171875; // стартовое смещение по Y (re
 
 /**
  * Запускает анимацию «падения» букв через Web Animations API.
- * Возвращает функцию очистки, которая отменяет все анимации.
+ *
+ * Если букв нет, API не поддерживается или включён режим уменьшенного
+ * движения, анимации не создаются.
+ *
+ * @param orbs - Элементы букв заголовка.
+ * @returns Функция очистки, которая отменяет все запущенные анимации.
  */
 function dropOrbs(orbs: HTMLElement[]): () => void {
   const canAnimate = orbs.length > 0 && typeof orbs[0].animate === 'function';
@@ -60,6 +65,19 @@ interface OrbsTitleProps {
   readonly className?: string;
 }
 
+/**
+ * Заголовок с анимацией падения букв.
+ *
+ * Каждый символ рендерится отдельным декоративным элементом (`aria-hidden`),
+ * пробелы заменяются неразрывными, а доступное имя заголовка задаётся
+ * через `aria-label`. Анимация запускается после монтирования и отменяется
+ * при размонтировании.
+ *
+ * @param props - Пропсы компонента.
+ * @param props.text - Текст заголовка.
+ * @param props.className - Дополнительные CSS-классы заголовка.
+ * @returns {JSX.Element} Разметка заголовка первого уровня.
+ */
 export default function OrbsTitle({ text, className }: OrbsTitleProps) {
   const ref = useRef<HTMLHeadingElement>(null);
 

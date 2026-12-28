@@ -36,6 +36,7 @@ export interface ProjectProps {
  * @param props.img - URL изображения проекта.
  * @param props.id - Идентификатор проекта.
  * @param props.background - Цвет фона контейнера в тёмной теме.
+ * @param props.ariaHidden - Скрыть карточку от вспомогательных технологий.
  * @param props.style - Дополнительные инлайн-стили карточки.
  * @returns Элемент списка с карточкой проекта.
  */
@@ -51,6 +52,8 @@ export default function Project({ title, img, id, background, ariaHidden, style 
 
   /**
    * Обработчик успешной загрузки изображения: устанавливает флаг `imgLoaded`.
+   *
+   * @returns {void}
    */
   const handleImgLoaded = () => {
     setImgLoaded(true);

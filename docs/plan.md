@@ -4,12 +4,6 @@
 
 ### Medium
 
-- **Оптимизировать pre-commit.** `.husky/pre-commit` по-прежнему запускает `lint-staged`, `npm run test:run`, `npm run test:a11y` и `npm run test:e2e` (две сборки подряд). Оставить в pre-commit только `lint-staged` и быстрые юнит-тесты, а e2e/a11y перенести в pre-push/CI. Синхронизировать с этим описанием `README.md` и комментарий в `.husky/pre-push`.
-- **Дополнить JSDoc по правилам `AGENTS.md` и `agents/style-guide.md`** (на русском, с `@param`/`@returns`):
-  - добавить JSDoc компонентам `Footer`, `Header`, `Navbar`, `ButtonToggleDarkMode`, `OrbsTitle`;
-  - дополнить/исправить `dropOrbs`, `reloadPage`, `upsertMeta`, `useDocumentMeta`;
-  - исправить `getInitialDarkMode` в `src/store/darkModeStore.ts`: сейчас JSDoc фактически относится к константе `DEFAULT_DARK_MODE`;
-  - проверить локальные обработчики и колбэки (`loadFeatures`, обработчики в `SkillBackground`, `AnimationTyping`, `ProjectsSlider` и др.).
 - **Актуализировать документацию и `agents/`:**
   - решить противоречие по языку UI: `AGENTS.md` и `agents/style-guide.md` требуют русские UI-тексты, но фактический интерфейс английский и в `index.html` стоит `<html lang="en">`; либо обновить правила под английский UI, либо перевести UI и `lang` на русский;
   - обновить `agents/style-guide.md` §7: заменить несуществующие `projectsList.ts`, `testTasksList.ts`, `theme.ts` на актуальные `projects.ts`, `seo.ts`, `siteUrl.ts`, `social.ts` и согласовать состав экспорта `src/shared/constants/index.ts`;

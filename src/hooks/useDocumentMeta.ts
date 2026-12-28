@@ -41,9 +41,13 @@ export interface DocumentMeta {
 /**
  * Создаёт или обновляет `<meta>` в `<head>`.
  *
+ * Если тег с такими `attr` и `key` уже есть, обновляется только его `content`;
+ * иначе создаётся новый `<meta>` и добавляется в `<head>`.
+ *
  * @param attr - Атрибут поиска: `name` или `property` (для Open Graph).
  * @param key - Значение атрибута, например `description` или `og:title`.
  * @param content - Значение `content`.
+ * @returns {void}
  */
 export const upsertMeta = (attr: 'name' | 'property', key: string, content: string): void => {
   let element = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -55,6 +59,12 @@ export const upsertMeta = (attr: 'name' | 'property', key: string, content: stri
   element.content = content;
 };
 
+/**
+ * Создаёт или обновляет `<link rel="canonical">` в `<head>`.
+ *
+ * @param href - Абсолютный URL страницы.
+ * @returns {void}
+ */
 const upsertCanonical = (href: string): void => {
   let element = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!element) {
@@ -65,7 +75,11 @@ const upsertCanonical = (href: string): void => {
   element.href = href;
 };
 
-/** Удаляет canonical, чтобы после перехода на 404 не остался URL прошлой страницы. */
+/**
+ * Удаляет canonical, чтобы после перехода на 404 не остался URL прошлой страницы.
+ *
+ * @returns {void}
+ */
 const removeCanonical = (): void => {
   document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.remove();
 };
@@ -77,6 +91,7 @@ const JSON_LD_SELECTOR = 'script[type="application/ld+json"]';
  * Создаёт или обновляет `<script type="application/ld+json">` в `<head>`.
  *
  * @param content - Сериализованный JSON-LD.
+ * @returns {void}
  */
 const upsertJsonLd = (content: string): void => {
   let element = document.head.querySelector<HTMLScriptElement>(JSON_LD_SELECTOR);
@@ -88,18 +103,26 @@ const upsertJsonLd = (content: string): void => {
   element.textContent = content;
 };
 
-/** Удаляет JSON-LD, чтобы после SPA-перехода не остались данные прошлой страницы. */
+/**
+ * Удаляет JSON-LD, чтобы после SPA-перехода не остались данные прошлой страницы.
+ *
+ * @returns {void}
+ */
 const removeJsonLd = (): void => {
   document.head.querySelectorAll(JSON_LD_SELECTOR).forEach((element) => element.remove());
 };
 
 /**
  * Выставляет title, description, robots, canonical, Open Graph, Twitter Cards
- * и JSON-LD для текущей страницы. Работает на клиенте: для краулеров, которые
+ * и JSON-LD для текущей страницы.
+ *
+ * Теги создаются или обновляются в `<head>` при монтировании и при изменении
+ * переданных метаданных. Хук работает на клиенте: для краулеров, которые
  * не выполняют JavaScript, теги дополнительно прописываются при сборке
  * (см. vite-plugins/seo.ts).
  *
  * @param meta - Метаданные страницы.
+ * @returns {void}
  */
 export const useDocumentMeta = ({
   title,

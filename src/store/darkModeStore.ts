@@ -6,7 +6,16 @@ import type { DarkMode } from '@/shared/types';
 /** Ключ localStorage, под которым хранится выбранная тема. */
 export const DARK_MODE_STORAGE_KEY = 'darkMode';
 
+/**
+ * Проверяет, что значение является допустимой темой оформления.
+ *
+ * @param value - Значение из хранилища или другого источника.
+ * @returns `true`, если значение равно `'light'` или `'dark'`.
+ */
 const isDarkMode = (value: unknown): value is DarkMode => value === 'light' || value === 'dark';
+
+/** Тема оформления по умолчанию, если сохранённый выбор отсутствует или недоступен. */
+export const DEFAULT_DARK_MODE: DarkMode = 'dark';
 
 /**
  * Определяет начальную тему: сохранённый выбор пользователя, а если его нет
@@ -15,10 +24,8 @@ const isDarkMode = (value: unknown): value is DarkMode => value === 'light' || v
  * Логика дублируется в inline-скрипте `index.html`, который выставляет класс до отрисовки
  * (иначе была бы вспышка неверной темы). При изменении здесь обновите и скрипт.
  *
- * @returns Текущая тема оформления.
+ * @returns {DarkMode} Текущая тема оформления.
  */
-export const DEFAULT_DARK_MODE: DarkMode = 'dark';
-
 export const getInitialDarkMode = (): DarkMode => {
   try {
     const saved = localStorage.getItem(DARK_MODE_STORAGE_KEY);
@@ -45,6 +52,12 @@ type DarkModeStore = DarkModeState & {
  * Некорректные значения и ошибки доступа к localStorage игнорируются.
  */
 const darkModeStorage: PersistStorage<DarkModeState> = {
+  /**
+   * Читает сохранённую тему из localStorage.
+   *
+   * @param name - Ключ хранилища.
+   * @returns Состояние persist или `null`, если значения нет или оно некорректно.
+   */
   getItem: (name) => {
     try {
       const saved = localStorage.getItem(name);
@@ -54,6 +67,13 @@ const darkModeStorage: PersistStorage<DarkModeState> = {
       return null;
     }
   },
+  /**
+   * Сохраняет выбранную тему простой строкой.
+   *
+   * @param name - Ключ хранилища.
+   * @param value - Состояние persist с темой.
+   * @returns {void}
+   */
   setItem: (name, value) => {
     try {
       localStorage.setItem(name, value.state.darkMode);
@@ -62,6 +82,12 @@ const darkModeStorage: PersistStorage<DarkModeState> = {
       console.error('setItem error: ' + error);
     }
   },
+  /**
+   * Удаляет сохранённую тему из localStorage.
+   *
+   * @param name - Ключ хранилища.
+   * @returns {void}
+   */
   removeItem: (name) => {
     try {
       localStorage.removeItem(name);
@@ -80,11 +106,23 @@ export const useDarkModeStore = create<DarkModeStore>()(
   persist(
     (set) => ({
       darkMode: getInitialDarkMode(),
+      /**
+       * Устанавливает тему оформления и сохраняет её в localStorage.
+       *
+       * @param darkMode - Новая тема оформления.
+       * @returns {void}
+       */
       setDarkMode: (darkMode) => set({ darkMode }),
     }),
     {
       name: DARK_MODE_STORAGE_KEY,
       storage: darkModeStorage,
+      /**
+       * Оставляет в persist-хранилище только выбранную тему.
+       *
+       * @param state - Текущее состояние стора.
+       * @returns Объект с темой для сохранения.
+       */
       partialize: (state) => ({ darkMode: state.darkMode }),
     },
   ),

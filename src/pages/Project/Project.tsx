@@ -69,6 +69,12 @@ export default function Project() {
     );
     if (layers.length === 0) return;
 
+    /**
+     * Сдвигает слои-обложки против движения курсора.
+     *
+     * @param event - Событие движения мыши.
+     * @returns {void}
+     */
     const handleMouseMove = (event: MouseEvent) => {
       const transform = getParallaxTransform(
         event.clientX,

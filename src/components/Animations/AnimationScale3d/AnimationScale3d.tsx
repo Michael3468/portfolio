@@ -58,6 +58,12 @@ export default function AnimationScale3d({
   // уже запланированную анимацию.
   const lastPlayedSignalRef = useRef(0);
 
+  /**
+   * Запускает анимацию «rubber band» с заданной задержкой.
+   *
+   * @param delaySeconds - Задержка старта анимации в секундах.
+   * @returns {void}
+   */
   const rubberBand = useCallback(
     (delaySeconds = 0) => {
       void controls.start({

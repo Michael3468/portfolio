@@ -20,6 +20,8 @@ export interface ErrorFallbackProps {
 export default function ErrorFallback({ resetErrorBoundary }: ErrorFallbackProps) {
   /**
    * Перезагружает страницу, чтобы получить актуальные чанки после деплоя.
+   *
+   * @returns {void}
    */
   const handleReload = () => {
     resetErrorBoundary();

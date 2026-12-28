@@ -9,6 +9,14 @@ import ButtonToggleDarkMode from './UI/ButtonToggleDarkMode';
 
 import './styles.css';
 
+/**
+ * Верхняя навигационная панель сайта.
+ *
+ * Содержит ссылку на GitHub, логотип-ссылку на главную, ссылки на разделы
+ * Home, Projects и Contacts с подсветкой активного маршрута и переключатель темы.
+ *
+ * @returns {JSX.Element} Разметка навигационной панели.
+ */
 export default function Navbar() {
   const activeLink = 'nav-list__link nav-list__link--active main-text-shadow';
   const normalLink = 'nav-list__link main-text-shadow';

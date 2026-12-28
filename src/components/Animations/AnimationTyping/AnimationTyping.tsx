@@ -127,6 +127,11 @@ export default function AnimationTyping({
       return undefined;
     }
 
+    /**
+     * Сообщает о завершении набора текущего текста ровно один раз.
+     *
+     * @returns {void}
+     */
     const complete = () => {
       if (completedRef.current === textRef.current) {
         return;
@@ -136,12 +141,23 @@ export default function AnimationTyping({
       onCompleteRef.current?.();
     };
 
-    /** Планирует шаг цикла и запоминает таймер для очистки при размонтировании. */
+    /**
+     * Планирует шаг цикла и запоминает таймер для очистки при размонтировании.
+     *
+     * @param callback - Функция, которую нужно вызвать по таймеру.
+     * @param delay - Задержка в миллисекундах.
+     * @returns {void}
+     */
     const schedule = (callback: () => void, delay: number) => {
       const id = setTimeout(callback, delay);
       timers.push(id);
     };
 
+    /**
+     * Выполняет один шаг набора текста и планирует следующий.
+     *
+     * @returns {void}
+     */
     const runTyping = () => {
       const currentLength = displayedRef.current.length;
       const fullLength = textRef.current.length;
@@ -172,6 +188,11 @@ export default function AnimationTyping({
       schedule(() => run('pausing'), pauseBeforeDelete);
     };
 
+    /**
+     * Выполняет один шаг удаления текста и планирует следующий.
+     *
+     * @returns {void}
+     */
     const runDeleting = () => {
       if (displayedRef.current.length === 0) {
         schedule(() => run('pause'), pauseBeforeType);
@@ -184,6 +205,12 @@ export default function AnimationTyping({
       schedule(() => run('deleting'), deletingSpeed);
     };
 
+    /**
+     * Запускает шаг цикла для текущей фазы.
+     *
+     * @param phase - Фаза анимации: набор, пауза, удаление или ожидание.
+     * @returns {void}
+     */
     const run = (phase: Phase) => {
       if (cancelled) return;
 

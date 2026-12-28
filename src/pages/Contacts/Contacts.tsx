@@ -29,6 +29,11 @@ export default function Contacts() {
   useDocumentMeta(PAGES.contacts);
   const [activeIndex, setActiveIndex] = useState(0);
 
+  /**
+   * Переводит активным следующий контакт после завершения набора текущего.
+   *
+   * @returns {void}
+   */
   const handleTypingComplete = useCallback(() => {
     setActiveIndex((index) => Math.min(index + 1, CONTACTS_LIST.length - 1));
   }, []);

@@ -12,6 +12,7 @@ export interface ReloadTarget {
  * так функцию можно проверить в jsdom, где навигация не реализована.
  *
  * @param target - Объект с `location.reload`, обычно `window`.
+ * @returns {void}
  */
 export const reloadPage = (target: ReloadTarget): void => {
   target.location.reload();
