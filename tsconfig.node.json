@@ -14,5 +14,10 @@
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "vite-plugins/**/*.ts", "scripts/serve-static.mjs"]
+  "include": [
+    "vite.config.ts",
+    "vite-plugins/**/*.ts",
+    "scripts/serve-static.mjs",
+    "scripts/nginx-conf.test.mjs"
+  ]
 }

@@ -11,8 +11,8 @@ const nginxConfig = readFileSync(path.join(ROOT, 'deploy/nginx.conf.example'), '
 /**
  * Вычисляет CSP-хеш SHA-256 в base64 для inline-скрипта.
  *
- * @param content - Текст между открывающим и закрывающим тегами script.
- * @returns Значение в формате `sha256-<base64>` для директивы script-src.
+ * @param {string} content - Текст между открывающим и закрывающим тегами script.
+ * @returns {string} Значение в формате `sha256-<base64>` для директивы script-src.
  */
 const getScriptHash = (content) =>
   `sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}`;

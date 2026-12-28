@@ -49,8 +49,9 @@
 | `npm run format:check`   | Проверка форматирования Prettier (без записи)           |
 
 `npm run typecheck` проверяет все три проекта из `tsconfig.json`: приложение (`src/`),
-Node-инструменты (`vite.config.ts`, `vite-plugins/`, `scripts/serve-static.mjs` с
-`allowJs`/`checkJs`) и e2e-тесты (`playwright.config.ts`, `e2e/**/*.e2e.ts`).
+Node-инструменты (`vite.config.ts`, `vite-plugins/`, `scripts/serve-static.mjs` и
+`scripts/nginx-conf.test.mjs` с `allowJs`/`checkJs`) и e2e-тесты (`playwright.config.ts`,
+`e2e/**/*.e2e.ts`).
 
 > Требуется Node.js **22.x (≥ 22.22.2)**, **24.x (≥ 24.15.0)** или **26+** — диапазон
 > закреплён в `engines` в `package.json` (`^22.22.2 || ^24.15.0 || >=26.0.0`) и учитывает
