@@ -44,8 +44,13 @@ export interface DocumentMeta {
  * Если тег с такими `attr` и `key` уже есть, обновляется только его `content`;
  * иначе создаётся новый `<meta>` и добавляется в `<head>`.
  *
+ * Значение `key` подставляется прямо в CSS-селектор, поэтому должно быть
+ * внутренней константой (`description`, `og:title` и т. п.), а не пользовательским
+ * вводом: тогда селектор `meta[attr="key"]` не сможет быть сломан спецсимволами.
+ *
  * @param attr - Атрибут поиска: `name` или `property` (для Open Graph).
- * @param key - Значение атрибута, например `description` или `og:title`.
+ * @param key - Внутренняя константа — значение атрибута, например `description`
+ *   или `og:title`.
  * @param content - Значение `content`.
  * @returns {void}
  */

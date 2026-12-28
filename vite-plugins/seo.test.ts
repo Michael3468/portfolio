@@ -145,16 +145,17 @@ describe('renderHead', () => {
   });
 
   /**
-   * Проверяет экранирование кавычек и угловых скобок в атрибутах.
+   * Проверяет экранирование двойных и одинарной кавычек, амперсанда
+   * и угловых скобок в атрибутах.
    */
   it('escapes special characters in attribute values', () => {
     const html = renderHead(template, {
       path: '/',
       title: 'A "quoted" <tag>',
-      description: 'Tom & Jerry',
+      description: "Tom & Jerry's",
     });
 
-    expect(html).toContain('content="Tom &amp; Jerry"');
+    expect(html).toContain('content="Tom &amp; Jerry&#39;s"');
     expect(html).toContain('<title>A &quot;quoted&quot; &lt;tag&gt;</title>');
   });
 
