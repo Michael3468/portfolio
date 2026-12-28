@@ -12,9 +12,11 @@
   `any`, неиспользуемые переменные и нечитаемые поля.
 - Предпочитаем функциональные компоненты и хуки; классовые компоненты не используются.
 - Компоненты декларативные, без побочных эффектов вне `useEffect`.
-- Всё новое пишется на русском языке в комментариях и UI-текстах, код и имена — на английском.
-- Форматирование — Prettier, линтинг — ESLint 9 (flat config). Перед PR обязателен прогон
-  `npm run lint`, `npm run format` , `npx eslint .` и `npx tsc --noEmit -p tsconfig.app.json`.
+- Комментарии, документация и JSDoc — на русском; UI-тексты, код и имена — на английском
+  (интерфейс сайта англоязычный, в `index.html` указан `<html lang="en">`).
+- Форматирование — Prettier, линтинг — ESLint 9 (flat config). Перед PR обязательны
+  `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:coverage`,
+  `npm run test:e2e` и `npm run test:a11y` (полный прогон тестов — `npm run test:all`).
 
 ## 2. Компоненты
 
@@ -148,10 +150,16 @@ import ButtonToggleDarkMode from './UI/ButtonToggleDarkMode'; // ✅ прямо�
 
 - **Общие константы** — в `src/shared/constants`:
 
-  - `projectsList.ts` — список проектов;
-  - `testTasksList.ts` — список тестовых заданий;
-  - `theme.ts` — стили темы (`styles.mainTheme.textShadow`);
-  - реэкспорт всех констант — через `src/shared/constants/index.ts`.
+  - `projects.ts` — `projects`, `projectsList`, `testTasksList` и `resolveImage`
+    (данные проектов и тестовых заданий из `projects.json`);
+  - `seo.ts` — SEO-константы и метаданные страниц: `SITE_URL`, `SITE_NAME`, `OG_IMAGE`,
+    `TWITTER_CARD`, `THEME_COLORS`, `PAGES`, `STATIC_PAGES`, `INDEXABLE_PAGES`,
+    `NOT_FOUND_PAGE`, `PROJECT_NOT_FOUND_PAGE`, `buildUrl`;
+  - `siteUrl.ts` — `DEFAULT_SITE_URL`, `normalizeSiteUrl`, `resolveSiteUrl`,
+    `getSiteUrlFromEnv`;
+  - `social.ts` — `GITHUB_PROFILE_URL`;
+  - реэкспорт всех констант (и связанных с ними типов) — через
+    `src/shared/constants/index.ts`.
 
 - **Локальные константы** — в `model/constants.ts` родительского компонента/страницы.
 
@@ -190,8 +198,14 @@ import ButtonToggleDarkMode from './UI/ButtonToggleDarkMode'; // ✅ прямо�
 
 ## 11. Чек-лист проверки перед PR
 
-1. `npm run build` — проверка типов (`tsc -b`) + production-сборка.
-2. `npm run test:run` — все тесты зелёные.
-3. `npm run lint` — ESLint без ошибок.
-4. `npm run format` — Prettier отформатировал код.
-5. `README.md` актуален; при изменении правил — `agents/style-guide.md`.
+1. `npm run format:check` — Prettier не нашёл отклонений форматирования (исправить — `npm run format`).
+2. `npm run lint` — ESLint без ошибок (автофикс — `npm run lint:fix`).
+3. `npm run typecheck` — проверка типов всех проектов (`tsc -b`).
+4. `npm run test:coverage` — юнит-тесты зелёные и пороги покрытия из `vite.config.ts` выполнены
+   (быстрый прогон без покрытия — `npm run test:run`).
+5. `npm run test:e2e` — сборка и Playwright-тесты без `@a11y`.
+6. `npm run test:a11y` — сборка и axe-скан доступности по WCAG A/AA; полный прогон
+   тестов — `npm run test:all`.
+7. `npm run build` — production-сборка (если `test:e2e`/`test:a11y` уже собирали проект,
+   отдельный запуск не обязателен).
+8. `README.md` актуален; при изменении правил — `agents/style-guide.md`.
