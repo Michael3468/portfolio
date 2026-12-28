@@ -76,6 +76,43 @@ export default tseslint.config(
           alphabetize: { order: 'asc', ignoreCase: true },
         },
       ],
+      // Защита от XSS и небезопасных DOM/JS API:
+      // - react/no-danger запрещает dangerouslySetInnerHTML в JSX;
+      // - no-eval/no-new-func/no-script-url блокируют динамическое исполнение кода;
+      // - no-restricted-syntax закрывает прямой доступ к небезопасным DOM API
+      //   (dangerouslySetInnerHTML сюда не попадает — это JSX-атрибут, его ловит react/no-danger).
+      'react/no-danger': 'error',
+      'no-eval': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='innerHTML']",
+          message: 'innerHTML небезопасен (XSS). Используйте textContent или DOM API.',
+        },
+        {
+          selector: "MemberExpression[property.name='outerHTML']",
+          message: 'outerHTML небезопасен (XSS). Используйте DOM API.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: 'insertAdjacentHTML небезопасен (XSS). Создавайте узлы через createElement.',
+        },
+        {
+          selector: "CallExpression[callee.object.name='document'][callee.property.name='write']",
+          message: 'document.write небезопасен и несовместим с SPA. Обновляйте DOM через API.',
+        },
+      ],
+    },
+  },
+  {
+    // Тесты намеренно используют javascript:-URL, чтобы проверить их отклонение
+    // (isSafeHttpUrl, validateProjects, ButtonIconWithLink, seo-плагин), поэтому
+    // no-script-url в тестовых файлах отключён — иначе эти проверки не выразить.
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-script-url': 'off',
     },
   },
   // Официальный recommended-набор SonarSource (eslint-plugin-sonarjs v4):

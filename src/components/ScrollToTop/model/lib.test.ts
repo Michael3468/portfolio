@@ -20,7 +20,7 @@ const flushMutations = (): Promise<void> =>
  */
 describe('focusPageHeading', () => {
   afterEach(() => {
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     vi.restoreAllMocks();
   });
 
@@ -28,8 +28,9 @@ describe('focusPageHeading', () => {
    * Проверяет, что готовый `h1` получает фокус без прокрутки и попадает вне tab-порядка.
    */
   it('focuses an existing heading outside the tab order without scrolling', () => {
-    document.body.innerHTML = '<h1>Projects</h1>';
-    const heading = document.querySelector('h1') as HTMLElement;
+    const heading = document.createElement('h1');
+    heading.textContent = 'Projects';
+    document.body.replaceChildren(heading);
     const focusSpy = vi.spyOn(heading, 'focus');
 
     const cleanup = focusPageHeading(document);

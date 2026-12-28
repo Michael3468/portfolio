@@ -36,7 +36,7 @@ function NavigateButton({ to, label }: { readonly to: string; readonly label: st
 describe('Project page', () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    document.head.innerHTML = '';
+    document.head.replaceChildren();
     document.title = '';
   });
 

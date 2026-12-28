@@ -6,18 +6,7 @@
 
 ### P2 — дополнительная защита и гигиена
 
-#### 3.7. ESLint-правила против XSS и небезопасного DOM API
-
-Добавить в `eslint.config.js`:
-
-- `react/no-danger: 'error'`;
-- `no-eval: 'error'`, `no-new-func: 'error'`, `no-script-url: 'error'`;
-- `no-restricted-syntax` (или `@typescript-eslint/no-implied-eval`) для
-  `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`;
-- в тестах заменить очистку через `innerHTML = ''` на `replaceChildren()`, чтобы
-  правило действовало без исключений.
-
-#### 3.8. Уточнения по XSS и приватности
+#### 3.7. Уточнения по XSS и приватности
 
 - В `useDocumentMeta.ts` селектор `meta[${attr}="${key}"]` безопасен, пока `key`
   — внутренняя константа. Если появится динамический ключ, использовать
@@ -33,7 +22,7 @@
 - Никогда не хранить секреты в переменных `VITE_*` — они встраиваются в
   клиентский бандл. Секреты допустимы только в серверных/CI-переменных.
 
-#### 3.9. Дополнительные тесты безопасности
+#### 3.8. Дополнительные тесты безопасности
 
 - Юнит-тесты на валидатор `projects.json` и `isSafeHttpUrl`;
 - тест `renderHead` с `title`/`description`/JSON-LD, содержащими
@@ -62,6 +51,6 @@
 - [x] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
       ограничение GitHub Pages.
 - [x] CI: `permissions: contents: read`, `npm audit`, Dependabot.
-- [ ] ESLint-правила против `dangerouslySetInnerHTML`/`innerHTML`/`eval`.
+- [x] ESLint-правила против `dangerouslySetInnerHTML`/`innerHTML`/`eval`.
 - [ ] Прогнать `npm run format:check`, `npm run lint`, `npm run typecheck`,
       `npm run test:coverage`, `npm run test:e2e`, `npm run test:a11y`.

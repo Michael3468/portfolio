@@ -19,7 +19,9 @@ describe('main', () => {
     vi.resetModules();
     mocks.createRoot.mockClear();
     mocks.render.mockClear();
-    document.body.innerHTML = '<div id="root"></div>';
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.replaceChildren(root);
   });
 
   /**

@@ -11,7 +11,7 @@ import { useDocumentMeta } from './useDocumentMeta';
  */
 describe('useDocumentMeta', () => {
   afterEach(() => {
-    document.head.innerHTML = '';
+    document.head.replaceChildren();
     document.title = '';
   });
 

@@ -26,7 +26,10 @@
 - **CSS** — глобальные стили и CSS-переменные темы (без препроцессора)
 - **Vitest + Testing Library 16** — юнит-тесты (jsdom)
 - **Playwright** — e2e smoke-тесты собранного сайта (chromium)
-- **ESLint 9 (flat config) + Prettier** — линтинг и форматирование
+- **ESLint 9 (flat config) + Prettier** — линтинг и форматирование; правила
+  `react/no-danger`, `no-eval`, `no-new-func`, `no-script-url` и `no-restricted-syntax`
+  запрещают `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML`, `insertAdjacentHTML`,
+  `document.write`, `eval`/`new Function` и `javascript:`-URL
 - **husky + lint-staged** — Git-хуки: pre-commit (lint-staged + тесты) и pre-push
   (полный прогон lint/typecheck/format/test)
 
