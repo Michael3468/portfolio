@@ -4,30 +4,6 @@
 
 ## 3. План улучшений
 
-### P0 — сделать в первую очередь
-
-#### 3.1. Исправить `scripts/serve-static.mjs`
-
-Файл используется для локального preview и e2e, но содержит две проблемы:
-
-1. **Падение на некорректном URL.** `decodeURIComponent(new URL(...).pathname)`
-   выполняется без обработки ошибок: запрос с битым percent-кодированием
-   (например, `/%E0%A4%A`) выбросит `URIError` и уронит процесс сервера.
-   Обернуть разбор URL и `decodeURIComponent` в `try/catch`, возвращать
-   `400 Bad Request` с `Content-Type: text/plain; charset=utf-8`, добавить тест в
-   `scripts/serve-static.test.mjs` (сервер должен оставаться рабочим после такого
-   запроса).
-2. **Прослушивание всех интерфейсов.** `server.listen(port, callback)` без хоста
-   открывает порт на `0.0.0.0`/`::`. Привязать сервер к loopback
-   (`127.0.0.1`), обновить `playwright.config.ts` (`baseURL` на
-   `http://127.0.0.1:${PORT}`) и при необходимости разрешить переопределение
-   хоста через аргумент/переменную окружения только явно.
-
-Дополнительно (P2): если сервер используется не только для e2e, добавить в ответы
-`X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
-`X-Content-Type-Options: nosniff` и CSP; для `resolveFile` можно проверять
-`fs.realpathSync`, чтобы symlink внутри `dist/` не вывел за пределы корня.
-
 ### P1 — важные улучшения
 
 #### 3.2. Валидировать `projects.json` на сборке и на клиенте
@@ -203,7 +179,6 @@ geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin`,
 
 ## 5. Чек-лист внедрения
 
-- [ ] `scripts/serve-static.mjs`: обработка `URIError` (400) + bind на loopback.
 - [ ] Общий валидатор `projects.json` для клиента и build-плагина.
 - [ ] Проверка схем URL (`https:`/`http:` whitelist) и `rel="noopener noreferrer"`.
 - [ ] Проверка формата `background` (только безопасный цвет).

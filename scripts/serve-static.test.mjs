@@ -238,6 +238,19 @@ describe('HTTP прочее', () => {
     expect(response.body).toBe('Method Not Allowed');
   });
 
+  it('возвращает 400 на битый percent-кодинг и остаётся рабочим', async () => {
+    const badResponse = await httpRequest('/%E0%A4%A');
+
+    expect(badResponse.status).toBe(400);
+    expect(badResponse.headers['content-type']).toBe('text/plain; charset=utf-8');
+    expect(badResponse.body).toBe('Bad Request');
+
+    const okResponse = await httpRequest('/index.html');
+
+    expect(okResponse.status).toBe(200);
+    expect(okResponse.body).toContain('home');
+  });
+
   it('отдаёт текстовый 404, если 404.html отсутствует', async () => {
     const response = await httpRequest('/missing.txt', 'GET', plainPort);
 

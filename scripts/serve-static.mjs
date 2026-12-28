@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
  * с кодом 404. Именно так проверяется, что `/project/:id` работает на
  * обычном статическом хостинге без SPA-fallback.
  *
- * Запуск: `node scripts/serve-static.mjs [root] [port]`.
+ * Запуск: `node scripts/serve-static.mjs [root] [port] [host]`.
+ * По умолчанию сервер слушает только loopback (`127.0.0.1`).
  *
  * Логика вынесена в экспортируемые функции (`isInsideRoot`, `resolveFile`,
  * `createRequestHandler`, `createStaticServer`), чтобы её можно было покрыть
@@ -143,7 +144,18 @@ export const createRequestHandler = (root) => (request, response) => {
     return;
   }
 
-  const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+  let pathname;
+
+  try {
+    pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+  } catch {
+    // Битый percent-кодинг (например, `/%E0%A4%A`) даёт URIError: отвечаем 400,
+    // а не роняем процесс сервера.
+    response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Bad Request');
+    return;
+  }
+
   const filePath = resolveFile(root, pathname);
 
   if (!filePath) {
@@ -171,6 +183,8 @@ const startFromCli = () => {
   const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const rootArg = process.argv[2] ?? 'dist';
   const portArg = process.argv[3] ?? process.env.PORT ?? '4174';
+  // Хост можно переопределить только явно: аргументом или переменной окружения.
+  const host = process.argv[4] ?? process.env.HOST ?? '127.0.0.1';
 
   const root = path.resolve(projectRoot, rootArg);
   const port = Number(portArg);
@@ -185,8 +199,8 @@ const startFromCli = () => {
 
   const server = createStaticServer(root);
 
-  server.listen(port, () => {
-    console.log(`Static server: http://localhost:${port} (root: ${root})`);
+  server.listen(port, host, () => {
+    console.log(`Static server: http://${host}:${port} (root: ${root})`);
   });
 };
 
