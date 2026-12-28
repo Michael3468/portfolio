@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { replaceSpaceWithNbsp } from '@/shared/lib';
 
 import './OrbsTitle.css';
@@ -13,15 +14,16 @@ const DROP_HEIGHT = -1.171875; // стартовое смещение по Y (re
 /**
  * Запускает анимацию «падения» букв через Web Animations API.
  *
- * Если букв нет, API не поддерживается или включён режим уменьшенного
- * движения, анимации не создаются.
+ * Если букв нет или API не поддерживается, анимации не создаются.
+ * Режим уменьшенного движения проверяет компонент через
+ * `usePrefersReducedMotion` до вызова функции.
  *
  * @param orbs - Элементы букв заголовка.
  * @returns Функция очистки, которая отменяет все запущенные анимации.
  */
 function dropOrbs(orbs: HTMLElement[]): () => void {
   const canAnimate = orbs.length > 0 && typeof orbs[0].animate === 'function';
-  if (!canAnimate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!canAnimate) {
     return () => {};
   }
 
@@ -71,7 +73,8 @@ interface OrbsTitleProps {
  * Каждый символ рендерится отдельным декоративным элементом (`aria-hidden`),
  * пробелы заменяются неразрывными, а доступное имя заголовка задаётся
  * через `aria-label`. Анимация запускается после монтирования и отменяется
- * при размонтировании.
+ * при размонтировании. `usePrefersReducedMotion` отключает её при системной
+ * настройке «уменьшить движение» и следит за сменой настройки без перезагрузки.
  *
  * @param props - Пропсы компонента.
  * @param props.text - Текст заголовка.
@@ -80,13 +83,16 @@ interface OrbsTitleProps {
  */
 export default function OrbsTitle({ text, className }: OrbsTitleProps) {
   const ref = useRef<HTMLHeadingElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useLayoutEffect(() => {
+    if (prefersReducedMotion) return undefined;
+
     const orbs = ref.current
       ? Array.from(ref.current.querySelectorAll<HTMLElement>('.orbs__letter'))
       : [];
     return dropOrbs(orbs);
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
     <h1 ref={ref} className={`orbs ${className ?? ''}`.trim()} aria-label={text}>

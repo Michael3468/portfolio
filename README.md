@@ -73,6 +73,9 @@ portfolio/
 │   └── seo.test.ts              # тесты seo-плагина
 ├── playwright.config.ts         # Playwright: smoke-тесты на статическом сервере dist/
 ├── e2e/
+│   ├── helpers/
+│   │   └── projects.ts          # общий загрузчик projects.json: ProjectData,
+│   │                            # getProjectBySection, sampleProject, sampleTestTask
 │   ├── routes.e2e.ts            # e2e: роутинг, 404, deep links, пререндер проектов,
 │   │                            #      метаданные, фокус при SPA-переходах, inline-тема
 │   ├── navbar-logo-spin.e2e.ts  # e2e: вращение иконки GitHub + reduced motion
@@ -271,13 +274,15 @@ portfolio/
     │   │       ├── lib.ts         # findProjectById(id)
     │   │       └── lib.test.ts
     │   ├── Projects/
-    │   │   ├── index.ts         # реэкспорт Projects и UI/Project
+    │   │   ├── index.ts         # реэкспорт Projects, Project и ProjectsSlider (UI)
     │   │   ├── index.test.ts    # barrel-тест реэкспортов
     │   │   ├── Projects.tsx     # страница списка проектов
     │   │   ├── Projects.styles.css
     │   │   ├── Projects.types.ts  # тип ProjectsSection
     │   │   ├── Projects.test.tsx
     │   │   └── UI/
+    │   │       ├── index.ts       # баррель Project и ProjectsSlider
+    │   │       ├── index.test.ts  # barrel-тест реэкспортов
     │   │       ├── Project.tsx    # карточка проекта
     │   │       ├── Project.css
     │   │       ├── Project.test.tsx
@@ -453,7 +458,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 появляется из-за верхнего края.
 Движение мыши смещает весь слой только влево или вправо, без вертикального сдвига,
 и в 20 раз медленнее курсора (`getParallaxOffset`, коэффициент `1 / 20`). На тач-экранах
-и при `prefers-reduced-motion: reduce` анимация отключается. Слой имеет
+и при `prefers-reduced-motion: reduce` анимация отключается (`usePrefersReducedMotion`
+реагирует на смену настройки без перезагрузки). Слой имеет
 `pointer-events: none` и `aria-hidden`, поэтому не мешает кликам и скринридерам.
 Кадры анимации снега троттлятся до ~30 FPS (`SNOW_FRAME_INTERVAL_MS`), а для слоя и
 плиток задан `will-change: transform` (сбрасывается при `prefers-reduced-motion`),
@@ -472,7 +478,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Расчёт transform вынесен в чистую функцию `getParallaxTransform`
 (`src/pages/Project/model/lib.ts`), амплитуда — константа `MOUSE_PARALLAX_SHIFT_REM`
 (3.125rem, эквивалент 50px). Подписка снимается при размонтировании, а при
-`prefers-reduced-motion: reduce` параллакс не включается вовсе. Обложка декоративна
+`prefers-reduced-motion: reduce` параллакс не включается (`usePrefersReducedMotion`
+следит за сменой настройки без перезагрузки). Обложка декоративна
 (`alt=""` и `aria-hidden="true"`), а её загрузка отслеживается по `onLoad` самого
 `<img>` и запускает анимацию появления контейнера — отдельная предзагрузка через
 `new Image()` не нужна.
@@ -564,7 +571,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 В `AnimationScale3d` волновой эффект реагирует строго на счётчик тиков `playSignal`:
 ровно один запуск на тик, ре-рендеры буквы (переключение флага `isPlaying`) не
 перезапускают запланированную отложенную анимацию. При `prefers-reduced-motion: reduce`
-автозапуск не включается, hover-поведение сохраняется.
+автозапуск не включается, hover-поведение сохраняется; `usePrefersReducedMotion`
+отслеживает смену настройки без перезагрузки.
 
 Публичное API `AnimationScale3d` ограничено пропсами `children`, `decorative`,
 `playSignal` и `waveDelay`. Неиспользуемые `startOnInit`, `transitionTimes` и `duration`
@@ -697,6 +705,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | баррель `Contacts/UI`                                                                                                                   | `src/pages/Contacts/UI/index.test.ts`                                  |
 | константы `Contacts`                                                                                                                    | `src/pages/Contacts/model/constants.test.ts`                           |
 | баррель страницы `Projects`                                                                                                             | `src/pages/Projects/index.test.ts`                                     |
+| баррель `Projects/UI`                                                                                                                   | `src/pages/Projects/UI/index.test.ts`                                  |
 | `Projects`                                                                                                                              | `src/pages/Projects/Projects.test.tsx`                                 |
 | `Project` (карточка)                                                                                                                    | `src/pages/Projects/UI/Project.test.tsx`                               |
 | `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                      | `src/pages/Projects/UI/model/constants.test.ts`                        |

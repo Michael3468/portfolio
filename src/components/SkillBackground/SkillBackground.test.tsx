@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setMatchMedia } from '@/test/matchMedia';
@@ -134,6 +134,23 @@ describe('SkillBackground', () => {
     render(<SkillBackground />);
 
     expect(frames.request).not.toHaveBeenCalled();
+  });
+
+  it('stops and resumes animation when reduced motion preference changes', () => {
+    const frames = createFrameController();
+
+    render(<SkillBackground />);
+    expect(frames.request).toHaveBeenCalledTimes(1);
+
+    act(() => setMatchMedia(true));
+    expect(frames.cancel).toHaveBeenCalled();
+
+    const requestsAfterStop = frames.request.mock.calls.length;
+    frames.step(1000);
+    expect(frames.request.mock.calls).toHaveLength(requestsAfterStop);
+
+    act(() => setMatchMedia(false));
+    expect(frames.request.mock.calls).toHaveLength(requestsAfterStop + 1);
   });
 
   it('skips tiles that are missing from the DOM', () => {

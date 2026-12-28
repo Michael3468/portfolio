@@ -1,5 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+
 import './styles.css';
 import {
   SKILL_BACKGROUND_ICONS,
@@ -78,13 +80,14 @@ const createSnowflakeMotion = (
  */
 export default function SkillBackground() {
   const layerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
 
     // Пользователь просил уменьшить анимацию — оставляем фон статичным.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersReducedMotion) return;
 
     const tiles = Array.from(layer.querySelectorAll<HTMLImageElement>('.skill-background__tile'));
     let viewportHeight = window.innerHeight;
@@ -244,7 +247,7 @@ export default function SkillBackground() {
       window.cancelAnimationFrame(parallaxFrame);
       window.cancelAnimationFrame(snowFrame);
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
     <div className="skill-background" aria-hidden="true">

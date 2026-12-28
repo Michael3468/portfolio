@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { getLetters, replaceSpaceWithNbsp } from '@/shared/lib';
 
 import { AnimationScale3d } from '../AnimationScale3d';
@@ -28,7 +29,8 @@ export interface AnimatedTitleProps {
  * Каждые `TITLE_WAVE_INTERVAL_MS` миллисекунд автоматически запускает волну
  * анимации «rubber band»: чётный тик — слева направо, нечётный — справа
  * налево (направления чередуются). При `prefers-reduced-motion: reduce`
- * автозапуск не включается; анимация по наведению мыши сохраняется.
+ * автозапуск не включается (хук следит за сменой настройки без перезагрузки);
+ * анимация по наведению мыши сохраняется.
  *
  * @param props - пропсы компонента.
  * @param props.title - текст заголовка.
@@ -43,10 +45,11 @@ export default function AnimatedTitle({ title, as: HeadingTag = 'h1' }: Animated
   // слева направо, чётный — справа налево.
   const [playSignal, setPlaySignal] = useState(0);
   const isForward = playSignal % 2 === 1;
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     // Уважаем системную настройку «уменьшить движение»: автозапуск не включаем
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion) {
       return undefined;
     }
 
@@ -55,7 +58,7 @@ export default function AnimatedTitle({ title, as: HeadingTag = 'h1' }: Animated
     }, TITLE_WAVE_INTERVAL_MS);
 
     return () => window.clearInterval(intervalId);
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
     <HeadingTag className="title-1 main-text-shadow" aria-label={title}>

@@ -2,13 +2,6 @@
 
 ## 10. Что ещё осталось сделать
 
-### Medium
-
-- **Унифицировать структуру и убрать оставшееся дублирование:**
-  - привести `src/pages/Projects/UI/` к общей схеме: добавить баррель/barrel-тест или реэкспортировать `ProjectsSlider` через `src/pages/Projects/index.ts` (сейчас там только `Project` и `Projects`);
-  - заменить разовое чтение `window.matchMedia` на `usePrefersReducedMotion` в `Project`, `SkillBackground`, `OrbsTitle`, `AnimatedTitle`, если нужна реакция на смену системной настройки без перезагрузки;
-  - вынести дублирующиеся `ProjectData` и `getProjectBySection` из `e2e/routes.e2e.ts` и `e2e/a11y.e2e.ts` в общий модуль.
-
 ### Low
 
 - **Закрыть мелкий пробел typecheck:** включить `scripts/nginx-conf.test.mjs` в `include` файла `tsconfig.node.json` (сейчас там только `scripts/serve-static.mjs`).

@@ -1,9 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Result } from 'axe-core';
-import fs from 'node:fs';
 
 import { PAGES } from '../src/shared/constants/seo';
+import { sampleProject, sampleTestTask } from './helpers/projects';
 
 /**
  * Автоматическая проверка доступности собранного сайта через axe-core.
@@ -25,33 +25,6 @@ import { PAGES } from '../src/shared/constants/seo';
 
 /** Правила axe, соответствующие WCAG 2.0–2.2 уровней A и AA. */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
-
-interface ProjectData {
-  readonly id: number;
-  readonly section: 'project' | 'testTask';
-}
-
-const projects = JSON.parse(
-  fs.readFileSync(new URL('../src/shared/data/projects.json', import.meta.url), 'utf8'),
-) as readonly ProjectData[];
-
-/**
- * Находит первый проект из указанной секции данных `projects.json`.
- *
- * @param section - Секция проекта (`project` или `testTask`).
- * @returns Проект из данных сайта.
- * @throws {Error} Если в данных нет проекта нужной секции.
- */
-const getProjectBySection = (section: ProjectData['section']): ProjectData => {
-  const project = projects.find((item) => item.section === section);
-  if (!project) {
-    throw new Error(`No project found in section ${section}`);
-  }
-  return project;
-};
-
-const sampleProject = getProjectBySection('project');
-const sampleTestTask = getProjectBySection('testTask');
 
 interface ScanTarget {
   readonly name: string;

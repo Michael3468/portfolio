@@ -226,5 +226,31 @@ describe('AnimatedTitle', () => {
 
       expect(mocks.letters.every((letter) => letter.playSignal === 0)).toBe(true);
     });
+
+    /**
+     * Проверяет, что при смене системной настройки «уменьшить движение» без
+     * перезагрузки таймер волны останавливается, а при её выключении снова запускается.
+     */
+    it('stops and resumes the wave timer when the reduced motion preference changes', () => {
+      render(<AnimatedTitle title="AB" />);
+
+      act(() => {
+        vi.advanceTimersByTime(TITLE_WAVE_INTERVAL_MS);
+      });
+      expect(mocks.letters.slice(-2).map((letter) => letter.playSignal)).toEqual([1, 1]);
+
+      act(() => setMatchMedia(true));
+      const lettersAfterStop = mocks.letters.length;
+      act(() => {
+        vi.advanceTimersByTime(TITLE_WAVE_INTERVAL_MS * 2);
+      });
+      expect(mocks.letters).toHaveLength(lettersAfterStop);
+
+      act(() => setMatchMedia(false));
+      act(() => {
+        vi.advanceTimersByTime(TITLE_WAVE_INTERVAL_MS);
+      });
+      expect(mocks.letters.slice(-2).map((letter) => letter.playSignal)).toEqual([2, 2]);
+    });
   });
 });

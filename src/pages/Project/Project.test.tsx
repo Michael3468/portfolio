@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -203,6 +203,33 @@ describe('Project page', () => {
     );
 
     expect(addSpy).not.toHaveBeenCalledWith('mousemove', expect.any(Function));
+  });
+
+  /**
+   * Проверяет, что при смене системной настройки «уменьшить движение» без
+   * перезагрузки параллакс отключается, а при её выключении снова включается.
+   */
+  it('toggles parallax when prefers-reduced-motion changes without a remount', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/project/15']}>
+        <Routes>
+          <Route path="/project/:id" element={<ProjectPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const parallaxBg = container.querySelector('.mouse-parallax-bg') as HTMLElement;
+    fireEvent.mouseMove(window, { clientX: 1024, clientY: 768 });
+    expect(parallaxBg.style.transform).toBe('translate(-3.125rem, -3.125rem)');
+
+    act(() => setMatchMedia(true));
+    expect(parallaxBg.style.transform).toBe('');
+    fireEvent.mouseMove(window, { clientX: 512, clientY: 384 });
+    expect(parallaxBg.style.transform).toBe('');
+
+    act(() => setMatchMedia(false));
+    fireEvent.mouseMove(window, { clientX: 1024, clientY: 768 });
+    expect(parallaxBg.style.transform).toBe('translate(-3.125rem, -3.125rem)');
   });
 
   /**

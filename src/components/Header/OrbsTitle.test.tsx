@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setMatchMedia } from '@/test/matchMedia';
@@ -123,6 +123,29 @@ describe('OrbsTitle', () => {
 
     expect(container.querySelectorAll('.orbs__letter')).toHaveLength(2);
     expect(animate).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Проверяет, что при смене системной настройки «уменьшить движение» без
+   * перезагрузки текущие анимации отменяются, а при её выключении запускаются снова.
+   */
+  it('cancels and restarts animations when the reduced motion preference changes', () => {
+    const cancel = vi.fn();
+    const animate = vi.fn<Animate>(() => ({ cancel }) as unknown as Animation);
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: animate,
+    });
+
+    render(<OrbsTitle text="ab" />);
+    expect(animate).toHaveBeenCalledTimes(2);
+
+    act(() => setMatchMedia(true));
+    expect(cancel).toHaveBeenCalledTimes(2);
+
+    act(() => setMatchMedia(false));
+    expect(animate).toHaveBeenCalledTimes(4);
   });
 
   /**

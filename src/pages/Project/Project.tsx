@@ -5,6 +5,7 @@ import gitHubIcon from '@/assets/icons/gitHub-black.svg';
 import liveDemo from '@/assets/icons/live-demo-icon.svg';
 import { ButtonIconWithLink } from '@/components';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { NotFound } from '@/pages/NotFound';
 import { PROJECT_NOT_FOUND_PAGE, SITE_NAME } from '@/shared/constants/seo';
 import { buildProjectJsonLd } from '@/shared/lib';
@@ -34,6 +35,7 @@ import './styles.css';
  */
 export default function Project() {
   const { id } = useParams();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   /**
    * Id проекта, чья обложка уже загружена (по данным `projects`, не из URL).
@@ -58,11 +60,12 @@ export default function Project() {
    * Один обработчик на `window` двигает все секции параллакса синхронно,
    * как в образце: `translate(-(x * 3.125)rem, -(y * 3.125)rem)`. Подписка снимается
    * при размонтировании компонента. При `prefers-reduced-motion: reduce`
-   * параллакс не включается вовсе.
+   * параллакс не включается, а при смене системной настройки без перезагрузки
+   * эффект перезапускается через `usePrefersReducedMotion`.
    */
   useEffect(() => {
     // Пользователь просил уменьшить анимацию — оставляем фон статичным.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (prefersReducedMotion) return;
 
     const layers = parallaxBgRefs.current.filter(
       (layer): layer is HTMLImageElement => layer !== null,
@@ -92,8 +95,11 @@ export default function Project() {
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      layers.forEach((layer) => {
+        layer.style.transform = '';
+      });
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   const project = findProjectById(id);
 

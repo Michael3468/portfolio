@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import fs from 'node:fs';
 import { loadEnv } from 'vite';
 
 import {
@@ -11,40 +10,13 @@ import {
   TWITTER_CARD,
 } from '../src/shared/constants/seo';
 import { resolveSiteUrl } from '../src/shared/constants/siteUrl';
+import { projects, sampleProject, sampleTestTask } from './helpers/projects';
 
 /**
  * Smoke-тесты роутинга и ключевых сценариев на собранном сайте.
  * Проверяют, что страницы открываются, переходы работают, а тема сохраняется.
  */
 
-interface ProjectData {
-  readonly id: number;
-  readonly title: string;
-  readonly skills: string;
-  readonly section: 'project' | 'testTask';
-}
-
-const projects = JSON.parse(
-  fs.readFileSync(new URL('../src/shared/data/projects.json', import.meta.url), 'utf8'),
-) as readonly ProjectData[];
-
-/**
- * Находит первый проект из указанной секции данных `projects.json`.
- *
- * @param section - Секция проекта (`project` или `testTask`).
- * @returns Проект из данных сайта.
- * @throws {Error} Если в данных нет проекта нужной секции.
- */
-const getProjectBySection = (section: ProjectData['section']): ProjectData => {
-  const project = projects.find((item) => item.section === section);
-  if (!project) {
-    throw new Error(`No project found in section ${section}`);
-  }
-  return project;
-};
-
-const sampleProject = getProjectBySection('project');
-const sampleTestTask = getProjectBySection('testTask');
 const unknownProjectId = Math.max(...projects.map((project) => project.id)) + 1;
 
 // Сборка читает VITE_SITE_URL из окружения/.env в режиме production — тесты используют тот же адрес.
