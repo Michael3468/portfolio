@@ -4,7 +4,6 @@
 
 ## 8. Процессы и инфраструктура
 
-- **Нет `.prettierignore`** — `format`/`format:check` ([`package.json`](package.json:17)) пойдут по `dist/`, `coverage/`, `test-results/`. _(High)_
 - **ESLint игнорирует только `dist`/`node_modules`** ([`eslint.config.js`](eslint.config.js:12)) — не исключены артефакты. _(Medium)_
 - **Пробелы `typecheck`:** [`tsconfig.app.json`](tsconfig.app.json:26) — только `src`, [`tsconfig.node.json`](tsconfig.node.json:16) — только `vite.config.ts`; вне типов остаются [`vite-plugins/seo.ts`](vite-plugins/seo.ts:1), [`playwright.config.ts`](playwright.config.ts:1), [`e2e/*.e2e.ts`](e2e/routes.e2e.ts:1), [`scripts/serve-static.mjs`](scripts/serve-static.mjs:1). _(Medium)_
 - **CI без `format:check`**, нет кэша Playwright-браузеров и `concurrency` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml:23)). _(Medium)_

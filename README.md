@@ -93,6 +93,7 @@ portfolio/
 ├── .husky/pre-commit            # lint-staged + test:run + test:a11y + test:e2e
 ├── .husky/pre-push              # полный прогон lint/typecheck/format/test + a11y
 ├── .prettierrc                  # конфиг Prettier
+├── .prettierignore              # исключения Prettier: артефакты сборки и тестов
 ├── .gitignore
 ├── .nvmrc                       # v24.16.0
 ├── public/                      # favicon.ico, logo192/512.png, og-image.png (1200×630), manifest.json

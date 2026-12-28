@@ -1,0 +1,23 @@
+# Зависимости
+node_modules/
+
+# Артефакты сборки
+dist/
+
+# Покрытие тестов
+coverage/
+
+# Отчёты и артефакты Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Локальные скриншоты
+browser-screenshots/
+
+# Инкрементальные артефакты TypeScript
+*.tsbuildinfo
+
+# Сгенерированные husky-обёртки
+.husky/_/
