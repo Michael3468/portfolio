@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { projects, projectsList, testTasksList } from './index';
+import { GITHUB_PROFILE_URL, projects, projectsList, testTasksList } from './index';
 
 /**
  * Тесты barrel-файла `src/shared/constants/index.ts`.
@@ -27,5 +27,12 @@ describe('shared/constants index exports', () => {
    */
   it('exports testTasksList as an array', () => {
     expect(Array.isArray(testTasksList)).toBe(true);
+  });
+
+  /**
+   * Проверяет, что ссылка на профиль GitHub экспортирована из барреля.
+   */
+  it('exports the GitHub profile URL', () => {
+    expect(GITHUB_PROFILE_URL).toBe('https://github.com/Michael3468');
   });
 });

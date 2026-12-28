@@ -1,11 +1,11 @@
 import { buildUrl, OG_IMAGE, PAGES, SITE_NAME, SITE_URL } from '../constants/seo.js';
+import { GITHUB_PROFILE_URL } from '../constants/social.js';
 import type { JsonLdDocument, JsonLdNode, JsonLdProject } from '../types/types.js';
 
 const SCHEMA_CONTEXT = 'https://schema.org';
 const SITE_LANGUAGE = 'en';
 const PERSON_NAME = 'Mikhail';
 const PERSON_JOB_TITLE = 'Full-Stack Developer';
-const PERSON_GITHUB_URL = 'https://github.com/Michael3468';
 
 /**
  * Идентификатор узла Person в графе JSON-LD.
@@ -39,7 +39,7 @@ const buildPersonNode = (siteUrl: string): JsonLdNode => ({
   jobTitle: PERSON_JOB_TITLE,
   url: buildUrl(PAGES.home.path, siteUrl),
   image: buildUrl(OG_IMAGE.path, siteUrl),
-  sameAs: [PERSON_GITHUB_URL],
+  sameAs: [GITHUB_PROFILE_URL],
 });
 
 /**

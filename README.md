@@ -314,7 +314,9 @@ portfolio/
         │   │                    # THEME_COLORS, STATIC_PAGES, NOT_FOUND_PAGE
         │   ├── seo.test.ts      # тесты seo-констант
         │   ├── siteUrl.ts       # DEFAULT_SITE_URL, normalizeSiteUrl, resolveSiteUrl
-        │   └── siteUrl.test.ts  # тесты нормализации и валидации адреса сайта
+        │   ├── siteUrl.test.ts  # тесты нормализации и валидации адреса сайта
+        │   ├── social.ts        # GITHUB_PROFILE_URL — ссылка на профиль GitHub
+        │   └── social.test.ts   # тест константы профиля GitHub
         ├── lib/
         │   ├── index.ts         # реэкспорт утилит
         │   ├── index.test.ts    # barrel-тест реэкспортов

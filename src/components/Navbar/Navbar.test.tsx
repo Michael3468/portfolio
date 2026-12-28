@@ -33,10 +33,11 @@ describe('Navbar', () => {
     );
 
     expect(screen.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'GitHub profile' })).toHaveAttribute(
-      'href',
-      'https://github.com/Michael3468',
-    );
+
+    const githubLink = screen.getByRole('link', { name: 'GitHub profile' });
+    expect(githubLink).toHaveAttribute('href', 'https://github.com/Michael3468');
+    expect(githubLink).toHaveAttribute('target', '_blank');
+    expect(githubLink).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/projects');
     expect(screen.getByRole('link', { name: 'Contacts' })).toHaveAttribute('href', '/contacts');

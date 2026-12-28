@@ -1,5 +1,7 @@
 import { NavLink } from 'react-router-dom';
 
+import { GITHUB_PROFILE_URL } from '@/shared/constants';
+
 // Прямой импорт подкомпонента вместо '../index.ts' — чтобы избежать циклической
 // зависимости: src/components/Navbar/index.ts реэкспортирует Navbar.
 import gitHub from './icons/gitHub.svg';
@@ -18,7 +20,9 @@ export default function Navbar() {
           <div className="logo">
             <a
               className="logo__github"
-              href="https://github.com/Michael3468"
+              href={GITHUB_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="GitHub profile"
             >
               <img className="logo__icon main-drop-shadow" src={gitHub} alt="" aria-hidden="true" />
