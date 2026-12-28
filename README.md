@@ -413,8 +413,10 @@ portfolio/
   (поле `updatedAt` задаёт дату последнего изменения для `<lastmod>` в `sitemap.xml`).
   `src/shared/constants/projects.ts` мапит его в `ProjectItem`, а URL картинок
   разрешает через экспортируемую функцию `resolveImage` (по `import.meta.glob`
-  из `src/shared/assets/img/**/*.webp`) — опечатка в имени файла ломает сборку
-  сразу, а не сайт.
+  из `src/shared/assets/img/**/*.webp`). Существование файлов изображений проверяет
+  build-плагин `vite-plugins/seo.ts` при сборке, поэтому опечатка в имени файла
+  (даже проходящая по шаблону пути) роняет `vite build`, а не даёт битую картинку
+  на сайте; `resolveImage` в рантайме остаётся дополнительной защитой.
 - `projects.json` валидируется общим модулем `src/shared/lib/validateProjects.ts`
   и на клиенте (`src/shared/constants/projects.ts`), и на сборке (`vite-plugins/seo.ts`):
   проверяются уникальные положительные `id`, `section` (`project`/`testTask`),
@@ -422,7 +424,10 @@ portfolio/
   `projects|testProjects/*.webp`, строгий цвет `background` (`#rgb`, `#rrggbb`,
   `rgb(r, g, b)`), `https`-ссылки `gitHubLink`/`liveDemo` без логина и пароля,
   а также формат `updatedAt` (`YYYY-MM-DD`, существующая дата). Ошибка содержит
-  путь к файлу, имя поля и индекс записи и останавливает сборку.
+  путь к файлу, имя поля и индекс записи и останавливает сборку. На сборке
+  дополнительно проверяется существование файлов `img`/`bigImg`/`bigImgSmall`
+  в `src/shared/assets/img` (сообщение вида
+  `...: image file not found for <field> at index N: <path>`).
   `ButtonIconWithLink` дополнительно проверяет `href` через `isSafeHttpUrl` и не
   выводит ссылку для небезопасных схем (`javascript:`, `data:` и т. п.).
 - Изображения — WebP трёх размеров: превью для списка (≤ 600px), обложка проекта

@@ -14,13 +14,19 @@ import {
   TWITTER_CARD,
 } from '../src/shared/constants/seo.js';
 import { buildPageJsonLd, buildProjectJsonLd, serializeJsonLd } from '../src/shared/lib/jsonLd.js';
-import { validateProjects } from '../src/shared/lib/validateProjects.js';
+import { validateProjects, type ProjectData } from '../src/shared/lib/validateProjects.js';
 
 /** Маркер в index.html, на место которого плагин вставляет мета-теги страницы. */
 export const SEO_HEAD_MARKER = '<!--seo-head-->';
 
 /** Путь к данным проектов относительно корня проекта. */
 export const PROJECTS_DATA_PATH = 'src/shared/data/projects.json';
+
+/** Каталог изображений проектов относительно корня проекта. */
+export const PROJECTS_IMAGES_DIR = 'src/shared/assets/img';
+
+/** Поля проекта, ссылающиеся на файлы изображений в `PROJECTS_IMAGES_DIR`. */
+const IMAGE_FIELDS = ['img', 'bigImg', 'bigImgSmall'] as const;
 
 /** Поля проекта, которые нужны для генерации статической страницы. */
 export interface ProjectMetaSource {
@@ -66,20 +72,54 @@ export const buildProjectPages = (projects: readonly ProjectMetaSource[]): reado
   }));
 
 /**
+ * Проверяет, что файлы изображений, на которые ссылаются поля `img`, `bigImg`
+ * и `bigImgSmall`, действительно существуют в `src/shared/assets/img`.
+ *
+ * Общий валидатор проверяет только шаблон пути, поэтому опечатка в имени файла,
+ * проходящая по шаблону (например, `projects/999.webp`), должна останавливать
+ * сборку, а не проявляться битой картинкой в браузере.
+ *
+ * @param root - Корень проекта (совпадает с `config.root` в Vite).
+ * @param projects - Проверенные записи `projects.json`.
+ * @throws {TypeError} Если файл изображения не найден.
+ */
+const assertProjectImagesExist = (root: string, projects: readonly ProjectData[]): void => {
+  for (const [index, project] of projects.entries()) {
+    for (const field of IMAGE_FIELDS) {
+      const relativePath = `${PROJECTS_IMAGES_DIR}/${project[field]}`;
+      if (!fs.existsSync(path.join(root, relativePath))) {
+        throw new TypeError(
+          `${PROJECTS_DATA_PATH}: image file not found for ${field} at index ${index}: ${relativePath}`,
+        );
+      }
+    }
+  }
+};
+
+/**
  * Читает и валидирует данные проектов из JSON. Плагин работает в Node, поэтому
  * читает файл напрямую, а не импортирует `src/shared/constants/projects.ts` с
  * `import.meta.glob`. Используется тот же валидатор, что и на клиенте, поэтому
  * опечатка или небезопасная ссылка в данных ломают сборку.
  *
+ * Дополнительно проверяется, что все файлы изображений (`img`, `bigImg`,
+ * `bigImgSmall`) существуют в `src/shared/assets/img`: валидатор проверяет только
+ * шаблон пути, поэтому без этой проверки несуществующий файл, проходящий по
+ * шаблону, попал бы в сборку и дал битую картинку в браузере.
+ *
  * @param root - Корень проекта (совпадает с `config.root` в Vite).
  * @returns Список проектов для генерации страниц.
- * @throws {TypeError} Если JSON не является массивом или проект имеет неверные поля.
+ * @throws {TypeError} Если JSON не является массивом, проект имеет неверные поля
+ * или файл изображения не найден.
  */
 export const readProjects = (root: string): ProjectMetaSource[] => {
   const file = path.join(root, PROJECTS_DATA_PATH);
   const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const projects = validateProjects(raw, PROJECTS_DATA_PATH);
 
-  return validateProjects(raw, PROJECTS_DATA_PATH).map((project) => ({
+  assertProjectImagesExist(root, projects);
+
+  return projects.map((project) => ({
     id: project.id,
     title: project.title,
     skills: project.skills,

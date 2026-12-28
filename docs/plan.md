@@ -6,48 +6,6 @@
 
 ### P1 — важные улучшения
 
-#### 3.2. Валидировать `projects.json` на сборке и на клиенте
-
-Сейчас `src/shared/constants/projects.ts` делает `rawProjects as RawProject[]`, а
-`vite-plugins/seo.ts` проверяет только `id`, `title`, `skills` и формат `updatedAt`.
-Из-за этого при изменении JSON (или попадании туда недоверенных данных) возможны:
-
-- **XSS/небезопасные переходы**: `gitHubLink` и `liveDemo` без проверки схемы
-  попадают в `<a href>` (`ButtonIconWithLink`). Значение вида
-  `javascript:alert(1)` должно отклоняться на сборке.
-- **CSS-инъекция / нежелательные сетевые запросы**: `background` попадает в
-  inline-стили (`Project.tsx`, карточка `Projects/UI/Project.tsx`). Нужно
-  принимать только строгий формат цвета (`#rgb`, `#rrggbb`, `rgb(r, g, b)`).
-- **Некорректные данные**: отрицательный/дробный `id`, дубли `id`, неизвестный
-  `section`, неверные пути изображений.
-
-Рекомендация:
-
-1. Вынести общую функцию валидации (например,
-   `src/shared/lib/validateProjects.ts`) без зависимостей от Vite/DOM, чтобы её
-   могли использовать и `src/shared/constants/projects.ts`, и `vite-plugins/seo.ts`.
-2. Проверять:
-   - `id` — положительное целое число, уникальное в массиве;
-   - `section` — только `'project' | 'testTask'`;
-   - `title` и `skills` — непустые строки разумной длины;
-   - `img`/`bigImg`/`bigImgSmall` — шаблон
-     `^(projects|testProjects)/[A-Za-z0-9_-]+\.webp$` и наличие файла
-     (клиентская `resolveImage` уже проверяет наличие);
-   - `background` — строгий цветовой формат, без `url(...)`, `expression`, `;`;
-   - `gitHubLink`/`liveDemo` — абсолютный URL только с протоколом `https:`
-     (без `javascript:`, `data:`, логина/пароля в URL);
-   - `updatedAt` — `YYYY-MM-DD` и корректная дата.
-3. При ошибке валидации ронять сборку с понятным сообщением (файл, индекс,
-   поле). В рантайме для `ButtonIconWithLink` дополнительно добавить защитную
-   проверку `isSafeHttpUrl(link)` (defense in depth): при невалидной ссылке не
-   выводить `href`/`target`, а лучше не рендерить ссылку.
-4. Покрыть валидатор и компоненты тестами: `javascript:`-ссылка отклоняется,
-   `background` с `url(...)` отклоняется, XSS-строки в `title`/`skills`
-   остаются экранированным текстом в HTML и JSON-LD.
-
-Критерий готовности: некорректный `projects.json` не может попасть в сборку;
-XSS-полезная нагрузка в данных не создаёт исполняемый HTML/опасный `href`.
-
 #### 3.3. Ужесточить `src/shared/constants/siteUrl.ts`
 
 `normalizeSiteUrl` проверяет, что `new URL(...)` парсится и протокол `http(s)`,
@@ -179,15 +137,10 @@ geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin`,
 
 ## 5. Чек-лист внедрения
 
-- [x] Общий валидатор `projects.json` для клиента и build-плагина.
-- [x] Проверка схем URL (`https:`/`http:` whitelist) и `rel="noopener noreferrer"`.
-- [x] Проверка формата `background` (только безопасный цвет).
 - [ ] Усилить `normalizeSiteUrl` (канонический URL, запрет управляющих символов).
 - [ ] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
       ограничение GitHub Pages.
 - [ ] CI: `permissions: contents: read`, `npm audit`, Dependabot.
 - [ ] ESLint-правила против `dangerouslySetInnerHTML`/`innerHTML`/`eval`.
-- [x] Тесты безопасности (XSS-строки, невалидные URL/CSS, битый URL в статическом
-      сервере).
 - [ ] Прогнать `npm run format:check`, `npm run lint`, `npm run typecheck`,
       `npm run test:coverage`, `npm run test:e2e`, `npm run test:a11y`.

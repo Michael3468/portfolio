@@ -15,6 +15,7 @@ import {
 import seoPlugin, {
   buildProjectPages,
   PROJECTS_DATA_PATH,
+  PROJECTS_IMAGES_DIR,
   readProjects,
   renderHead,
   renderRedirects,
@@ -37,6 +38,22 @@ const validProject = {
   background: 'rgb(0, 219, 255)',
   gitHubLink: 'https://github.com/Michael3468/bank-modern',
   liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
+};
+
+/**
+ * Создаёт в корне проекта пустые файлы изображений, на которые ссылается запись.
+ * Нужно, чтобы build-time проверка наличия файлов проходила в тестах без реального
+ * каталога ассетов.
+ *
+ * @param root - Корень проекта.
+ * @param project - Запись с полями `img`, `bigImg`, `bigImgSmall`.
+ */
+const writeProjectImages = (root: string, project: typeof validProject): void => {
+  for (const file of [project.img, project.bigImg, project.bigImgSmall]) {
+    const imageFile = path.join(root, PROJECTS_IMAGES_DIR, file);
+    fs.mkdirSync(path.dirname(imageFile), { recursive: true });
+    fs.writeFileSync(imageFile, '');
+  }
 };
 
 /**
@@ -331,6 +348,7 @@ describe('readProjects', () => {
    */
   it('reads id, title, skills and links from the project data', () => {
     const root = writeProjects([{ ...validProject, extra: true }]);
+    writeProjectImages(root, validProject);
 
     expect(readProjects(root)).toEqual([
       {
@@ -348,6 +366,7 @@ describe('readProjects', () => {
    */
   it('reads project links and updatedAt when present', () => {
     const root = writeProjects([{ ...validProject, updatedAt: '2026-11-01' }]);
+    writeProjectImages(root, validProject);
 
     expect(readProjects(root)).toEqual([
       {
@@ -359,6 +378,32 @@ describe('readProjects', () => {
         updatedAt: '2026-11-01',
       },
     ]);
+  });
+
+  /**
+   * Проверяет, что отсутствующий файл `img`, проходящий по шаблону пути, роняет
+   * сборку с понятным сообщением, а не даёт битую картинку в браузере.
+   */
+  it('throws when an image file is missing', () => {
+    const root = writeProjects([{ ...validProject, img: 'projects/999.webp' }]);
+    writeProjectImages(root, validProject);
+
+    expect(() => readProjects(root)).toThrow(TypeError);
+    expect(() => readProjects(root)).toThrow(
+      `${PROJECTS_DATA_PATH}: image file not found for img at index 0: ${PROJECTS_IMAGES_DIR}/projects/999.webp`,
+    );
+  });
+
+  /**
+   * Проверяет, что проверяются все три поля изображений, а не только `img`.
+   */
+  it('throws when the bigImgSmall file is missing', () => {
+    const root = writeProjects([{ ...validProject, bigImgSmall: 'projects/999-big-sm.webp' }]);
+    writeProjectImages(root, validProject);
+
+    expect(() => readProjects(root)).toThrow(
+      `${PROJECTS_DATA_PATH}: image file not found for bigImgSmall at index 0: ${PROJECTS_IMAGES_DIR}/projects/999-big-sm.webp`,
+    );
   });
 
   /**
@@ -536,6 +581,7 @@ describe('seoPlugin closeBundle', () => {
       path.join(tempRoot, PROJECTS_DATA_PATH),
       JSON.stringify([{ ...validProject, skills: 'React, Vite', updatedAt: '2026-11-01' }]),
     );
+    writeProjectImages(tempRoot, validProject);
 
     const plugin = seoPlugin();
     // Хуки вызываются через callPluginHook: тип ObjectHook<T> не является вызываемым
