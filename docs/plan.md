@@ -6,18 +6,6 @@
 
 ### P2 — дополнительная защита и гигиена
 
-#### 3.7. Дополнительные тесты безопасности
-
-- Юнит-тесты на валидатор `projects.json` и `isSafeHttpUrl`;
-- тест `renderHead` с `title`/`description`/JSON-LD, содержащими
-  `</script><script>alert(1)</script>`, `"><img src=x onerror=alert(1)>`;
-- тест `serve-static`: битый `%`-encoded URL → 400 и сервер не падает;
-- тест конфигурации `_headers`/`vercel.json` по аналогии с
-  `scripts/nginx-conf.test.mjs` (проверка наличия CSP и актуального хеша
-  inline-скрипта темы);
-- e2e-проверка, что все внешние ссылки на страницах проектов имеют только
-  `https:` и `rel="noopener noreferrer"`.
-
 ## 4. Принятые риски и ограничения
 
 - **`style-src 'unsafe-inline'`** остаётся, пока React/framer-motion используют

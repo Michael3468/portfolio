@@ -91,6 +91,7 @@ portfolio/
 │   ├── a11y.e2e.ts              # e2e: axe-скан WCAG A/AA + имена карточек проектов
 │   ├── contacts-typing.e2e.ts   # e2e: поочерёдный набор контактов без удаления
 │   ├── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
+│   ├── external-links.e2e.ts    # e2e: внешние ссылки проектов — только https: и rel="noopener noreferrer"
 │   └── fonts-loading.e2e.ts     # e2e: self-hosted WOFF2 в CSS и фактическая загрузка шрифтов
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
