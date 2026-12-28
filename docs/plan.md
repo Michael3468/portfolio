@@ -4,8 +4,6 @@
 
 ## 8. Процессы и инфраструктура
 
-- **ESLint игнорирует только `dist`/`node_modules`** ([`eslint.config.js`](eslint.config.js:12)) — не исключены артефакты. _(Medium)_
-- **Пробелы `typecheck`:** [`tsconfig.app.json`](tsconfig.app.json:26) — только `src`, [`tsconfig.node.json`](tsconfig.node.json:16) — только `vite.config.ts`; вне типов остаются [`vite-plugins/seo.ts`](vite-plugins/seo.ts:1), [`playwright.config.ts`](playwright.config.ts:1), [`e2e/*.e2e.ts`](e2e/routes.e2e.ts:1), [`scripts/serve-static.mjs`](scripts/serve-static.mjs:1). _(Medium)_
 - **CI без `format:check`**, нет кэша Playwright-браузеров и `concurrency` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml:23)). _(Medium)_
 - **`nginx.conf.example` без security-заголовков** (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, HSTS) и без сжатия ([`nginx.conf.example`](deploy/nginx.conf.example:8)). _(Medium)_ — учесть, что inline-скрипт темы в [`index.html`](index.html:16) потребует hash/nonce в CSP.
 - **Тяжёлый pre-commit:** `npm run test:all` на каждый коммит ([`.husky/pre-commit`](.husky/pre-commit:4)) — оставить lint-staged + быстрые юниты. _(Medium)_

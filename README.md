@@ -48,6 +48,10 @@
 | `npm run format`         | Форматирование Prettier                                 |
 | `npm run format:check`   | Проверка форматирования Prettier (без записи)           |
 
+`npm run typecheck` проверяет все три проекта из `tsconfig.json`: приложение (`src/`),
+Node-инструменты (`vite.config.ts`, `vite-plugins/`, `scripts/serve-static.mjs` с
+`allowJs`/`checkJs`) и e2e-тесты (`playwright.config.ts`, `e2e/**/*.e2e.ts`).
+
 > Требуется Node.js **≥ 20.19** — меньше не позволяет сам Vite (`engines: ^20.19.0 || >=22.12.0`).
 > Рабочая версия зафиксирована в `.nvmrc` — Node **v24**; на ней проект и проверяется.
 

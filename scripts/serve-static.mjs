@@ -4,6 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
+ * @typedef {import('node:http').IncomingMessage} IncomingMessage
+ * @typedef {import('node:http').ServerResponse} ServerResponse
+ * @typedef {import('node:http').Server} StaticServer
+ */
+
+/**
  * Статический сервер для e2e-тестов production-сборки.
  *
  * В отличие от `vite preview`, он не подменяет неизвестные маршруты на
@@ -19,7 +25,11 @@ import { fileURLToPath } from 'node:url';
  * юнит-тестами без запуска реального прослушивания порта.
  */
 
-/** MIME-типы для файлов production-сборки. */
+/**
+ * MIME-типы для файлов production-сборки.
+ *
+ * @type {Record<string, string>}
+ */
 const MIME_TYPES = {
   '.avif': 'image/avif',
   '.css': 'text/css; charset=utf-8',
@@ -41,9 +51,9 @@ const MIME_TYPES = {
 /**
  * Проверяет, что итоговый путь остаётся внутри корня сервера.
  *
- * @param filePath - Абсолютный путь к файлу.
- * @param root - Абсолютный путь к корневой директории сервера.
- * @returns `true`, если путь безопасен (совпадает с корнем или лежит внутри него).
+ * @param {string} filePath - Абсолютный путь к файлу.
+ * @param {string} root - Абсолютный путь к корневой директории сервера.
+ * @returns {boolean} `true`, если путь безопасен (совпадает с корнем или лежит внутри него).
  */
 export const isInsideRoot = (filePath, root) =>
   filePath === root || filePath.startsWith(`${root}${path.sep}`);
@@ -51,9 +61,9 @@ export const isInsideRoot = (filePath, root) =>
 /**
  * Возвращает существующий файл для URL: сам файл или `index.html` каталога.
  *
- * @param root - Абсолютный путь к корневой директории сервера.
- * @param pathname - Путь из URL (уже декодированный).
- * @returns Абсолютный путь к файлу или `null`, если файла нет или путь вне корня.
+ * @param {string} root - Абсолютный путь к корневой директории сервера.
+ * @param {string} pathname - Путь из URL (уже декодированный).
+ * @returns {string | null} Абсолютный путь к файлу или `null`, если файла нет или путь вне корня.
  */
 export const resolveFile = (root, pathname) => {
   let filePath = path.resolve(root, `.${pathname}`);
@@ -75,10 +85,10 @@ export const resolveFile = (root, pathname) => {
  * Размер файла нужен и для `GET`, и для `HEAD`: так `HEAD` отдаёт те же
  * заголовки, что и `GET`, но без тела, и клиент узнаёт размер до загрузки.
  *
- * @param response - HTTP-ответ.
- * @param filePath - Абсолютный путь к файлу.
- * @param statusCode - HTTP-статус.
- * @param method - HTTP-метод запроса (`HEAD` — без тела).
+ * @param {ServerResponse} response - HTTP-ответ.
+ * @param {string} filePath - Абсолютный путь к файлу.
+ * @param {number} statusCode - HTTP-статус.
+ * @param {string} method - HTTP-метод запроса (`HEAD` — без тела).
  * @returns {void}
  */
 const sendFile = (response, filePath, statusCode, method) => {
@@ -103,9 +113,9 @@ const sendFile = (response, filePath, statusCode, method) => {
 /**
  * Отправляет `404.html` с кодом 404; если файла нет — короткий текстовый ответ.
  *
- * @param response - HTTP-ответ.
- * @param method - HTTP-метод запроса.
- * @param root - Абсолютный путь к корневой директории сервера.
+ * @param {ServerResponse} response - HTTP-ответ.
+ * @param {string} method - HTTP-метод запроса.
+ * @param {string} root - Абсолютный путь к корневой директории сервера.
  * @returns {void}
  */
 const sendNotFound = (response, method, root) => {
@@ -123,8 +133,8 @@ const sendNotFound = (response, method, root) => {
 /**
  * Создаёт обработчик HTTP-запросов для статического сервера.
  *
- * @param root - Абсолютный путь к корневой директории сервера.
- * @returns Функция-обработчик `(request, response)` для `node:http`.
+ * @param {string} root - Абсолютный путь к корневой директории сервера.
+ * @returns {(request: IncomingMessage, response: ServerResponse) => void} Функция-обработчик `(request, response)` для `node:http`.
  */
 export const createRequestHandler = (root) => (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -147,8 +157,8 @@ export const createRequestHandler = (root) => (request, response) => {
 /**
  * Создаёт статический HTTP-сервер, не запуская прослушивание порта.
  *
- * @param root - Абсолютный путь к корневой директории сервера.
- * @returns Экземпляр `http.Server` с обработчиком статики.
+ * @param {string} root - Абсолютный путь к корневой директории сервера.
+ * @returns {StaticServer} Экземпляр `http.Server` с обработчиком статики.
  */
 export const createStaticServer = (root) => createServer(createRequestHandler(root));
 
