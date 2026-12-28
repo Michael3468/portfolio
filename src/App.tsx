@@ -1,4 +1,4 @@
-import { LazyMotion } from 'framer-motion';
+import { domAnimation, LazyMotion } from 'framer-motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -13,15 +13,6 @@ import {
 import { upsertMeta } from './hooks/useDocumentMeta';
 import { THEME_COLORS } from './shared/constants/seo';
 import { useDarkModeStore } from './store/darkModeStore';
-
-/**
- * Лениво подгружает набор DOM-анимаций framer-motion для `LazyMotion`.
- *
- * Наборы анимаций подгружаются отдельным чанком, а не входят в главный бандл.
- *
- * @returns Промис с набором анимаций `domAnimation`.
- */
-const loadFeatures = () => import('framer-motion').then((res) => res.domAnimation);
 
 // Страницы подгружаются по маршруту, чтобы не тянуть весь код в главный бандл.
 // Импорты идут напрямую из файлов страниц, а не из барреля './pages',
@@ -76,7 +67,7 @@ export default function App() {
 
   return (
     // strict: framer-motion выбросит ошибку, если внутри случайно останется motion.* вместо m.*
-    <LazyMotion features={loadFeatures} strict>
+    <LazyMotion features={domAnimation} strict>
       <div className="App">
         <SkillBackground />
 
