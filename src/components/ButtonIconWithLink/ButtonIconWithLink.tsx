@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react';
+
+import { isSafeHttpUrl } from '@/shared/lib/url';
 import './styles.css';
 
 /** Коэффициент перевода пикселей в rem (1rem = 16px). */
@@ -58,12 +60,14 @@ export interface ButtonIconWithLinkProps {
 /**
  * Кнопка-ссылка с иконкой и текстом.
  *
- * Внешне похожа на кнопку, но это `<a>`: при наличии `link` получает `href`,
- * `target="_blank"` и `rel="noopener noreferrer"`. Иконка рендерится
- * декоративной (`alt=""`, `aria-hidden="true"`), имя ссылки задаёт `buttonText`.
+ * Внешне похожа на кнопку, но это `<a>`: при наличии безопасного `link` получает
+ * `href`, `target="_blank"` и `rel="noopener noreferrer"`. Небезопасные адреса
+ * (например, `javascript:` или `data:`) игнорируются — ссылка рендерится без
+ * `href`. Иконка рендерится декоративной (`alt=""`, `aria-hidden="true"`), имя
+ * ссылки задаёт `buttonText`.
  *
  * @param props.buttonText - Видимый текст кнопки, он же доступное имя ссылки.
- * @param props.link - Адрес перехода; без него ссылка рендерится без `href`.
+ * @param props.link - Адрес перехода; без него или с небезопасной схемой ссылка рендерится без `href`.
  * @param props.img - URL иконки.
  * @param props.border - Толщина рамки в пикселях (переводится в rem).
  * @param props.borderType - Стиль рамки.
@@ -114,6 +118,7 @@ export default function ButtonIconWithLink({
 }: ButtonIconWithLinkProps) {
   const borderStyle =
     border != null && border > 0 ? `${toRem(border)} ${borderType} ${borderColor}` : 'none';
+  const safeLink = link !== null && isSafeHttpUrl(link) ? link : null;
 
   return (
     <a
@@ -127,8 +132,8 @@ export default function ButtonIconWithLink({
         boxShadow: `${boxShadowColor} ${toRem(boxShadowX)} ${toRem(boxShadowY)} ${toRem(boxShadowBlurRadius)} ${toRem(boxShadowSpreadRadius)}`,
         ...style,
       }}
-      href={link ?? undefined}
-      {...(link && { target: '_blank', rel: 'noopener noreferrer' })}
+      href={safeLink ?? undefined}
+      {...(safeLink && { target: '_blank', rel: 'noopener noreferrer' })}
     >
       {img && (
         <img

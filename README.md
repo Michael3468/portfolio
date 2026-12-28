@@ -330,7 +330,12 @@ portfolio/
         │   │                    # BreadcrumbList и сериализация для script-тега
         │   ├── jsonLd.test.ts
         │   ├── text.ts          # getLetters, replaceSpaceWithNbsp
-        │   └── text.test.ts
+        │   ├── text.test.ts
+        │   ├── url.ts           # isSafeHttpUrl: http(s)-URL без логина, пароля и
+        │   │                    # управляющих символов
+        │   ├── url.test.ts
+        │   ├── validateProjects.ts # validateProjects: проверка projects.json на сборке и клиенте
+        │   └── validateProjects.test.ts
         └── types/
             ├── index.ts         # реэкспорт типов
             └── types.ts         # DarkMode, ProjectSection, ProjectItem
@@ -407,6 +412,16 @@ portfolio/
   разрешает через экспортируемую функцию `resolveImage` (по `import.meta.glob`
   из `src/shared/assets/img/**/*.webp`) — опечатка в имени файла ломает сборку
   сразу, а не сайт.
+- `projects.json` валидируется общим модулем `src/shared/lib/validateProjects.ts`
+  и на клиенте (`src/shared/constants/projects.ts`), и на сборке (`vite-plugins/seo.ts`):
+  проверяются уникальные положительные `id`, `section` (`project`/`testTask`),
+  непустые `title` и `skills` разумной длины, шаблон путей изображений
+  `projects|testProjects/*.webp`, строгий цвет `background` (`#rgb`, `#rrggbb`,
+  `rgb(r, g, b)`), `https`-ссылки `gitHubLink`/`liveDemo` без логина и пароля,
+  а также формат `updatedAt` (`YYYY-MM-DD`, существующая дата). Ошибка содержит
+  путь к файлу, имя поля и индекс записи и останавливает сборку.
+  `ButtonIconWithLink` дополнительно проверяет `href` через `isSafeHttpUrl` и не
+  выводит ссылку для небезопасных схем (`javascript:`, `data:` и т. п.).
 - Изображения — WebP трёх размеров: превью для списка (≤ 600px), обложка проекта
   (1200px) и её уменьшенная версия (800px); обе версии обложки подключены в `srcset`.
 - Конвертация из исходных JPG (для каталогов `projects/` и `testProjects/`) —
@@ -725,6 +740,8 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | seo-константы и адрес сайта (`SITE_URL`, `DEFAULT_SITE_URL`, `PAGES`, …)                                                                | `src/shared/constants/seo.test.ts`, `siteUrl.test.ts`                  |
 | баррель утилит                                                                                                                          | `src/shared/lib/index.test.ts`                                         |
 | `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
+| `isSafeHttpUrl` (схемы, логин/пароль, пробельные и управляющие символы)                                                                 | `src/shared/lib/url.test.ts`                                           |
+| `validateProjects` (поля, дубли `id`, цвета, пути, ссылки, `updatedAt`)                                                                 | `src/shared/lib/validateProjects.test.ts`                              |
 | seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
 | `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                             | `scripts/serve-static.test.mjs`                                        |
 | конфигурация Nginx (security-заголовки, CSP-хеш inline-скрипта темы, gzip)                                                              | `scripts/nginx-conf.test.mjs`                                          |

@@ -14,6 +14,7 @@ import {
   TWITTER_CARD,
 } from '../src/shared/constants/seo.js';
 import { buildPageJsonLd, buildProjectJsonLd, serializeJsonLd } from '../src/shared/lib/jsonLd.js';
+import { validateProjects } from '../src/shared/lib/validateProjects.js';
 
 /** Маркер в index.html, на место которого плагин вставляет мета-теги страницы. */
 export const SEO_HEAD_MARKER = '<!--seo-head-->';
@@ -65,37 +66,10 @@ export const buildProjectPages = (projects: readonly ProjectMetaSource[]): reado
   }));
 
 /**
- * Читает необязательное строковое поле проекта из JSON.
- *
- * @param project - Проверенный объект проекта.
- * @param key - Имя поля (`gitHubLink`, `liveDemo` или `updatedAt`).
- * @param index - Индекс записи в массиве (для текста ошибки).
- * @returns Значение поля или `undefined`, если поля нет.
- * @throws {TypeError} Если поле есть, но не является строкой или дата в неверном формате.
- */
-const readOptionalProjectString = (
-  project: object,
-  key: 'gitHubLink' | 'liveDemo' | 'updatedAt',
-  index: number,
-): string | undefined => {
-  if (!(key in project)) {
-    return undefined;
-  }
-
-  const value = (project as Record<string, unknown>)[key];
-  if (typeof value !== 'string') {
-    throw new TypeError(`${PROJECTS_DATA_PATH}: invalid ${key} at index ${index}`);
-  }
-  if (key === 'updatedAt' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new TypeError(`${PROJECTS_DATA_PATH}: invalid ${key} at index ${index}`);
-  }
-
-  return value;
-};
-
-/**
- * Читает данные проектов из JSON. Плагин работает в Node, поэтому читает файл
- * напрямую, а не импортирует `src/shared/constants/projects.ts` с `import.meta.glob`.
+ * Читает и валидирует данные проектов из JSON. Плагин работает в Node, поэтому
+ * читает файл напрямую, а не импортирует `src/shared/constants/projects.ts` с
+ * `import.meta.glob`. Используется тот же валидатор, что и на клиенте, поэтому
+ * опечатка или небезопасная ссылка в данных ломают сборку.
  *
  * @param root - Корень проекта (совпадает с `config.root` в Vite).
  * @returns Список проектов для генерации страниц.
@@ -105,37 +79,14 @@ export const readProjects = (root: string): ProjectMetaSource[] => {
   const file = path.join(root, PROJECTS_DATA_PATH);
   const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  if (!Array.isArray(raw)) {
-    throw new TypeError(`${PROJECTS_DATA_PATH} must contain an array of projects`);
-  }
-
-  return raw.map((project: unknown, index) => {
-    if (
-      typeof project !== 'object' ||
-      project === null ||
-      !('id' in project) ||
-      typeof project.id !== 'number' ||
-      !('title' in project) ||
-      typeof project.title !== 'string' ||
-      !('skills' in project) ||
-      typeof project.skills !== 'string'
-    ) {
-      throw new TypeError(`${PROJECTS_DATA_PATH}: invalid project at index ${index}`);
-    }
-
-    const gitHubLink = readOptionalProjectString(project, 'gitHubLink', index);
-    const liveDemo = readOptionalProjectString(project, 'liveDemo', index);
-    const updatedAt = readOptionalProjectString(project, 'updatedAt', index);
-
-    return {
-      id: project.id,
-      title: project.title,
-      skills: project.skills,
-      ...(gitHubLink === undefined ? {} : { gitHubLink }),
-      ...(liveDemo === undefined ? {} : { liveDemo }),
-      ...(updatedAt === undefined ? {} : { updatedAt }),
-    };
-  });
+  return validateProjects(raw, PROJECTS_DATA_PATH).map((project) => ({
+    id: project.id,
+    title: project.title,
+    skills: project.skills,
+    gitHubLink: project.gitHubLink,
+    liveDemo: project.liveDemo,
+    ...(project.updatedAt === undefined ? {} : { updatedAt: project.updatedAt }),
+  }));
 };
 
 /**

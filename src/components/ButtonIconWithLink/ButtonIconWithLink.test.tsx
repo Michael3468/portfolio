@@ -124,11 +124,34 @@ describe('ButtonIconWithLink', () => {
     expect(text.style.fontSize).toBe('1rem');
   });
 
-  it('renders an empty href without target and rel when link is an empty string', () => {
+  it('omits href, target and rel for an empty link', () => {
     const { container } = render(<ButtonIconWithLink buttonText="GitHub" link="" />);
 
     const anchor = container.querySelector('a');
-    expect(anchor).toHaveAttribute('href', '');
+    expect(anchor?.getAttribute('href')).toBeNull();
+    expect(anchor?.getAttribute('target')).toBeNull();
+    expect(anchor?.getAttribute('rel')).toBeNull();
+  });
+
+  it('does not render unsafe javascript: links as href', () => {
+    const { container } = render(
+      <ButtonIconWithLink buttonText="GitHub" link="javascript:alert(1)" />,
+    );
+
+    const anchor = container.querySelector('a');
+    expect(anchor?.getAttribute('href')).toBeNull();
+    expect(anchor?.getAttribute('target')).toBeNull();
+    expect(anchor?.getAttribute('rel')).toBeNull();
+    expect(screen.getByText('GitHub')).toBeInTheDocument();
+  });
+
+  it('does not render data: links as href', () => {
+    const { container } = render(
+      <ButtonIconWithLink buttonText="GitHub" link="data:text/html,<script>alert(1)</script>" />,
+    );
+
+    const anchor = container.querySelector('a');
+    expect(anchor?.getAttribute('href')).toBeNull();
     expect(anchor?.getAttribute('target')).toBeNull();
     expect(anchor?.getAttribute('rel')).toBeNull();
   });

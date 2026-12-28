@@ -25,6 +25,20 @@ import seoPlugin, {
 
 const template = `<html><head>\n    ${SEO_HEAD_MARKER}\n  </head></html>`;
 
+/** Полная валидная запись проекта для тестов чтения `projects.json`. */
+const validProject = {
+  id: 15,
+  title: 'React Landing',
+  skills: 'React',
+  section: 'project',
+  img: 'projects/15.webp',
+  bigImg: 'projects/15-big.webp',
+  bigImgSmall: 'projects/15-big-sm.webp',
+  background: 'rgb(0, 219, 255)',
+  gitHubLink: 'https://github.com/Michael3468/bank-modern',
+  liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
+};
+
 /**
  * Вызывает хук плагина Vite/Rollup независимо от формы записи. Хук может быть как
  * функцией, так и объектом `{ handler: fn }` (тип `ObjectHook<T>`), поэтому обращение
@@ -194,6 +208,29 @@ describe('renderHead', () => {
   });
 
   /**
+   * Проверяет, что XSS-полезная нагрузка в title/description/JSON-LD остаётся
+   * экранированным текстом и не создаёт исполняемый HTML.
+   */
+  it('escapes XSS payloads in HTML and JSON-LD', () => {
+    const payload = '</script><script>alert(1)</script>"><img src=x onerror=alert(1)>';
+    const html = renderHead(template, {
+      path: '/project/15',
+      title: payload,
+      description: `Skills: ${payload}`,
+      ogType: 'article',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [{ '@type': 'CreativeWork', name: payload }],
+      },
+    });
+
+    expect(html).not.toContain('<script>alert(1)</script>');
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('&lt;/script&gt;');
+    expect(html).toContain('\\u003c/script>');
+  });
+
+  /**
    * Проверяет, что шаблон без маркера вызывает ошибку, а не собирается молча без тегов.
    */
   it('throws when the template has no marker', () => {
@@ -292,26 +329,25 @@ describe('readProjects', () => {
   /**
    * Проверяет, что из JSON берутся только нужные для страницы поля.
    */
-  it('reads id, title and skills from the project data', () => {
-    const root = writeProjects([{ id: 15, title: 'React Landing', skills: 'React', extra: true }]);
+  it('reads id, title, skills and links from the project data', () => {
+    const root = writeProjects([{ ...validProject, extra: true }]);
 
-    expect(readProjects(root)).toEqual([{ id: 15, title: 'React Landing', skills: 'React' }]);
-  });
-
-  /**
-   * Проверяет, что ссылки GitHub и Live Demo читаются, если они заданы в JSON.
-   */
-  it('reads optional project links and updatedAt when present', () => {
-    const root = writeProjects([
+    expect(readProjects(root)).toEqual([
       {
         id: 15,
         title: 'React Landing',
         skills: 'React',
         gitHubLink: 'https://github.com/Michael3468/bank-modern',
         liveDemo: 'https://bank-modern-rhccoder.vercel.app/',
-        updatedAt: '2026-11-01',
       },
     ]);
+  });
+
+  /**
+   * Проверяет, что ссылки GitHub и Live Demo и дата обновления читаются из JSON.
+   */
+  it('reads project links and updatedAt when present', () => {
+    const root = writeProjects([{ ...validProject, updatedAt: '2026-11-01' }]);
 
     expect(readProjects(root)).toEqual([
       {
@@ -328,10 +364,8 @@ describe('readProjects', () => {
   /**
    * Проверяет, что нестроковая ссылка проекта вызывает `TypeError`.
    */
-  it('throws a TypeError when an optional project link is invalid', () => {
-    const root = writeProjects([
-      { id: 15, title: 'React Landing', skills: 'React', gitHubLink: 42 },
-    ]);
+  it('throws a TypeError when a project link is invalid', () => {
+    const root = writeProjects([{ ...validProject, gitHubLink: 42 }]);
 
     expect(() => readProjects(root)).toThrow(TypeError);
     expect(() => readProjects(root)).toThrow(
@@ -340,12 +374,20 @@ describe('readProjects', () => {
   });
 
   /**
+   * Проверяет, что `javascript:`-ссылка в данных отклоняется на сборке.
+   */
+  it('throws when a project link uses an unsafe scheme', () => {
+    const root = writeProjects([{ ...validProject, liveDemo: 'javascript:alert(1)' }]);
+
+    expect(() => readProjects(root)).toThrow(TypeError);
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid liveDemo at index 0`);
+  });
+
+  /**
    * Проверяет, что нестроковое Live Demo также вызывает `TypeError`.
    */
   it('throws a TypeError when liveDemo is invalid', () => {
-    const root = writeProjects([
-      { id: 15, title: 'React Landing', skills: 'React', liveDemo: false },
-    ]);
+    const root = writeProjects([{ ...validProject, liveDemo: false }]);
 
     expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid liveDemo at index 0`);
   });
@@ -354,9 +396,7 @@ describe('readProjects', () => {
    * Проверяет, что неверный формат даты обновления проекта вызывает `TypeError`.
    */
   it('throws a TypeError when updatedAt is not an ISO date', () => {
-    const root = writeProjects([
-      { id: 15, title: 'React Landing', skills: 'React', updatedAt: '01.11.2026' },
-    ]);
+    const root = writeProjects([{ ...validProject, updatedAt: '01.11.2026' }]);
 
     expect(() => readProjects(root)).toThrow(TypeError);
     expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid updatedAt at index 0`);
@@ -366,9 +406,7 @@ describe('readProjects', () => {
    * Проверяет, что нестроковое значение даты обновления также вызывает `TypeError`.
    */
   it('throws a TypeError when updatedAt is not a string', () => {
-    const root = writeProjects([
-      { id: 15, title: 'React Landing', skills: 'React', updatedAt: 20261101 },
-    ]);
+    const root = writeProjects([{ ...validProject, updatedAt: 20261101 }]);
 
     expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid updatedAt at index 0`);
   });
@@ -384,13 +422,13 @@ describe('readProjects', () => {
   });
 
   /**
-   * Проверяет, что запись без обязательных полей вызывает `TypeError` с индексом.
+   * Проверяет, что запись с неверным обязательным полем вызывает `TypeError` с полем и индексом.
    */
   it('throws a TypeError when a project has invalid fields', () => {
-    const root = writeProjects([{ id: '15', title: 'React Landing', skills: 'React' }]);
+    const root = writeProjects([{ ...validProject, id: '15' }]);
 
     expect(() => readProjects(root)).toThrow(TypeError);
-    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid project at index 0`);
+    expect(() => readProjects(root)).toThrow(`${PROJECTS_DATA_PATH}: invalid id at index 0`);
   });
 });
 
@@ -496,9 +534,7 @@ describe('seoPlugin closeBundle', () => {
     fs.mkdirSync(projectsDir, { recursive: true });
     fs.writeFileSync(
       path.join(tempRoot, PROJECTS_DATA_PATH),
-      JSON.stringify([
-        { id: 15, title: 'React Landing', skills: 'React, Vite', updatedAt: '2026-11-01' },
-      ]),
+      JSON.stringify([{ ...validProject, skills: 'React, Vite', updatedAt: '2026-11-01' }]),
     );
 
     const plugin = seoPlugin();

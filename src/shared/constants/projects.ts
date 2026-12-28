@@ -1,19 +1,8 @@
 import rawProjects from '@/shared/data/projects.json';
-import type { ProjectItem, ProjectSection } from '@/shared/types';
+import { validateProjects } from '@/shared/lib/validateProjects';
+import type { ProjectItem } from '@/shared/types';
 
-/** Запись из `src/shared/data/projects.json`: изображения указаны именами файлов. */
-interface RawProject {
-  readonly id: number;
-  readonly title: string;
-  readonly skills: string;
-  readonly section: ProjectSection;
-  readonly img: string;
-  readonly bigImg: string;
-  readonly bigImgSmall: string;
-  readonly background: string;
-  readonly gitHubLink: string;
-  readonly liveDemo: string;
-}
+/** Путь к данным проектов по умолчанию (относительно корня проекта). */
 
 /**
  * URL всех WebP-изображений из `src/shared/assets/img`, собранные Vite на этапе сборки.
@@ -43,8 +32,12 @@ export const resolveImage = (file: string): string => {
 
 /**
  * Все проекты и тестовые задания в одном списке. Порядок совпадает с порядком в JSON.
+ * Данные валидируются при первом импорте модуля, а не используются как приведённый тип.
  */
-export const projects: readonly ProjectItem[] = (rawProjects as RawProject[]).map((raw) => ({
+export const projects: readonly ProjectItem[] = validateProjects(
+  rawProjects,
+  'src/shared/data/projects.json',
+).map((raw) => ({
   id: raw.id,
   title: raw.title,
   skills: raw.skills,

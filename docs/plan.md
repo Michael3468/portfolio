@@ -179,15 +179,15 @@ geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin`,
 
 ## 5. Чек-лист внедрения
 
-- [ ] Общий валидатор `projects.json` для клиента и build-плагина.
-- [ ] Проверка схем URL (`https:`/`http:` whitelist) и `rel="noopener noreferrer"`.
-- [ ] Проверка формата `background` (только безопасный цвет).
+- [x] Общий валидатор `projects.json` для клиента и build-плагина.
+- [x] Проверка схем URL (`https:`/`http:` whitelist) и `rel="noopener noreferrer"`.
+- [x] Проверка формата `background` (только безопасный цвет).
 - [ ] Усилить `normalizeSiteUrl` (канонический URL, запрет управляющих символов).
 - [ ] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
       ограничение GitHub Pages.
 - [ ] CI: `permissions: contents: read`, `npm audit`, Dependabot.
 - [ ] ESLint-правила против `dangerouslySetInnerHTML`/`innerHTML`/`eval`.
-- [ ] Тесты безопасности (XSS-строки, невалидные URL/CSS, битый URL в статическом
+- [x] Тесты безопасности (XSS-строки, невалидные URL/CSS, битый URL в статическом
       сервере).
 - [ ] Прогнать `npm run format:check`, `npm run lint`, `npm run typecheck`,
       `npm run test:coverage`, `npm run test:e2e`, `npm run test:a11y`.

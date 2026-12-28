@@ -8,6 +8,8 @@ import {
   serializeJsonLd,
 } from './jsonLd';
 import { getLetters, replaceSpaceWithNbsp } from './text';
+import { isSafeHttpUrl } from './url';
+import { validateProjects } from './validateProjects';
 
 /**
  * Тесты barrel-файла `src/shared/lib/index.ts`.
@@ -42,5 +44,13 @@ describe('shared/lib index exports', () => {
     ).toBeGreaterThan(0);
     expect(buildPageJsonLd('/')).toBeDefined();
     expect(serializeJsonLd(buildHomeJsonLd())).toContain('schema.org');
+  });
+
+  /**
+   * Проверяет, что утилиты валидации данных экспортированы из barrel-файла.
+   */
+  it('exports URL and projects validators', () => {
+    expect(isSafeHttpUrl('https://example.com')).toBe(true);
+    expect(validateProjects([])).toEqual([]);
   });
 });
