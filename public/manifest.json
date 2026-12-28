@@ -1,6 +1,9 @@
 {
+  "id": "/",
   "short_name": "Portfolio",
   "name": "Portfolio",
+  "description": "Portfolio of Mikhail — Full-Stack Developer: skills, projects and contacts.",
+  "lang": "en",
   "icons": [
     {
       "src": "/favicon.ico",
@@ -38,6 +41,7 @@
     }
   ],
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "#252526",
   "background_color": "#252526"

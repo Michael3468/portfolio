@@ -4,7 +4,6 @@
 
 ### Medium
 
-- **Метаданные `public/manifest.json`.** Файл не менялся с коммита `ad1c42e`; добавить недостающие поля `description`, `lang`, `scope`, `id` (при необходимости — `orientation`).
 - **Оптимизировать pre-commit.** `.husky/pre-commit` по-прежнему запускает `lint-staged`, `npm run test:run`, `npm run test:a11y` и `npm run test:e2e` (две сборки подряд). Оставить в pre-commit только `lint-staged` и быстрые юнит-тесты, а e2e/a11y перенести в pre-push/CI. Синхронизировать с этим описанием `README.md` и комментарий в `.husky/pre-push`.
 - **Дополнить JSDoc по правилам `AGENTS.md` и `agents/style-guide.md`** (на русском, с `@param`/`@returns`):
   - добавить JSDoc компонентам `Footer`, `Header`, `Navbar`, `ButtonToggleDarkMode`, `OrbsTitle`;
