@@ -13,18 +13,22 @@ import {
   TWITTER_CARD,
 } from '../src/shared/constants/seo.js';
 import seoPlugin, {
+  buildContentSecurityPolicy,
   buildProjectPages,
+  buildSecurityHeaders,
+  getThemeScriptHash,
   PROJECTS_DATA_PATH,
   PROJECTS_IMAGES_DIR,
   readProjects,
   renderHead,
+  renderHeaders,
   renderRedirects,
   renderRobots,
   renderSitemap,
   SEO_HEAD_MARKER,
 } from './seo';
 
-const template = `<html><head>\n    ${SEO_HEAD_MARKER}\n  </head></html>`;
+const template = `<html><head>\n    ${SEO_HEAD_MARKER}\n    <script>var theme = 'dark';</script>\n  </head></html>`;
 
 /** Полная валидная запись проекта для тестов чтения `projects.json`. */
 const validProject = {
@@ -491,6 +495,62 @@ describe('renderRedirects', () => {
 });
 
 /**
+ * Тесты security-заголовков для статических хостингов (Netlify, Cloudflare Pages).
+ */
+describe('renderHeaders', () => {
+  /**
+   * Проверяет, что хеш inline-скрипта темы считается в формате `sha256-<base64>`
+   * по точному содержимому между тегами script.
+   */
+  it('hashes the inline theme script from index.html', () => {
+    expect(getThemeScriptHash(template)).toBe(
+      'sha256-RwJq5VGO+EO2AykZLsFY/eJCKWwYYE6Bu7msSfSyn1k=',
+    );
+  });
+
+  /**
+   * Проверяет, что шаблон без inline-скрипта темы роняет сборку, а не даёт
+   * CSP без хеша.
+   */
+  it('throws when the theme script is missing', () => {
+    expect(() => getThemeScriptHash('<html></html>')).toThrow(
+      'index.html must contain inline theme script',
+    );
+  });
+
+  /**
+   * Проверяет, что `_headers` содержит блок `/*` и все security-заголовки
+   * с актуальным хешем inline-скрипта темы.
+   */
+  it('renders _headers for Netlify and Cloudflare Pages', () => {
+    const headers = renderHeaders(template);
+
+    expect(headers.startsWith('/*\n')).toBe(true);
+    for (const [name, value] of buildSecurityHeaders(getThemeScriptHash(template))) {
+      expect(headers).toContain(`  ${name}: ${value}\n`);
+    }
+    expect(headers).toContain(
+      "  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-RwJq5VGO+EO2AykZLsFY/eJCKWwYYE6Bu7msSfSyn1k=';",
+    );
+    expect(headers).toContain(
+      '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n',
+    );
+    expect(headers).toContain('  Cross-Origin-Opener-Policy: same-origin\n');
+    expect(headers).toContain('  Cross-Origin-Resource-Policy: same-origin\n');
+  });
+
+  /**
+   * Проверяет, что CSP собирается из переданного хеша и содержит все директивы.
+   */
+  it('builds CSP with the provided script hash', () => {
+    const csp = buildContentSecurityPolicy('sha256-test');
+
+    expect(csp).toContain("script-src 'self' 'sha256-test'");
+    expect(csp).toContain("frame-ancestors 'none'");
+  });
+});
+
+/**
  * Тесты генерации sitemap.xml.
  */
 describe('renderSitemap', () => {
@@ -631,6 +691,7 @@ describe('seoPlugin closeBundle', () => {
     expect(notFoundHtml).toContain('<title>404 — Portfolio</title>');
     expect(notFoundHtml).not.toContain('rel="canonical"');
     expect(fs.readFileSync(path.join(outDir, '_redirects'), 'utf8')).toBe(renderRedirects());
+    expect(fs.readFileSync(path.join(outDir, '_headers'), 'utf8')).toBe(renderHeaders(template));
 
     expect(fs.readFileSync(path.join(outDir, 'robots.txt'), 'utf8')).toBe(renderRobots());
     const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');

@@ -6,7 +6,14 @@
 # `404.html` с кодом 404 (внутри него приложение показывает страницу NotFound).
 #
 # Файл подключается в контексте `http` (sites-enabled / conf.d), поэтому
-# `map` ниже доступен.
+# `map` и `server_tokens` ниже доступны.
+#
+# В блоке `server` на 443 заданы те же security-заголовки, что Netlify/Cloudflare
+# Pages (`dist/_headers`) и Vercel (`vercel.json`); совпадение CSP и хеша
+# inline-скрипта темы проверяет `scripts/nginx-conf.test.mjs`.
+
+# Не раскрываем версию Nginx в заголовке Server и на страницах ошибок.
+server_tokens off;
 
 # Долгий кэш для хэшированных ассетов Vite, HTML не кэшируем, чтобы после
 # деплоя сразу подхватывались новые чанки. Пустое значение `add_header`
@@ -17,9 +24,25 @@ map $uri $cache_control {
   default "";
 }
 
+# HTTP → HTTPS. Нужен, если Nginx сам терминирует TLS. Если TLS завершается
+# на внешнем прокси/балансировщике, этот блок и `listen 443 ssl` ниже следует
+# заменить одним `server` с `listen 80` и без ssl.
 server {
   listen 80;
   server_name portfolio-react.layero.app;
+
+  return 301 https://$host$request_uri;
+}
+
+server {
+  listen 443 ssl http2;
+  server_name portfolio-react.layero.app;
+
+  # Пути к сертификату и ключу замените на свои.
+  ssl_certificate /etc/letsencrypt/live/portfolio-react.layero.app/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/portfolio-react.layero.app/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_prefer_server_ciphers off;
 
   root /var/www/portfolio/dist;
   index index.html;
@@ -27,14 +50,17 @@ server {
   error_page 404 /404.html;
 
   # Хеш inline-скрипта темы из index.html (между тегами <script>…</script>):
-  # при изменении скрипта пересчитайте SHA-256 в base64 и обновите CSP.
-  # Соответствие проверяет scripts/nginx-conf.test.mjs.
+  # при изменении скрипта пересчитайте SHA-256 в base64 и обновите CSP здесь,
+  # в `dist/_headers` и `vercel.json`. Соответствие проверяет
+  # scripts/nginx-conf.test.mjs.
   add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-6QLmOKIR0i8X+qrmQnGuRSquBEajFWxOQSU/HEDkjRQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
   add_header X-Content-Type-Options "nosniff" always;
   add_header X-Frame-Options "DENY" always;
   add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-  # HSTS действует только при отдаче по HTTPS (например, через TLS-прокси).
   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+  add_header Cross-Origin-Opener-Policy "same-origin" always;
+  add_header Cross-Origin-Resource-Policy "same-origin" always;
   add_header Cache-Control $cache_control always;
 
   # Сжатие текстовых ресурсов (text/html сжимается всегда при `gzip on`).

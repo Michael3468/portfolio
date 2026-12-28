@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
@@ -211,6 +212,78 @@ export const renderRobots = (siteUrl: string = SITE_URL): string =>
 export const renderRedirects = (): string => '/* /404.html 404\n';
 
 /**
+ * Вычисляет SHA-256-хеш inline-скрипта темы из `index.html` в формате CSP.
+ *
+ * Хеш нужен, чтобы CSP разрешал единственный inline-скрипт (выбор темы до первой
+ * отрисовки), не открывая `script-src 'unsafe-inline'` для всего остального.
+ *
+ * @param html - Содержимое `index.html`.
+ * @returns Значение в формате `sha256-<base64>`.
+ * @throws {Error} Если в шаблоне нет inline-скрипта темы.
+ */
+export const getThemeScriptHash = (html: string): string => {
+  const [, themeScript] = html.match(/<script>([\s\S]*?)<\/script>/) ?? [];
+  if (themeScript === undefined) {
+    throw new Error('index.html must contain inline theme script');
+  }
+  return `sha256-${createHash('sha256').update(themeScript, 'utf8').digest('base64')}`;
+};
+
+/**
+ * Собирает значение `Content-Security-Policy`, общее для всех хостингов.
+ *
+ * @param scriptHash - Хеш inline-скрипта темы в формате `sha256-<base64>`.
+ * @returns Строка CSP.
+ */
+export const buildContentSecurityPolicy = (scriptHash: string): string =>
+  [
+    "default-src 'self'",
+    `script-src 'self' '${scriptHash}'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+
+/**
+ * Список security-заголовков, применяемых на всех хостингах, поддержанных
+ * конфигурацией (`deploy/nginx.conf.example`, `dist/_headers`, `vercel.json`).
+ *
+ * @param scriptHash - Хеш inline-скрипта темы в формате `sha256-<base64>`.
+ * @returns Пары `[имя, значение]` заголовков.
+ */
+export const buildSecurityHeaders = (
+  scriptHash: string,
+): readonly (readonly [string, string])[] => [
+  ['Content-Security-Policy', buildContentSecurityPolicy(scriptHash)],
+  ['X-Content-Type-Options', 'nosniff'],
+  ['X-Frame-Options', 'DENY'],
+  ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+  ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
+  ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'],
+  ['Cross-Origin-Opener-Policy', 'same-origin'],
+  ['Cross-Origin-Resource-Policy', 'same-origin'],
+];
+
+/**
+ * Формирует файл `_headers` для Netlify и Cloudflare Pages: те же
+ * security-заголовки, что и в Nginx, с актуальным хешем inline-скрипта темы.
+ *
+ * @param html - Содержимое `index.html`, из которого берётся хеш скрипта темы.
+ * @returns Содержимое `_headers`.
+ */
+export const renderHeaders = (html: string): string => {
+  const headers = buildSecurityHeaders(getThemeScriptHash(html))
+    .map(([name, value]) => `  ${name}: ${value}`)
+    .join('\n');
+  return `/*\n${headers}\n`;
+};
+
+/**
  * Текст sitemap.xml для страниц, разрешённых к индексации.
  *
  * По умолчанию используются `INDEXABLE_PAGES`; плагин передаёт сюда ещё и
@@ -239,7 +312,7 @@ export const renderSitemap = (
 
 /**
  * Плагин Vite: после сборки создаёт статические HTML-файлы с мета-тегами,
- * `404.html`, правила fallback, `robots.txt` и `sitemap.xml`.
+ * `404.html`, правила fallback, `_headers`, `robots.txt` и `sitemap.xml`.
  *
  * HTML создаётся для всех страниц из `STATIC_PAGES`, включая закрытые через `noindex`:
  * краулер должен получить файл с мета-тегом `noindex`, иначе запрет индексации
@@ -286,6 +359,8 @@ export default function seoPlugin(siteUrl: string = SITE_URL): Plugin {
       );
       // Fallback для Netlify / Cloudflare Pages.
       fs.writeFileSync(path.join(outDir, '_redirects'), renderRedirects());
+      // Security-заголовки для Netlify / Cloudflare Pages (хеш берётся из шаблона).
+      fs.writeFileSync(path.join(outDir, '_headers'), renderHeaders(template));
 
       fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobots(siteUrl));
       // sitemap.xml строится по индексируемым статическим и проектным страницам.

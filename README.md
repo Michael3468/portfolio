@@ -70,10 +70,11 @@ Node-инструменты (`vite.config.ts`, `vite-plugins/`, `scripts/serve-s
 portfolio/
 ├── index.html                   # точка входа Vite (в корне): preconnect и Google Fonts,
 │                                # маркер <!--seo-head--> для мета-тегов
+├── vercel.json                  # security-заголовки для деплоя на Vercel (блок headers)
 ├── vite.config.ts               # react-плагин + seo-плагин + alias @ + конфиг Vitest
 ├── vite-plugins/
 │   ├── seo.ts                   # плагин предрендера: мета-теги страниц и проектов,
-│   │                            # 404.html, _redirects, robots.txt, sitemap.xml (в dist/)
+│   │                            # 404.html, _redirects, _headers, robots.txt, sitemap.xml
 │   └── seo.test.ts              # тесты seo-плагина
 ├── playwright.config.ts         # Playwright: smoke-тесты на статическом сервере dist/
 ├── e2e/
@@ -93,10 +94,12 @@ portfolio/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
 │   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
 │   ├── serve-static.test.mjs    # юнит-тесты сервера: isInsideRoot, resolveFile, GET/HEAD, traversal
-│   ├── nginx-conf.test.mjs      # тест nginx.conf.example: security-заголовки, CSP-хеш, gzip
+│   ├── nginx-conf.test.mjs      # тест nginx.conf.example и vercel.json: security-заголовки,
+│   │                            # CSP-хеш inline-скрипта темы, gzip, HTTP → HTTPS
 ├── deploy/
-│   └── nginx.conf.example       # пример try_files / error_page 404, security-заголовки,
-│                                # CSP с hash inline-скрипта темы и gzip
+│   └── nginx.conf.example       # пример try_files / error_page 404, server_tokens off,
+│                                # HTTP → HTTPS, security-заголовки, CSP с hash
+│                                # inline-скрипта темы и gzip
 ├── agents/
 │   └── style-guide.md           # правила стиля и архитектуры кода
 ├── docs/
@@ -360,6 +363,8 @@ portfolio/
   `/project/15` работает на статическом хостинге без SPA-fallback;
 - пишет `dist/404.html` — статическую 404-страницу с `noindex` и без canonical,
   а также `dist/_redirects` (`/* /404.html 404`) для Netlify и Cloudflare Pages;
+- пишет `dist/_headers` для Netlify и Cloudflare Pages с теми же security-заголовками,
+  что и в Nginx, причём SHA-256-хеш inline-скрипта темы считается из `index.html` при сборке;
 - пишет `dist/robots.txt` (со ссылкой на sitemap) и `dist/sitemap.xml`, куда входят
   как индексируемые статические страницы, так и все страницы проектов. `<lastmod>`
   выводится только при явно заданной дате изменения контента (`lastmod` у страниц
@@ -367,15 +372,32 @@ portfolio/
   сборки не используется, чтобы не давать поисковикам недостоверный сигнал.
 
 Для Nginx в репозитории лежит пример [`deploy/nginx.conf.example`](./deploy/nginx.conf.example)
-с `try_files $uri $uri/ =404`, `error_page 404 /404.html`, gzip-сжатием текстовых ресурсов
-и security-заголовками (`Content-Security-Policy`, `X-Content-Type-Options`,
-`X-Frame-Options`, `Referrer-Policy`, HSTS). В CSP разрешены собственные скрипты,
-стили и inline-стили React/framer-motion (`style-src 'unsafe-inline'`), Google Fonts
+с `try_files $uri $uri/ =404`, `error_page 404 /404.html`, `server_tokens off;`,
+редиректом HTTP → HTTPS (для терминации TLS на самом Nginx), gzip-сжатием текстовых
+ресурсов и security-заголовками (`Content-Security-Policy`, `X-Content-Type-Options`,
+`X-Frame-Options`, `Referrer-Policy`, HSTS, `Permissions-Policy`,
+`Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`). В CSP разрешены собственные
+скрипты, стили и inline-стили React/framer-motion (`style-src 'unsafe-inline'`), Google Fonts
 (`fonts.googleapis.com` и `fonts.gstatic.com`), а inline-скрипт темы из `index.html` —
-по SHA-256-хешу. При изменении скрипта хеш в CSP нужно пересчитать; соответствие
-проверяет `scripts/nginx-conf.test.mjs`. На GitHub Pages
-`dist/404.html` используется автоматически; для SPA-маршрутов, которых ещё нет
-в пререндере, он отдаётся с кодом 404, а приложение внутри показывает `NotFound`.
+по SHA-256-хешу. При изменении скрипта хеш в CSP нужно пересчитать в трёх местах:
+`deploy/nginx.conf.example`, `vercel.json` и в `_headers` (последний генерируется
+автоматически из `index.html` при сборке); совпадение CSP и хеша в Nginx и `vercel.json`
+проверяет `scripts/nginx-conf.test.mjs`.
+
+Те же заголовки применяются на других хостингах:
+
+- **Netlify / Cloudflare Pages** — сгенерированный `dist/_headers` (хеш скрипта темы
+  подставляется при каждой сборке, поэтому обновлять его вручную не нужно);
+- **Vercel** — блок `headers` в корневом [`vercel.json`](./vercel.json) (CSP с тем же
+  хешем, что в Nginx; при изменении inline-скрипта темы обновите хеш и прогоните
+  `scripts/nginx-conf.test.mjs`).
+
+**GitHub Pages** не позволяет задавать собственные response-заголовки, поэтому CSP и
+остальные security-заголовки там не применяются (для GitHub Pages используется
+`dist/404.html`). Если нужны заголовки, перед Pages ставят CDN/прокси (например,
+Cloudflare) либо переносят прод на Nginx/Vercel/Netlify/Cloudflare Pages; для SPA-маршрутов,
+которых ещё нет в пререндере, `404.html` отдаётся с кодом 404, а приложение внутри
+показывает `NotFound`.
 
 Клиентские метаданные (для SPA-переходов и цветных страниц) обновляет
 `src/hooks/useDocumentMeta.ts`: `upsertMeta`/`upsertCanonical` управляют `<meta>` и
@@ -694,67 +716,67 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 Новые тестовые файлы иконок страницы контактов: `src/pages/Contacts/UI/EmailIcon.test.tsx`
 и `TelegramIcon.test.tsx` (рендер SVG и доступность).
 
-| Модуль                                                                                                                                  | Файл теста                                                             |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `App` (маршрутизация, ленивые загрузчики)                                                                                               | `src/App.test.tsx`                                                     |
-| точка входа (монтирование в `#root`, `StrictMode`)                                                                                      | `src/main.test.tsx`                                                    |
-| мок `window.matchMedia` (matches, событие `change`, подписки, сброс)                                                                    | `src/test/matchMedia.test.ts`                                          |
-| `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                                | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`            |
-| `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                                    | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`            |
-| `reloadPage` (делегирование перезагрузки)                                                                                               | `src/components/AppErrorBoundary/model/lib.test.ts`                    |
-| `PageLoader` (индикатор загрузки Suspense)                                                                                              | `src/components/PageLoader/PageLoader.test.tsx`                        |
-| баррель компонентов                                                                                                                     | `src/components/index.test.ts`                                         |
-| баррели `Header`, `Footer`, `PageLoader`, `ScrollToTop`, `SkillBackground`, `ButtonIconWithLink`, `AnimationScale3d`, `AnimationTyping` | `src/components/<Name>/index.test.ts`                                  |
-| баррель `AppErrorBoundary`                                                                                                              | `src/components/AppErrorBoundary/index.test.ts`                        |
-| баррель `Navbar`                                                                                                                        | `src/components/Navbar/index.test.ts`                                  |
-| `Navbar`                                                                                                                                | `src/components/Navbar/Navbar.test.tsx`                                |
-| `ButtonToggleDarkMode`                                                                                                                  | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`               |
-| `Footer`                                                                                                                                | `src/components/Footer/Footer.test.tsx`                                |
-| `Header`                                                                                                                                | `src/components/Header/Header.test.tsx`                                |
-| `ScrollToTop` (прокрутка и перенос фокуса на заголовок)                                                                                 | `src/components/ScrollToTop/ScrollToTop.test.tsx`                      |
-| `focusPageHeading` (фокус на `h1`, ожидание заголовка ленивой страницы)                                                                 | `src/components/ScrollToTop/model/lib.test.ts`                         |
-| `SkillBackground`                                                                                                                       | `src/components/SkillBackground/SkillBackground.test.tsx`              |
-| параллакс, снег и покачивание                                                                                                           | `src/components/SkillBackground/model/lib.test.ts`                     |
-| константы `SkillBackground`                                                                                                             | `src/components/SkillBackground/model/constants.test.ts`               |
-| `ButtonIconWithLink`                                                                                                                    | `src/components/ButtonIconWithLink/ButtonIconWithLink.test.tsx`        |
-| `AnimationScale3d`                                                                                                                      | `src/components/Animations/AnimationScale3d/AnimationScale3d.test.tsx` |
-| константы `AnimationScale3d` (keyframes и тайминги)                                                                                     | `src/components/Animations/AnimationScale3d/model/constants.test.ts`   |
-| `AnimationTyping` (печатная машинка, мигающий курсор, режимы `start`/`loop`/`showCursor`/`onComplete`)                                  | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
-| `Home`                                                                                                                                  | `src/pages/Home.test.tsx`                                              |
-| баррель страницы `Contacts`                                                                                                             | `src/pages/Contacts/index.test.ts`                                     |
-| `Contacts`                                                                                                                              | `src/pages/Contacts/Contacts.test.tsx`                                 |
-| `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                                                                              | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`       |
-| баррель `AnimatedTitle`                                                                                                                 | `src/components/Animations/AnimatedTitle/index.test.ts`                |
-| `getWaveDelay` (волна заголовков)                                                                                                       | `src/components/Animations/AnimatedTitle/model/lib.test.ts`            |
-| `TITLE_WAVE_INTERVAL_MS` / `TITLE_WAVE_STAGGER_MS`                                                                                      | `src/components/Animations/AnimatedTitle/model/constants.test.ts`      |
-| `ContactItem` (`Contacts`)                                                                                                              | `src/pages/Contacts/UI/ContactItem.test.tsx`                           |
-| баррель `Contacts/UI`                                                                                                                   | `src/pages/Contacts/UI/index.test.ts`                                  |
-| константы `Contacts`                                                                                                                    | `src/pages/Contacts/model/constants.test.ts`                           |
-| баррель страницы `Projects`                                                                                                             | `src/pages/Projects/index.test.ts`                                     |
-| баррель `Projects/UI`                                                                                                                   | `src/pages/Projects/UI/index.test.ts`                                  |
-| `Projects`                                                                                                                              | `src/pages/Projects/Projects.test.tsx`                                 |
-| `Project` (карточка)                                                                                                                    | `src/pages/Projects/UI/Project.test.tsx`                               |
-| `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                      | `src/pages/Projects/UI/model/constants.test.ts`                        |
-| `normalizePosition` (нормализация позиции ленты слайдера)                                                                               | `src/pages/Projects/model/lib.test.ts`                                 |
-| баррель страницы `Project`                                                                                                              | `src/pages/Project/index.test.ts`                                      |
-| `Project` (страница)                                                                                                                    | `src/pages/Project/Project.test.tsx`                                   |
-| `findProjectById` / `getParallaxTransform`                                                                                              | `src/pages/Project/model/lib.test.ts`                                  |
-| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_REM`                                                                                          | `src/pages/Project/model/constants.test.ts`                            |
-| `NotFound` (404)                                                                                                                        | `src/pages/NotFound/NotFound.test.tsx`                                 |
-| баррель страницы `NotFound`                                                                                                             | `src/pages/NotFound/index.test.ts`                                     |
-| `useDocumentMeta` / `upsertMeta`                                                                                                        | `src/hooks/useDocumentMeta.test.ts`                                    |
-| `usePrefersReducedMotion`                                                                                                               | `src/hooks/usePrefersReducedMotion.test.ts`                            |
-| `darkModeStore` (zustand-стор, catch-ветки)                                                                                             | `src/store/darkModeStore.test.ts`                                      |
-| `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                          | `src/shared/constants/projects.test.ts`                                |
-| баррель констант                                                                                                                        | `src/shared/constants/index.test.ts`                                   |
-| seo-константы и адрес сайта (`SITE_URL`, `DEFAULT_SITE_URL`, `PAGES`, …)                                                                | `src/shared/constants/seo.test.ts`, `siteUrl.test.ts`                  |
-| баррель утилит                                                                                                                          | `src/shared/lib/index.test.ts`                                         |
-| `getLetters` / `replaceSpaceWithNbsp`                                                                                                   | `src/shared/lib/text.test.ts`                                          |
-| `isSafeHttpUrl` (схемы, логин/пароль, пробельные и управляющие символы)                                                                 | `src/shared/lib/url.test.ts`                                           |
-| `validateProjects` (поля, дубли `id`, цвета, пути, ссылки, `updatedAt`)                                                                 | `src/shared/lib/validateProjects.test.ts`                              |
-| seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `closeBundle`)       | `vite-plugins/seo.test.ts`                                             |
-| `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                             | `scripts/serve-static.test.mjs`                                        |
-| конфигурация Nginx (security-заголовки, CSP-хеш inline-скрипта темы, gzip)                                                              | `scripts/nginx-conf.test.mjs`                                          |
+| Модуль                                                                                                                                                                                           | Файл теста                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `App` (маршрутизация, ленивые загрузчики)                                                                                                                                                        | `src/App.test.tsx`                                                     |
+| точка входа (монтирование в `#root`, `StrictMode`)                                                                                                                                               | `src/main.test.tsx`                                                    |
+| мок `window.matchMedia` (matches, событие `change`, подписки, сброс)                                                                                                                             | `src/test/matchMedia.test.ts`                                          |
+| `AppErrorBoundary` (перехват ошибок, сброс по resetKeys)                                                                                                                                         | `src/components/AppErrorBoundary/AppErrorBoundary.test.tsx`            |
+| `ErrorFallback` (экран ошибки и кнопка перезагрузки)                                                                                                                                             | `src/components/AppErrorBoundary/UI/ErrorFallback.test.tsx`            |
+| `reloadPage` (делегирование перезагрузки)                                                                                                                                                        | `src/components/AppErrorBoundary/model/lib.test.ts`                    |
+| `PageLoader` (индикатор загрузки Suspense)                                                                                                                                                       | `src/components/PageLoader/PageLoader.test.tsx`                        |
+| баррель компонентов                                                                                                                                                                              | `src/components/index.test.ts`                                         |
+| баррели `Header`, `Footer`, `PageLoader`, `ScrollToTop`, `SkillBackground`, `ButtonIconWithLink`, `AnimationScale3d`, `AnimationTyping`                                                          | `src/components/<Name>/index.test.ts`                                  |
+| баррель `AppErrorBoundary`                                                                                                                                                                       | `src/components/AppErrorBoundary/index.test.ts`                        |
+| баррель `Navbar`                                                                                                                                                                                 | `src/components/Navbar/index.test.ts`                                  |
+| `Navbar`                                                                                                                                                                                         | `src/components/Navbar/Navbar.test.tsx`                                |
+| `ButtonToggleDarkMode`                                                                                                                                                                           | `src/components/Navbar/UI/ButtonToggleDarkMode.test.tsx`               |
+| `Footer`                                                                                                                                                                                         | `src/components/Footer/Footer.test.tsx`                                |
+| `Header`                                                                                                                                                                                         | `src/components/Header/Header.test.tsx`                                |
+| `ScrollToTop` (прокрутка и перенос фокуса на заголовок)                                                                                                                                          | `src/components/ScrollToTop/ScrollToTop.test.tsx`                      |
+| `focusPageHeading` (фокус на `h1`, ожидание заголовка ленивой страницы)                                                                                                                          | `src/components/ScrollToTop/model/lib.test.ts`                         |
+| `SkillBackground`                                                                                                                                                                                | `src/components/SkillBackground/SkillBackground.test.tsx`              |
+| параллакс, снег и покачивание                                                                                                                                                                    | `src/components/SkillBackground/model/lib.test.ts`                     |
+| константы `SkillBackground`                                                                                                                                                                      | `src/components/SkillBackground/model/constants.test.ts`               |
+| `ButtonIconWithLink`                                                                                                                                                                             | `src/components/ButtonIconWithLink/ButtonIconWithLink.test.tsx`        |
+| `AnimationScale3d`                                                                                                                                                                               | `src/components/Animations/AnimationScale3d/AnimationScale3d.test.tsx` |
+| константы `AnimationScale3d` (keyframes и тайминги)                                                                                                                                              | `src/components/Animations/AnimationScale3d/model/constants.test.ts`   |
+| `AnimationTyping` (печатная машинка, мигающий курсор, режимы `start`/`loop`/`showCursor`/`onComplete`)                                                                                           | `src/components/Animations/AnimationTyping/AnimationTyping.test.tsx`   |
+| `Home`                                                                                                                                                                                           | `src/pages/Home.test.tsx`                                              |
+| баррель страницы `Contacts`                                                                                                                                                                      | `src/pages/Contacts/index.test.ts`                                     |
+| `Contacts`                                                                                                                                                                                       | `src/pages/Contacts/Contacts.test.tsx`                                 |
+| `AnimatedTitle` (заголовки Contacts, Projects, Test Tasks)                                                                                                                                       | `src/components/Animations/AnimatedTitle/AnimatedTitle.test.tsx`       |
+| баррель `AnimatedTitle`                                                                                                                                                                          | `src/components/Animations/AnimatedTitle/index.test.ts`                |
+| `getWaveDelay` (волна заголовков)                                                                                                                                                                | `src/components/Animations/AnimatedTitle/model/lib.test.ts`            |
+| `TITLE_WAVE_INTERVAL_MS` / `TITLE_WAVE_STAGGER_MS`                                                                                                                                               | `src/components/Animations/AnimatedTitle/model/constants.test.ts`      |
+| `ContactItem` (`Contacts`)                                                                                                                                                                       | `src/pages/Contacts/UI/ContactItem.test.tsx`                           |
+| баррель `Contacts/UI`                                                                                                                                                                            | `src/pages/Contacts/UI/index.test.ts`                                  |
+| константы `Contacts`                                                                                                                                                                             | `src/pages/Contacts/model/constants.test.ts`                           |
+| баррель страницы `Projects`                                                                                                                                                                      | `src/pages/Projects/index.test.ts`                                     |
+| баррель `Projects/UI`                                                                                                                                                                            | `src/pages/Projects/UI/index.test.ts`                                  |
+| `Projects`                                                                                                                                                                                       | `src/pages/Projects/Projects.test.tsx`                                 |
+| `Project` (карточка)                                                                                                                                                                             | `src/pages/Projects/UI/Project.test.tsx`                               |
+| `DEFAULT_SHADOW_COLOR` / `INNER_SHADOW_COLOR_DARK`                                                                                                                                               | `src/pages/Projects/UI/model/constants.test.ts`                        |
+| `normalizePosition` (нормализация позиции ленты слайдера)                                                                                                                                        | `src/pages/Projects/model/lib.test.ts`                                 |
+| баррель страницы `Project`                                                                                                                                                                       | `src/pages/Project/index.test.ts`                                      |
+| `Project` (страница)                                                                                                                                                                             | `src/pages/Project/Project.test.tsx`                                   |
+| `findProjectById` / `getParallaxTransform`                                                                                                                                                       | `src/pages/Project/model/lib.test.ts`                                  |
+| `BUTTON_GRADIENT` / `MOUSE_PARALLAX_SHIFT_REM`                                                                                                                                                   | `src/pages/Project/model/constants.test.ts`                            |
+| `NotFound` (404)                                                                                                                                                                                 | `src/pages/NotFound/NotFound.test.tsx`                                 |
+| баррель страницы `NotFound`                                                                                                                                                                      | `src/pages/NotFound/index.test.ts`                                     |
+| `useDocumentMeta` / `upsertMeta`                                                                                                                                                                 | `src/hooks/useDocumentMeta.test.ts`                                    |
+| `usePrefersReducedMotion`                                                                                                                                                                        | `src/hooks/usePrefersReducedMotion.test.ts`                            |
+| `darkModeStore` (zustand-стор, catch-ветки)                                                                                                                                                      | `src/store/darkModeStore.test.ts`                                      |
+| `projects` / `projectsList` / `testTasksList` / `resolveImage`                                                                                                                                   | `src/shared/constants/projects.test.ts`                                |
+| баррель констант                                                                                                                                                                                 | `src/shared/constants/index.test.ts`                                   |
+| seo-константы и адрес сайта (`SITE_URL`, `DEFAULT_SITE_URL`, `PAGES`, …)                                                                                                                         | `src/shared/constants/seo.test.ts`, `siteUrl.test.ts`                  |
+| баррель утилит                                                                                                                                                                                   | `src/shared/lib/index.test.ts`                                         |
+| `getLetters` / `replaceSpaceWithNbsp`                                                                                                                                                            | `src/shared/lib/text.test.ts`                                          |
+| `isSafeHttpUrl` (схемы, логин/пароль, пробельные и управляющие символы)                                                                                                                          | `src/shared/lib/url.test.ts`                                           |
+| `validateProjects` (поля, дубли `id`, цвета, пути, ссылки, `updatedAt`)                                                                                                                          | `src/shared/lib/validateProjects.test.ts`                              |
+| seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `renderHeaders`, `getThemeScriptHash`, `buildSecurityHeaders`, `closeBundle`) | `vite-plugins/seo.test.ts`                                             |
+| `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                                                                                      | `scripts/serve-static.test.mjs`                                        |
+| конфигурация Nginx и `vercel.json` (security-заголовки, CSP-хеш inline-скрипта темы, gzip, HTTP → HTTPS)                                                                                         | `scripts/nginx-conf.test.mjs`                                          |
 
 Команда запуска (однократно):
 

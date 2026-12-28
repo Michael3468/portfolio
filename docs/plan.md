@@ -6,34 +6,6 @@
 
 ### P1 — важные улучшения
 
-#### 3.4. Security-заголовки для всех целевых хостингов
-
-CSP и заголовки сейчас есть только в `deploy/nginx.conf.example`. При деплое на
-Vercel (продовый домен), Netlify/Cloudflare Pages (`dist/_redirects` уже
-генерируется) и GitHub Pages заголовки не применяются.
-
-Рекомендация:
-
-- **Nginx** — оставить текущий конфиг как основной эталон; дополнительно добавить
-  `server_tokens off;` и редирект HTTP → HTTPS (если Nginx терминирует TLS).
-- **Netlify / Cloudflare Pages** — генерировать `dist/_headers` в
-  `vite-plugins/seo.ts` рядом с `_redirects` (или хранить в `public/`), с теми же
-  заголовками, что в Nginx: CSP с актуальным SHA-256 хешем inline-скрипта темы,
-  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
-  `Strict-Transport-Security`, `Permissions-Policy`.
-- **Vercel** — добавить `vercel.json` с блоком `headers` (аналогичные значения)
-  либо настроить заголовки в панели проекта; проверять в CI/вручную через
-  `curl -I`.
-- **GitHub Pages** — кастомные response-заголовки недоступны; зафиксировать это
-  ограничение в README и либо использовать CDN/прокси (Cloudflare) перед Pages,
-  либо перенести прод на хостинг с поддержкой заголовков.
-
-Дополнительно к CSP (P2): добавить `Permissions-Policy: camera=(), microphone=(),
-geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin`,
-`Cross-Origin-Resource-Policy: same-origin`; проверить необходимость
-`style-src 'unsafe-inline'` (см. раздел 4) и при возможности перейти на
-`style-src 'self'; style-src-attr 'unsafe-inline'`.
-
 #### 3.5. Усилить CI и контроль зависимостей
 
 В `.github/workflows/ci.yml`:
@@ -124,7 +96,7 @@ geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin`,
 
 ## 5. Чек-лист внедрения
 
-- [ ] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
+- [x] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
       ограничение GitHub Pages.
 - [ ] CI: `permissions: contents: read`, `npm audit`, Dependabot.
 - [ ] ESLint-правила против `dangerouslySetInnerHTML`/`innerHTML`/`eval`.
