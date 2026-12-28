@@ -81,7 +81,7 @@ portfolio/
 ├── playwright.config.ts         # Playwright: smoke-тесты на статическом сервере dist/
 ├── e2e/
 │   ├── helpers/
-│   │   └── projects.ts          # общий загрузчик projects.json: ProjectData,
+│   │   └── projects.ts          # общий загрузчик projects.json: ProjectData, projects,
 │   │                            # getProjectBySection, sampleProject, sampleTestTask
 │   ├── routes.e2e.ts            # e2e: роутинг, 404, deep links, пререндер проектов,
 │   │                            #      метаданные, фокус при SPA-переходах, inline-тема
@@ -110,7 +110,7 @@ portfolio/
 │   ├── plan.md                  # отчёт анализа проекта и план улучшений
 │   └── archive/
 │       └── MIGRATION_PLAN.md    # архивный план миграции CRA → Vite
-├── .github/workflows/ci.yml     # CI: lint → typecheck → unit-тесты → build → e2e
+├── .github/workflows/ci.yml     # CI: audit → format:check → lint → typecheck → test:coverage → build → e2e
 ├── .github/dependabot.yml       # еженедельные PR обновлений npm и GitHub Actions
 ├── .husky/pre-commit            # lint-staged + test:run + test:a11y + test:e2e
 ├── .husky/pre-push              # полный прогон lint/typecheck/format/test + a11y
@@ -118,7 +118,16 @@ portfolio/
 ├── .prettierignore              # исключения Prettier: артефакты сборки и тестов
 ├── .gitignore
 ├── .nvmrc                       # v24.16.0
-├── public/                      # favicon.ico, logo192/512.png, og-image.png (1200×630), manifest.json
+├── eslint.config.js             # ESLint 9 flat config (react, react-hooks, sonarjs, import-helpers)
+├── package.json                 # скрипты, зависимости и engines (диапазон версий Node)
+├── tsconfig.json                # корневой solution-файл: ссылки на три проекта ниже
+├── tsconfig.app.json            # проект приложения (src/, strict, алиас @)
+├── tsconfig.node.json           # проект Node-инструментов (vite.config.ts, vite-plugins, scripts)
+├── tsconfig.e2e.json            # проект e2e-тестов (playwright.config.ts, e2e/**)
+├── AGENTS.md                    # правила проекта (главный — agents/style-guide.md)
+├── public/                      # иконки (favicon.ico/svg, favicon-16/32/96.png, apple-touch-icon.png,
+│                                #  logo192/512.png, icon-maskable-192/512.png, safari-pinned-tab.svg),
+│                                #  og-image.png (1200×630) и manifest.json
 │                                # (robots.txt и sitemap.xml в public/ нет: их генерирует seo-плагин
 │                                #  при сборке прямо в dist/, см. раздел «SEO и мета-теги»)
 └── src/
@@ -245,6 +254,8 @@ portfolio/
     │       ├── Navbar.tsx       # навигация (логотип, ссылки, переключатель темы)
     │       ├── Navbar.test.tsx
     │       ├── styles.css
+    │       ├── icons/
+    │       │   └── gitHub.svg
     │       └── UI/
     │           ├── ButtonToggleDarkMode.tsx  # переключатель тёмной темы
     │           ├── ButtonToggleDarkMode.css
@@ -789,6 +800,13 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                                                                                      | `scripts/serve-static.test.mjs`                                        |
 | конфигурация Nginx и `vercel.json` (security-заголовки, CSP-хеш inline-скрипта темы, gzip, HTTP → HTTPS)                                                                                         | `scripts/nginx-conf.test.mjs`                                          |
 
+Отдельно покрыты тестами защитные ветки и вспомогательные модули: `OrbsTitle`
+(`src/components/Header/OrbsTitle.test.tsx` и `OrbsTitle.nullRef.test.tsx`), `SkillBackground`
+без привязанного ref (`src/components/SkillBackground/SkillBackground.nullRef.test.tsx`),
+поведение слайдера (`src/pages/Projects/UI/ProjectsSlider.test.tsx`), JSON-LD
+(`src/shared/lib/jsonLd.test.ts`) и константа профиля GitHub
+(`src/shared/constants/social.test.ts`).
+
 Команда запуска (однократно):
 
 ```
@@ -903,7 +921,7 @@ npm run test:all
 - `.github/dependabot.yml` — еженедельные PR на обновление npm-зависимостей
   (сгруппированы prod/dev) и GitHub Actions.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
-  `prettier --write`; для css/scss/json/md/html — `prettier --write`. После этого
+  `prettier --write`; для js/mjs/cjs/css/scss/json/md/html — `prettier --write`. После этого
   последовательно запускаются `npm run test:run`, `npm run test:a11y` (axe-скан по
   WCAG A/AA) и `npm run test:e2e` (остальные Playwright-спеки) — то же, что
   `npm run test:all`, но шаги перечислены явно. Коммит блокируется при любом падении.
