@@ -37,10 +37,21 @@ describe('normalizeSiteUrl', () => {
   });
 
   /**
+   * Проверяет, что возвращается канонический адрес: регистр схемы и хоста,
+   * удаление порта по умолчанию, сохранение пути без завершающего слэша.
+   */
+  it('returns a canonical URL', () => {
+    expect(normalizeSiteUrl('HTTPS://Example.TEST:443/')).toBe('https://example.test');
+    expect(normalizeSiteUrl('https://example.test/base///')).toBe('https://example.test/base');
+    expect(normalizeSiteUrl('http://localhost:3000/about/')).toBe('http://localhost:3000/about');
+  });
+
+  /**
    * Проверяет, что некорректная строка вызывает понятную ошибку.
    */
   it('throws for an invalid URL', () => {
     expect(() => normalizeSiteUrl('   ')).toThrow('Invalid site URL');
+    expect(() => normalizeSiteUrl('portfolio-react.layero.app')).toThrow('Invalid site URL');
   });
 
   /**
@@ -49,6 +60,51 @@ describe('normalizeSiteUrl', () => {
   it('throws for a non-http protocol', () => {
     expect(() => normalizeSiteUrl('file:///tmp/portfolio')).toThrow(
       'Site URL must use http or https',
+    );
+    expect(() => normalizeSiteUrl('javascript:alert(1)')).toThrow(
+      'Site URL must use http or https',
+    );
+  });
+
+  /**
+   * Проверяет запрет пробелов и управляющих символов внутри адреса.
+   */
+  it('throws for whitespace and control characters', () => {
+    expect(() => normalizeSiteUrl('https://example.test/\nsitemap.xml')).toThrow(
+      'whitespace or control characters',
+    );
+    expect(() => normalizeSiteUrl('https://example.test\u0000')).toThrow(
+      'whitespace or control characters',
+    );
+    expect(() => normalizeSiteUrl('https://example.test/a b')).toThrow(
+      'whitespace or control characters',
+    );
+    expect(() => normalizeSiteUrl('https://example.test/a\tb')).toThrow(
+      'whitespace or control characters',
+    );
+  });
+
+  /**
+   * Проверяет запрет учётных данных в адресе.
+   */
+  it('throws for credentials', () => {
+    expect(() => normalizeSiteUrl('https://user:pass@example.test')).toThrow(
+      'must not contain credentials',
+    );
+    expect(() => normalizeSiteUrl('https://user@example.test')).toThrow(
+      'must not contain credentials',
+    );
+  });
+
+  /**
+   * Проверяет запрет query-параметров и якоря.
+   */
+  it('throws for query and hash', () => {
+    expect(() => normalizeSiteUrl('https://example.test/?a=1')).toThrow(
+      'must not contain query or hash',
+    );
+    expect(() => normalizeSiteUrl('https://example.test/#top')).toThrow(
+      'must not contain query or hash',
     );
   });
 });

@@ -6,19 +6,6 @@
 
 ### P1 — важные улучшения
 
-#### 3.3. Ужесточить `src/shared/constants/siteUrl.ts`
-
-`normalizeSiteUrl` проверяет, что `new URL(...)` парсится и протокол `http(s)`,
-но возвращает исходную строку `normalized`, а не нормализованный URL. Строка с
-управляющими символами/переводами строк (если `VITE_SITE_URL` задан неаккуратно
-или скомпрометирован в CI) может попасть в `robots.txt`, `sitemap.xml` и
-HTML-атрибуты.
-
-Рекомендация: после `new URL` возвращать канонический адрес
-(`parsed.origin + parsed.pathname` без завершающего `/`), запретить
-`username`/`password`, `search`/`hash` (или явно документировать их
-недопустимость) и любые управляющие символы/пробелы; добавить тесты.
-
 #### 3.4. Security-заголовки для всех целевых хостингов
 
 CSP и заголовки сейчас есть только в `deploy/nginx.conf.example`. При деплое на
@@ -137,7 +124,6 @@ geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin`,
 
 ## 5. Чек-лист внедрения
 
-- [ ] Усилить `normalizeSiteUrl` (канонический URL, запрет управляющих символов).
 - [ ] Security-заголовки для Vercel/Netlify/Cloudflare Pages; задокументировать
       ограничение GitHub Pages.
 - [ ] CI: `permissions: contents: read`, `npm audit`, Dependabot.

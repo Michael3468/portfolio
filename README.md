@@ -404,7 +404,9 @@ portfolio/
 > В `src/shared/constants/siteUrl.ts` задан продовый адрес сайта по умолчанию —
 > `https://portfolio-react.layero.app` (`DEFAULT_SITE_URL`). Его можно переопределить
 > переменной окружения `VITE_SITE_URL` (например, в настройках Vercel): адрес
-> нормализуется без завершающего слэша и проверяется при сборке, а canonical,
+> приводится к каноническому виду (`origin + pathname` без завершающего слэша) и
+> проверяется при сборке — пробелы/управляющие символы, не-HTTP(S) протокол,
+> учётные данные, query и hash отклоняются с ошибкой. А canonical,
 > `og:url`, `og:image`, `twitter:image`, `robots.txt` и `sitemap.xml` используют один и тот же `SITE_URL`.
 
 ## Контент: данные и изображения
