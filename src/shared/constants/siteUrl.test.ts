@@ -85,6 +85,25 @@ describe('normalizeSiteUrl', () => {
   });
 
   /**
+   * Проверяет запрет C1-управляющих символов (0x7f–0x9f) и неразрывного пробела,
+   * которые не отсекаются проверкой `code <= 0x20`.
+   */
+  it('throws for C1 control characters and non-breaking space', () => {
+    expect(() => normalizeSiteUrl('https://example.test/a\u007fb')).toThrow(
+      'whitespace or control characters',
+    );
+    expect(() => normalizeSiteUrl('https://example.test/a\u0085b')).toThrow(
+      'whitespace or control characters',
+    );
+    expect(() => normalizeSiteUrl('https://example.test/a\u009fb')).toThrow(
+      'whitespace or control characters',
+    );
+    expect(() => normalizeSiteUrl('https://example.test/a\u00a0b')).toThrow(
+      'whitespace or control characters',
+    );
+  });
+
+  /**
    * Проверяет запрет учётных данных в адресе.
    */
   it('throws for credentials', () => {
