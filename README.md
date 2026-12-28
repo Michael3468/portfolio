@@ -805,10 +805,13 @@ npm run test:all
 
 ## CI и Git-хуки
 
-- `.github/workflows/ci.yml` — на Node из `.nvmrc`: `lint` → `typecheck` → `test:coverage`
-  (в CI проверяются и пороги покрытия из `vite.config.ts`) → `build` → Playwright
-  smoke-тесты (`npx playwright test` без фильтра — прогоняет все спеки, включая
-  `a11y.e2e.ts`); при падении upload-ится playwright-отчёт.
+- `.github/workflows/ci.yml` — на Node из `.nvmrc`: `format:check` → `lint` →
+  `typecheck` → `test:coverage` (в CI проверяются и пороги покрытия из `vite.config.ts`)
+  → `build` → Playwright smoke-тесты (`npx playwright test` без фильтра — прогоняет
+  все спеки, включая `a11y.e2e.ts`); при падении upload-ится playwright-отчёт.
+  Браузеры Playwright кэшируются (`~/.cache/ms-playwright`, ключ по
+  `package-lock.json`), а `concurrency` отменяет устаревшие прогоны для той же
+  ветки/PR.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
   `prettier --write`; для css/scss/json/md/html — `prettier --write`. После этого
   последовательно запускаются `npm run test:run`, `npm run test:a11y` (axe-скан по
