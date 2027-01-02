@@ -237,6 +237,11 @@ export const getThemeScriptHash = (html: string): string => {
 /**
  * Собирает значение `Content-Security-Policy`, общее для всех хостингов.
  *
+ * `style-src` обходится без `'unsafe-inline'`: React и framer-motion ставят
+ * стили через CSSOM (`element.style.setProperty`), а такие изменения CSP
+ * не блокирует. Запрещены только inline-атрибуты `style` в разметке и
+ * элементы `<style>`, которых в сборке нет (проверяет `e2e/csp.e2e.ts`).
+ *
  * @param scriptHash - Хеш inline-скрипта темы в формате `sha256-<base64>`.
  * @returns Строка CSP.
  */
@@ -244,7 +249,7 @@ export const buildContentSecurityPolicy = (scriptHash: string): string =>
   [
     "default-src 'self'",
     `script-src 'self' '${scriptHash}'`,
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self'",
     "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'none'",

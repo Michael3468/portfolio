@@ -58,7 +58,8 @@ describe('deploy/nginx.conf.example', () => {
     expect(themeScript).not.toBe('');
     expect(nginxConfig).toContain(`'${scriptHash}'`);
     const csp = getNginxHeader('Content-Security-Policy');
-    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("style-src 'self'");
+    expect(csp).not.toContain('unsafe-inline');
     expect(csp).toContain("font-src 'self'");
     expect(csp).toContain("connect-src 'none'");
     expect(csp).toContain("manifest-src 'self'");

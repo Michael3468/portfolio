@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +60,55 @@ export const isInsideRoot = (filePath, root) =>
   filePath === root || filePath.startsWith(`${root}${path.sep}`);
 
 /**
+ * Читает security-заголовки из `_headers` (формат Netlify/Cloudflare Pages).
+ *
+ * Из файла берётся только правило `/*`, действующее на все пути: строка `/*`
+ * без отступа, под ней — строки `Name: value` с отступом. Пустые строки
+ * и комментарии (`#`) пропускаются. Без `_headers` возвращается пустой список.
+ *
+ * @param {string} root - Абсолютный путь к корневой директории сервера.
+ * @returns {[string, string][]} Пары `[имя, значение]` заголовков, применяемых к каждому ответу.
+ */
+export const readStaticHeaders = (root) => {
+  const headersFile = path.join(root, '_headers');
+
+  if (!existsSync(headersFile)) {
+    return [];
+  }
+
+  /** @type {[string, string][]} */
+  const headers = [];
+  let matchesAllPaths = false;
+
+  for (const line of readFileSync(headersFile, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+
+    if (trimmed === '' || trimmed.startsWith('#')) {
+      continue;
+    }
+
+    if (!/^\s/.test(line)) {
+      matchesAllPaths = trimmed === '/*';
+      continue;
+    }
+
+    if (!matchesAllPaths) {
+      continue;
+    }
+
+    const separator = line.indexOf(':');
+
+    if (separator === -1) {
+      continue;
+    }
+
+    headers.push([line.slice(0, separator).trim(), line.slice(separator + 1).trim()]);
+  }
+
+  return headers;
+};
+
+/**
  * Возвращает существующий файл для URL: сам файл или `index.html` каталога.
  *
  * @param {string} root - Абсолютный путь к корневой директории сервера.
@@ -90,13 +139,15 @@ export const resolveFile = (root, pathname) => {
  * @param {string} filePath - Абсолютный путь к файлу.
  * @param {number} statusCode - HTTP-статус.
  * @param {string} method - HTTP-метод запроса (`HEAD` — без тела).
+ * @param {[string, string][]} [extraHeaders] - Заголовки из `_headers`, добавляемые к ответу.
  * @returns {void}
  */
-const sendFile = (response, filePath, statusCode, method) => {
+const sendFile = (response, filePath, statusCode, method, extraHeaders = []) => {
   const type = MIME_TYPES[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream';
   const { size } = statSync(filePath);
 
   response.writeHead(statusCode, {
+    ...Object.fromEntries(extraHeaders),
     'Content-Type': type,
     'Content-Length': size,
     'Cache-Control': 'no-cache',
@@ -117,53 +168,64 @@ const sendFile = (response, filePath, statusCode, method) => {
  * @param {ServerResponse} response - HTTP-ответ.
  * @param {string} method - HTTP-метод запроса.
  * @param {string} root - Абсолютный путь к корневой директории сервера.
+ * @param {[string, string][]} [extraHeaders] - Заголовки из `_headers`, добавляемые к ответу.
  * @returns {void}
  */
-const sendNotFound = (response, method, root) => {
+const sendNotFound = (response, method, root, extraHeaders = []) => {
   const notFoundPage = path.join(root, '404.html');
 
   if (existsSync(notFoundPage)) {
-    sendFile(response, notFoundPage, 404, method);
+    sendFile(response, notFoundPage, 404, method, extraHeaders);
     return;
   }
 
-  response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  response.writeHead(404, {
+    ...Object.fromEntries(extraHeaders),
+    'Content-Type': 'text/plain; charset=utf-8',
+  });
   response.end('Not Found');
 };
 
 /**
  * Создаёт обработчик HTTP-запросов для статического сервера.
  *
+ * Заголовки из `_headers` (если файл есть в корне) применяются к каждому
+ * ответу — так e2e-тесты видят ту же CSP, что и на хостинге.
+ *
  * @param {string} root - Абсолютный путь к корневой директории сервера.
  * @returns {(request: IncomingMessage, response: ServerResponse) => void} Функция-обработчик `(request, response)` для `node:http`.
  */
-export const createRequestHandler = (root) => (request, response) => {
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    response.writeHead(405, { Allow: 'GET, HEAD' });
-    response.end('Method Not Allowed');
-    return;
-  }
+export const createRequestHandler = (root) => {
+  const extraHeaders = readStaticHeaders(root);
 
-  let pathname;
+  return (request, response) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.writeHead(405, { Allow: 'GET, HEAD' });
+      response.end('Method Not Allowed');
+      return;
+    }
 
-  try {
-    pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-  } catch {
-    // Битый percent-кодинг (например, `/%E0%A4%A`) даёт URIError: отвечаем 400,
-    // а не роняем процесс сервера.
-    response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end('Bad Request');
-    return;
-  }
+    let pathname;
 
-  const filePath = resolveFile(root, pathname);
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    } catch {
+      // Битый percent-кодинг (например, `/%E0%A4%A`) даёт URIError: отвечаем 400,
+      // а не роняем процесс сервера.
+      response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('Bad Request');
+      return;
+    }
 
-  if (!filePath) {
-    sendNotFound(response, request.method, root);
-    return;
-  }
+    const filePath = resolveFile(root, pathname);
 
-  sendFile(response, filePath, 200, request.method);
+    if (!filePath) {
+      sendNotFound(response, request.method, root, extraHeaders);
+      return;
+    }
+
+    sendFile(response, filePath, 200, request.method, extraHeaders);
+  };
 };
 
 /**

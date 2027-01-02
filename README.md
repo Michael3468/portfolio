@@ -92,11 +92,13 @@ portfolio/
 │   ├── contacts-typing.e2e.ts   # e2e: поочерёдный набор контактов без удаления
 │   ├── title-wave.e2e.ts        # e2e: авто-волна заголовков (getAnimations) + hover
 │   ├── external-links.e2e.ts    # e2e: внешние ссылки проектов — только https: и rel="noopener noreferrer"
-│   └── fonts-loading.e2e.ts     # e2e: self-hosted WOFF2 в CSS и фактическая загрузка шрифтов
+│   ├── fonts-loading.e2e.ts     # e2e: self-hosted WOFF2 в CSS и фактическая загрузка шрифтов
+│   └── csp.e2e.ts               # e2e: CSP из dist/_headers, нет нарушений, inline-стили работают
 ├── scripts/
 │   ├── optimize-images.sh       # конвертация исходных JPG → WebP (нужен ffmpeg с libwebp)
-│   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback)
-│   ├── serve-static.test.mjs    # юнит-тесты сервера: isInsideRoot, resolveFile, GET/HEAD, traversal
+│   ├── serve-static.mjs         # статический сервер dist/ для e2e (без SPA-fallback),
+│   │                            # отдаёт заголовки из dist/_headers
+│   ├── serve-static.test.mjs    # юнит-тесты сервера: isInsideRoot, resolveFile, GET/HEAD, traversal, _headers
 │   ├── nginx-conf.test.mjs      # тест nginx.conf.example и vercel.json: security-заголовки,
 │   │                            # CSP-хеш inline-скрипта темы, gzip, HTTP → HTTPS
 ├── deploy/
@@ -396,12 +398,15 @@ portfolio/
 Poppins (400/500/700) и Raleway (100) self-hosted в `src/assets/fonts/` и подключаются
 через `src/assets/styles/fonts.css`; Google Fonts не загружается браузером и не используется
 как runtime-зависимость. Vite включает WOFF2 в `dist/assets/`. В CSP разрешены собственные
-скрипты, стили, шрифты и изображения (`style-src 'self' 'unsafe-inline'`,
+скрипты, стили, шрифты и изображения (`style-src 'self'`,
 `font-src 'self'`, `img-src 'self' data:`); `connect-src 'none'` соответствует отсутствию
 API/fetch. Также явно заданы `manifest-src 'self'`, `media-src 'none'`,
 `worker-src 'none'`, `frame-src 'none'`, `object-src 'none'`, `base-uri 'self'`,
 `form-action 'self'` и `frame-ancestors 'none'`. Inline-скрипт темы из `index.html`
-разрешён по SHA-256-хешу. При изменении скрипта хеш в CSP нужно пересчитать в трёх местах:
+разрешён по SHA-256-хешу. В `style-src` нет `'unsafe-inline'`: React и framer-motion
+ставят стили через CSSOM (`element.style.setProperty`), что CSP не ограничивает;
+регрессию (появление `<style>` или атрибута `style` в разметке) ловит `e2e/csp.e2e.ts`.
+При изменении скрипта хеш в CSP нужно пересчитать в трёх местах:
 `deploy/nginx.conf.example`, `vercel.json` и в `_headers` (последний генерируется
 автоматически из `index.html` при сборке); совпадение CSP и хеша в Nginx и `vercel.json`
 проверяет `scripts/nginx-conf.test.mjs`.
@@ -797,7 +802,7 @@ SVG-плитки всех навыков из `projects.json`: серые ква
 | `isSafeHttpUrl` (схемы, логин/пароль, пробельные и управляющие символы)                                                                                                                          | `src/shared/lib/url.test.ts`                                           |
 | `validateProjects` (поля, дубли `id`, цвета, пути, ссылки, `updatedAt`)                                                                                                                          | `src/shared/lib/validateProjects.test.ts`                              |
 | seo-плагин (`renderHead`, `renderRobots`, `renderSitemap`, `buildProjectPages`, `readProjects`, `renderRedirects`, `renderHeaders`, `getThemeScriptHash`, `buildSecurityHeaders`, `closeBundle`) | `vite-plugins/seo.test.ts`                                             |
-| `serve-static` (`isInsideRoot`, `resolveFile`, GET/HEAD, path traversal, 405, fallback 404)                                                                                                      | `scripts/serve-static.test.mjs`                                        |
+| `serve-static` (`isInsideRoot`, `resolveFile`, `readStaticHeaders`, GET/HEAD, path traversal, 405, fallback 404, `_headers`)                                                                     | `scripts/serve-static.test.mjs`                                        |
 | конфигурация Nginx и `vercel.json` (security-заголовки, CSP-хеш inline-скрипта темы, gzip, HTTP → HTTPS)                                                                                         | `scripts/nginx-conf.test.mjs`                                          |
 
 Отдельно покрыты тестами защитные ветки и вспомогательные модули: `OrbsTitle`
@@ -862,6 +867,12 @@ DM Sans, Poppins и Raleway, все локальные WOFF2 доступны с
 `Content-Type: font/woff2`, а браузер подтверждает загрузку каждого семейства и начертания
 через `document.fonts`.
 
+`e2e/csp.e2e.ts` — Content-Security-Policy на собранном сайте: заголовок из `dist/_headers`
+запрещает inline-стили (`style-src 'self'`, без `'unsafe-inline'`) и разрешает только
+inline-скрипт темы по хешу; на всех маршрутах (включая 404) нет ни одного события
+`securitypolicyviolation` и сообщений CSP в консоли; inline-стили React и framer-motion
+при этом применяются (transform плиток `SkillBackground` и `margin-bottom` на `/contacts`).
+
 `e2e/a11y.e2e.ts` — доступность: axe-core сканирует `/`, `/projects`, `/contacts`
 и две страницы проектов по правилам WCAG 2.0–2.2 уровней A/AA (best-practice правила
 вроде `region` и `heading-order` исключены, чтобы скан не диктовал структуру страниц).
@@ -896,7 +907,9 @@ Playwright запускает `scripts/serve-static.mjs` на порту 4174 (�
 и гоняет тесты в chromium (`workers: 4`, чтобы одновременный запуск браузеров не приводил
 к падениям «Target crashed» и таймаутам запуска; локально — один повтор на случай такого
 падения). Сервер не делает SPA-fallback: если `/project/15` открылся,
-значит `dist/project/15/index.html` действительно был сгенерирован. Поэтому e2e проверяют
+значит `dist/project/15/index.html` действительно был сгенерирован. Сервер также отдаёт
+заголовки из `dist/_headers` (правило `/*`), поэтому e2e видят ту же CSP, что и на хостинге.
+Поэтому e2e проверяют
 поведение, близкое к GitHub Pages / Nginx, а не возможности `vite preview`.
 
 Все тесты сразу (юнит + a11y + остальные e2e, именно это запускают хуки):

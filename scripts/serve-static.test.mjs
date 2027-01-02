@@ -5,7 +5,12 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { createStaticServer, isInsideRoot, resolveFile } from './serve-static.mjs';
+import {
+  createStaticServer,
+  isInsideRoot,
+  readStaticHeaders,
+  resolveFile,
+} from './serve-static.mjs';
 
 /** Содержимое файла вне корня: не должно «утечь» при path traversal. */
 const SECRET = 'TOP SECRET';
@@ -17,6 +22,9 @@ let server;
 let serverPort;
 let plainServer;
 let plainPort;
+let headersServer;
+let headersPort;
+let headersRoot;
 
 /**
  * Выполняет HTTP-запрос к тестовому серверу, сохраняя путь в неизменном виде.
@@ -77,11 +85,35 @@ beforeAll(async () => {
     plainServer.listen(0, '127.0.0.1', resolve);
   });
   plainPort = plainServer.address().port;
+
+  // Корень с `_headers` — проверяем, что security-заголовки уходят в ответах.
+  headersRoot = path.join(baseDir, 'with-headers');
+  mkdirSync(headersRoot, { recursive: true });
+  writeFileSync(path.join(headersRoot, 'index.html'), '<!doctype html><title>headers</title>');
+  writeFileSync(
+    path.join(headersRoot, '_headers'),
+    [
+      '/*',
+      "  Content-Security-Policy: default-src 'self'; style-src 'self'",
+      '  X-Frame-Options: DENY',
+      '',
+      '# комментарий игнорируется',
+      '/assets/*',
+      '  Cache-Control: max-age=31536000',
+      '',
+    ].join('\n'),
+  );
+  headersServer = createStaticServer(headersRoot);
+  await new Promise((resolve) => {
+    headersServer.listen(0, '127.0.0.1', resolve);
+  });
+  headersPort = headersServer.address().port;
 });
 
 afterAll(async () => {
   await new Promise((resolve) => server.close(resolve));
   await new Promise((resolve) => plainServer.close(resolve));
+  await new Promise((resolve) => headersServer.close(resolve));
   rmSync(baseDir, { recursive: true, force: true });
 });
 
@@ -264,5 +296,37 @@ describe('HTTP прочее', () => {
 
     expect(response.status).toBe(404);
     expect(response.body).toBe('');
+  });
+});
+
+describe('readStaticHeaders и заголовки из _headers', () => {
+  it('читает только заголовки правила /* и игнорирует остальные правила и комментарии', () => {
+    expect(readStaticHeaders(headersRoot)).toEqual([
+      ['Content-Security-Policy', "default-src 'self'; style-src 'self'"],
+      ['X-Frame-Options', 'DENY'],
+    ]);
+  });
+
+  it('возвращает пустой список, если файла _headers нет', () => {
+    expect(readStaticHeaders(root)).toEqual([]);
+  });
+
+  it('отдаёт заголовки из _headers с каждым ответом, включая 404', async () => {
+    const okResponse = await httpRequest('/index.html', 'GET', headersPort);
+
+    expect(okResponse.status).toBe(200);
+    expect(okResponse.headers['content-security-policy']).toBe(
+      "default-src 'self'; style-src 'self'",
+    );
+    expect(okResponse.headers['x-frame-options']).toBe('DENY');
+    // Правило `/assets/*` не должно применяться ко всем путям.
+    expect(okResponse.headers['cache-control']).toBe('no-cache');
+
+    const notFoundResponse = await httpRequest('/missing.txt', 'GET', headersPort);
+
+    expect(notFoundResponse.status).toBe(404);
+    expect(notFoundResponse.headers['content-security-policy']).toBe(
+      "default-src 'self'; style-src 'self'",
+    );
   });
 });
