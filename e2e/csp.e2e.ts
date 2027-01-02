@@ -82,7 +82,7 @@ async function visit(page: Page, route: string): Promise<CspViolations> {
   return { securitypolicyviolation: eventViolations, console: consoleViolations };
 }
 
-test('CSP запрещает inline-стили и не содержит unsafe-inline', async ({ request }) => {
+test('CSP forbids inline styles and does not contain unsafe-inline', async ({ request }) => {
   const response = await request.get('/');
   const csp = response.headers()['content-security-policy'];
 
@@ -92,7 +92,7 @@ test('CSP запрещает inline-стили и не содержит unsafe-i
   expect(csp).toContain("script-src 'self' 'sha256-");
 });
 
-test('на всех маршрутах нет нарушений CSP', async ({ page }) => {
+test('no CSP violations occur on any route', async ({ page }) => {
   await collectViolations(page);
 
   for (const route of ROUTES) {
@@ -103,7 +103,7 @@ test('на всех маршрутах нет нарушений CSP', async ({ 
   }
 });
 
-test('inline-стили React и framer-motion применяются при строгом style-src', async ({ page }) => {
+test('React and framer-motion inline styles apply under a strict style-src', async ({ page }) => {
   await page.goto(PAGES.home.path);
 
   // SkillBackground выставляет transform плиток через CSSOM — стиль должен

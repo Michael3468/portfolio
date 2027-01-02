@@ -188,6 +188,7 @@ import ButtonToggleDarkMode from './UI/ButtonToggleDarkMode'; // ✅ прямо�
   `window.matchMedia` для компонентов тёмной темы.
 - Команды: `npm test` (watch) / `npm run test:run` (однократно).
 - Также нужно писать тесты Playwright.
+- Названия и описание всех тестов должны быть на английском языке.
 
 ## 10. Документация
 

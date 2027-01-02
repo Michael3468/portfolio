@@ -28,7 +28,7 @@ describe('main', () => {
    * Проверяет, что точка входа создаёт корень на элементе `#root` и рендерит приложение.
    * @returns {Promise<void>} Промис завершения асинхронной проверки.
    */
-  it('монтирует приложение в элемент #root', async () => {
+  it('mounts the app into the #root element', async () => {
     await import('./main');
 
     expect(mocks.createRoot).toHaveBeenCalledWith(document.getElementById('root'));
@@ -39,7 +39,7 @@ describe('main', () => {
    * Проверяет, что приложение рендерится внутри `StrictMode`.
    * @returns {Promise<void>} Промис завершения асинхронной проверки.
    */
-  it('оборачивает приложение в StrictMode', async () => {
+  it('wraps the app in StrictMode', async () => {
     await import('./main');
 
     const renderedElement = mocks.render.mock.calls[0]?.[0] as { type?: unknown };
