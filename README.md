@@ -932,7 +932,10 @@ npm run test:all
   нужен), а после установки выполняются `npm audit --omit=dev --audit-level=high` и
   `npm audit --audit-level=high` — сборка падает при high/critical уязвимостях.
 - `.github/dependabot.yml` — еженедельные PR на обновление npm-зависимостей
-  (сгруппированы prod/dev) и GitHub Actions.
+  (минорные и патч-обновления сгруппированы отдельно для prod/dev, мажорные выходят
+  отдельными PR) и GitHub Actions. Мажорные обновления `eslint`, `@eslint/js` и
+  `typescript` временно игнорируются, пока `eslint-plugin-import`,
+  `eslint-plugin-react` и `typescript-eslint` не поддержат ESLint 10 и TypeScript 7.
 - Pre-commit хук (`husky` + `lint-staged`): для `*.{ts,tsx}` — `eslint --fix` и
   `prettier --write`; для js/mjs/cjs/css/scss/json/md/html — `prettier --write`. После этого
   последовательно запускаются `npm run test:run`, `npm run test:a11y` (axe-скан по
